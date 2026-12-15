@@ -195,7 +195,7 @@
 
   /* v16.1 Blick-Beitritt */
   .blickwrap{flex-direction:column;align-items:center;gap:10px}
-  .blickqr{width:min(78vw,340px);height:auto;background:#fff;border-radius:14px;padding:0;image-rendering:pixelated}
+  .blickqr{width:min(78vw,340px);height:auto;background:#fff;border-radius:14px;padding:0;image-rendering:pixelated;margin:0 auto}   /* v16.47 (Betatest A9): mittig */
   .blickschritt{font-size:15px;line-height:1.35;color:var(--text)}
   .blickschritt b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;
     background:var(--a);color:#0b101c;font-size:13px;margin-right:6px}

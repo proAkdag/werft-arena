@@ -37,7 +37,7 @@ const gRun={
   },
   go(){this.start=now();const i=$('run-input');i.disabled=false;i.focus();},
   submit(){
-    if(this.done||this.ended)return;
+    if(!this.goDone||this.done||this.ended)return;   // v16.47 (Betatest A7, Orchestrator — kein Gewerk für Blitzrechnen): erst nach dem Start
     const i=$('run-input');const v=parseInt(i.value,10);
     if(isNaN(v))return;
     if(v===this.cur.ans){

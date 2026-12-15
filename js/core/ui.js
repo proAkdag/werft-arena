@@ -57,6 +57,7 @@ function bindNumpad(padId,inputId,onOk){
   $(padId).addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     const i=$(inputId),d=b.dataset.d;
+    if(!i||i.disabled)return;                          // v16.47 (Betatest A7): gesperrtes Feld nimmt auch über das Pad nichts an (vor „Bereit“/Countdown)
     if(d!==undefined){if(i.value.replace(/\D/g,'').length<4)i.value+=d;}
     else if(b.dataset.act==='back')i.value=i.value.slice(0,-1);
     else if(b.dataset.act==='ok')onOk();
@@ -96,6 +97,7 @@ function startGame(g,fromRemote){
   // v10.6: Poll-Spieler können ein 'menu'-ctrl überspringen (Snapshot trägt nur
   // das LETZTE ctrl) — ohne destroy liefe der raf-Loop des alten Spiels weiter.
   if(game&&game.destroy)game.destroy();
+  if(soloMode)botMerk={};                              // v16.47 (Betatest A5/A6): Bot-Merkwerte gelten nur für ein Spiel; sonst hängen Team-Race, Wortjagd, Schach beim nächsten Öffnen
   gameId=g;game=G;
   $('overlay').classList.remove('active');
   $('btn-rematch').textContent='🔁 Rückspiel!';

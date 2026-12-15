@@ -330,7 +330,8 @@ function botHockey(t){
 function botWort(t){
   const m=botMerk,L=gWort.L;
   if(!L||!L.r)return;
-  if(m.wR!==L.r){m.wR=L.r;m.wAnt=['','','',''];m.wFertig=false;m.wNext=t+botRnd(4000,9000);
+  // v16.47 (Betatest A6): Schlüssel Partie + Runde, sonst alte Wörter in Runde 1 der nächsten Partie
+  if(m.wR!==L.gen+'.'+L.r){m.wR=L.gen+'.'+L.r;m.wAnt=['','','',''];m.wFertig=false;m.wNext=t+botRnd(4000,9000);
     botUp({id:'wort',gen:L.gen,r:L.r,ant:m.wAnt.slice(),fertig:false,zw:[]});return;}
   if(L.phase!=='spiel'||m.wFertig||t<m.wNext)return;
   const k=m.wAnt.findIndex(x=>x==='');
@@ -346,7 +347,8 @@ function botWort(t){
 function botBombe(t){
   const m=botMerk,L=gBombe.L;
   if(!L||L.phase!=='lauf'||L.halter!=='bot')return;
-  if(m.bSeq!==L.seq){m.bSeq=L.seq;m.bAt=t+botRnd(...botP().denkMs);m.bDone=false;}
+  // v16.47 (Betatest A5): Schlüssel Partie + Zug
+  if(m.bSeq!==L.gen+'.'+L.seq){m.bSeq=L.gen+'.'+L.seq;m.bAt=t+botRnd(...botP().denkMs);m.bDone=false;}
   if(m.bDone||t<m.bAt)return;
   m.bDone=true;
   const ant=botKlug()?L.auf.erg:L.auf.erg+(Math.random()<.5?-1:1);
