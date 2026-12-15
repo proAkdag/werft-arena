@@ -51,6 +51,23 @@
   .kpf.lern{border-color:#ffd84a;box-shadow:0 0 12px rgba(255,216,74,.7)}
   .kpf-plus{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#ffd84a;color:#0b101c;font-weight:900;font-size:15px;line-height:22px}
   .kpf-zeit{position:absolute;bottom:-4px;right:-4px;min-width:20px;height:18px;border-radius:9px;background:#0b101c;font-size:11px;line-height:18px;font-weight:700}
+  /* Phase 3 (15.12.): Laden mit Reitern (Held · Kristall · Tore · Geben), Tor-Karte, Tastenschilder an den Daumen-Knöpfen */
+  .kpl-reiter{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+  .kpl-tab{min-height:36px;padding:4px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
+  .kpl-tab.an{background:rgba(180,147,255,.28);border-color:#b493ff;font-weight:800}
+  .kpt-karte{position:relative;width:min(100% - 44px,250px);margin:22px 0;aspect-ratio:3/2;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.05);flex:none}
+  .kpt-kristall{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px}
+  .kpt-tor{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;border:2px dashed rgba(200,190,240,.6);
+    background:rgba(30,24,60,.9);color:#fff;font:inherit;font-size:20px;line-height:1;cursor:pointer;touch-action:manipulation}
+  .kpt-tor.auf{border:2px solid #3ddc97;background:rgba(61,220,151,.22);cursor:default}
+  .kpt-tor:not(.auf):hover,.kpt-tor:focus-visible{outline:2px solid #3ddc97;outline-offset:1px}
+  .kpg-liste{display:flex;flex-direction:column;gap:6px;width:min(100%,420px)}
+  .kpg-zeile{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.06)}
+  .kpg-zeile b{flex:1;text-align:left}
+  .kpg-gib{min-width:56px;min-height:44px;border-radius:10px;border:1px solid #ffd84a;background:rgba(255,216,74,.12);color:inherit;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}
+  .kpg-gib.aus{opacity:.4;cursor:default}
+  .kpf-taste{position:absolute;top:-6px;left:-6px;min-width:18px;height:18px;border-radius:5px;background:rgba(255,255,255,.88);color:#0b101c;font-size:11px;line-height:18px;font-weight:800}
+  .kpf-name{position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#ffd84a;background:rgba(11,16,28,.88);padding:2px 7px;border-radius:7px;pointer-events:none}
   @media (min-width:900px){.kpfaeh{right:auto;left:calc(100% + 12px);bottom:4px}.kpfaeh .kpf{width:68px;height:68px}.kpf-em{font-size:28px}}
   /* niedrige Fenster (Moodle-Rahmen 1080 × 700, Muster games.css:389): Spielfeld nach der Höhe begrenzen */
   @media (max-height:760px){
