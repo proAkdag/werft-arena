@@ -1,0 +1,30 @@
+{
+ "name": "Werft-Arena",
+ "short_name": "Arena",
+ "description": "Mehrspieler-Spiele für die Klasse: im selben WLAN, ohne Konto beim Anbieter.",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "landscape",
+ "background_color": "#0b1020",
+ "theme_color": "#0b1020",
+ "lang": "de",
+ "categories": [
+  "education",
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "./icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "./icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}

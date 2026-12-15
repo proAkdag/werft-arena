@@ -1,0 +1,215 @@
+/* ════════════════ SPIEL 4 · PONG (nur 2 · Realtime) ═════════ */
+const PONG_GOAL=5;
+const gPong={
+  title:'🏓 Pong',
+  W:460,H:300,PH:70,PW:10,R:7,
+  st:null,myY:115,raf:0,lastPub:0,lastFrame:0,keys:{},over:false,
+  net:null,dispB:null,hq:[],                           // v14.1 F1/F2: Extrapolations-Basis · Anzeige-Ball · Host-Eingabe-Queue
+  amL(){return myJid===duellIds()[0];},              // v16.9: links spielt der Chef des Duells (Zuschauer: weder links noch rechts)
+  spielt(){return imDuell();},
+  init(){
+    this.st={bx:230,by:150,hy:115,jy:115,sh:0,sj:0,vx:0,vy:0,serve:60};
+    this.myY=115;this.over=false;this.lastFrame=0;this.keys={};
+    this.net=null;this.dispB=null;this.hq=[];this._ex=null;this._ey=null;
+    this.fx={spur:[],vx:0,vy:0,score:'',t:0};Saft.reset();   // v16.2
+    if(istChef())this.serve(Math.random()<0.5?1:-1);
+    this.score();
+    if(this.raf)cancelAnimationFrame(this.raf);
+    const loop=()=>{this.tick();this.raf=requestAnimationFrame(loop);};this.raf=requestAnimationFrame(loop);
+  },
+  ph(){const p=this.st?(this.st.sh+this.st.sj):0;return Math.max(34,this.PH-5*p);},
+  serve(dir){
+    const s=this.st;s.bx=230;s.by=150;
+    const sp=3.4+0.4*(s.sh+s.sj);
+    const ang=(Math.random()*0.6-0.3);
+    s.vx=dir*sp*Math.cos(ang);s.vy=sp*Math.sin(ang)+(Math.random()<.5?-1:1)*1.2;
+    s.serve=55;
+  },
+  tick(){
+    const t=performance.now();
+    const dt=this.lastFrame?Math.min(3,(t-this.lastFrame)/16.67):1;this.lastFrame=t;
+    const s=this.st;
+    let dy=0;
+    if(this.keys.ArrowUp||this.keys.w)dy=-4.4*dt;
+    if(this.keys.ArrowDown||this.keys.s)dy=4.4*dt;
+    if(dy)this.myY=Math.max(0,Math.min(this.H-this.ph(),this.myY+dy));
+    if(istChef()){
+      // v14.1 F2 (Plan Teil C): Eingabe-SYMMETRIE — das eigene Paddel wirkt erst
+      // nach der halben gemessenen Peer-RTT. Host und Gast fühlen dieselbe
+      // Verzögerung; bei ungemessener RTT (0) verhält es sich exakt wie vorher.
+      const oj=duellGegner(myJid);
+      const d2=Math.min(60,((oj&&peers[oj]&&peers[oj].rtt)||0)/2);
+      // Fälligkeiten monoton halten — sinkt die RTT, darf ein neuer Eintrag die
+      // älteren nicht überholen (FIFO-Kopf würde sonst blockieren).
+      const at=Math.max(t+d2,this.hq.length?this.hq[this.hq.length-1].at:0);
+      this.hq.push({at,y:this.myY});
+      while(this.hq.length&&this.hq[0].at<=t)s.hy=this.hq.shift().y;
+      if(this.hq.length>120)this.hq.splice(0,this.hq.length-120);
+    }
+    if(istChef()&&!this.over){
+      if(s.serve>0)s.serve-=dt;
+      else{
+        s.bx+=s.vx*dt;s.by+=s.vy*dt;
+        if(s.by<this.R){s.by=this.R;s.vy=Math.abs(s.vy);}
+        if(s.by>this.H-this.R){s.by=this.H-this.R;s.vy=-Math.abs(s.vy);}
+        const PH=this.ph();
+        if(s.bx-this.R<28&&s.bx>18&&s.by>s.hy-6&&s.by<s.hy+PH+6&&s.vx<0){
+          s.vx=-s.vx*1.05;s.vy+=((s.by-(s.hy+PH/2))/PH)*3;}
+        if(s.bx+this.R>432&&s.bx<442&&s.by>s.jy-6&&s.by<s.jy+PH+6&&s.vx>0){
+          s.vx=-s.vx*1.05;s.vy+=((s.by-(s.jy+PH/2))/PH)*3;}
+        s.vx=Math.max(-11,Math.min(11,s.vx));s.vy=Math.max(-8,Math.min(8,s.vy));
+        if(s.bx<-10){s.sj++;this.score();if(s.sj>=PONG_GOAL)this.finish();else this.serve(1);}
+        if(s.bx>this.W+10){s.sh++;this.score();if(s.sh>=PONG_GOAL)this.finish();else this.serve(-1);}
+      }
+    }
+    // v14.1 F1 (Plan Teil C): dead reckoning — der Gast rechnet den Ball mit der
+    // mitgereisten Geschwindigkeit LOKAL weiter, statt ihn RTT/2 alt anzuzeigen;
+    // Korrekturen kommen weich (Lerp), Punkt/Aufschlag setzen hart neu.
+    if(!istChef()&&this.net&&!this.over&&s.serve<=0){
+      // Transit kompensieren: der Snapshot ist beim Eintreffen schon RTT/2 alt —
+      // die eigene RTT-Messung (F0, rttMs) liefert die Schätzung ohne Uhren-Abgleich.
+      const n=this.net,age=(t-n.at+(rttMs||0)/2)/16.67;
+      let ex=n.bx+n.vx*age,ey=n.by+n.vy*age;
+      const span=this.H-2*this.R;                      // y-Bounce spiegeln (fürs Auge)
+      if(span>0){let k=Math.abs(ey-this.R)%(2*span);if(k>span)k=2*span-k;ey=this.R+k;}
+      // An den Paddellinien endet das Raten: ob der Ball abprallt oder vorbei ist,
+      // weiß nur der Host — dort auf die nächste Wahrheit warten statt durchfliegen.
+      ex=Math.max(28,Math.min(432,ex));
+      // Feed-Forward: das ZIEL bewegt sich jeden Frame — sein Delta fährt der
+      // Anzeigeball 1:1 mit (sonst schleppt der Lerp im Gleitflug konstant
+      // ~2 Frames nach); der Lerp gleicht nur noch Snapshot-Korrekturen aus.
+      if(!this.dispB)this.dispB={x:ex,y:ey};
+      else{
+        this.dispB.x+=(ex-(this._ex??ex))+(ex-this.dispB.x)*0.35;
+        this.dispB.y+=(ey-(this._ey??ey))+(ey-this.dispB.y)*0.35;
+      }
+      this._ex=ex;this._ey=ey;
+      s.bx=this.dispB.x;s.by=this.dispB.y;
+    }
+    const iv=istChef()?33:40;
+    if(this.spielt()&&t-this.lastPub>=iv){   // v16.9: Zuschauer senden nichts
+      this.lastPub=Math.max(this.lastPub+iv,t-iv);   // v16.44 T1: Soll-Raster statt '>33' (24,8/s)
+      if(istChef())rtSendSchnell({t:'ps',s:{bx:s.bx,by:s.by,vx:s.vx,vy:s.vy,hy:s.hy,jy:s.jy,sh:s.sh,sj:s.sj,sv:s.serve>0?1:0}});
+      else rtSendSchnell({t:'py',y:this.myY});
+    }
+    this.draw();
+  },
+  onRt(from,d){
+    const s=this.st;if(!s)return;
+    if(d.t==='py'){if(istChef()&&from===duellGegner(myJid))s.jy=d.y;return;}   // v16.9: nur der Chef nimmt das Gegner-Paddel
+    if(d.t==='ps'&&!istChef()){
+      if(!this.spielt())s.jy=d.s.jy;                  // v16.9: Zuschauer sehen auch das rechte Paddel
+      const sc=(s.sh!==d.s.sh||s.sj!==d.s.sj);
+      s.bx=d.s.bx;s.by=d.s.by;s.hy=d.s.hy;s.sh=d.s.sh;s.sj=d.s.sj;
+      s.serve=d.s.sv?30:0;
+      // v14.1 F1: Snapshot + Ball-v als Extrapolations-Basis merken.
+      // Ein vx-Vorzeichenwechsel = Paddel-Treffer: EREIGNIS, hart übernehmen —
+      // sonst zieht der Lerp den Ball sichtbar durchs Paddel (nur Wand-Bounces
+      // simuliert der Gast selbst, die bleiben weich).
+      const flip=this.net&&Math.sign(this.net.vx)!==Math.sign(d.s.vx||0);
+      this.net={bx:d.s.bx,by:d.s.by,vx:d.s.vx||0,vy:d.s.vy||0,at:performance.now()};
+      if(sc||d.s.sv||flip)this.dispB=null;             // Punkt/Aufschlag/Treffer: hart neu aufsetzen
+      if(sc)this.score();
+      if(s.sh>=PONG_GOAL||s.sj>=PONG_GOAL)this.finish();
+      return;
+    }
+    // v13.4 (Codex 2.1): pw trägt den Endstand — er kommt sonst VOR dem letzten
+    // periodischen ps an und der Joiner kürte mit altem Stand den falschen Sieger.
+    if(d.t==='pw'){if(d.s){s.sh=d.s.sh;s.sj=d.s.sj;this.score();}this.finish();}
+  },
+  score(){
+    duellFarbenSetzen($('g-pong'));
+    $('pong-score').innerHTML='<span style="color:var(--a)">'+this.st.sh
+      +'</span> · <span style="color:var(--b)">'+this.st.sj+'</span>';
+  },
+  finish(){
+    if(this.over)return;this.over=true;
+    if(istChef())rtSend({t:'pw',s:{sh:this.st.sh,sj:this.st.sj}});   // v13.4: Endstand mitsenden
+    const sj=this.st.sh>=PONG_GOAL?duellIds()[0]:duellIds()[1];duellEnde(sj);   // v16.9
+    const iWin=sj===myJid;
+    const opp=sj;
+    setTimeout(()=>{if(game===gPong)showOverlay(iWin?'🏆 Du gewinnst!':'✨ '+nameOf(opp)+' gewinnt!',
+      this.st.sh+' : '+this.st.sj);},500);
+  },
+  // v16.2 POLITUR: Neon-Halle · leuchtende Schläger · Ball mit Schweif · Funken,
+  // Ruck und Ton bei Treffer/Wand/Punkt. Reine Darstellung — Physik und Netz
+  // bleiben unberührt; Ereignisse werden aus der Ballbahn ERKANNT (Richtungs-
+  // wechsel), damit Host und Gast sie gleich sehen.
+  fx:{spur:[],vx:0,vy:0,score:'',t:0},
+  ereignisse(s){
+    const f=this.fx,dx=s.vx!==undefined&&istChef()?s.vx:(this.net?this.net.vx:0);
+    const key=s.sh+':'+s.sj;
+    if(f.score&&key!==f.score){                         // Punkt!
+      const links=s.sh>+f.score.split(':')[0];
+      const x=links?this.W-20:20;
+      Saft.funken(x,s.by||this.H/2,links?duellFarbe(0):duellFarbe(1),34,5,40);
+      Saft.schuettel(9);Saft.blitz(links?duellFarbe(0):duellFarbe(1),0.18);Klang.punkt();
+    }
+    f.score=key;
+    if(s.serve<=0&&f.vx&&dx&&Math.sign(dx)!==Math.sign(f.vx)){   // Schläger-Treffer
+      const farbe=dx>0?duellFarbe(0):duellFarbe(1);
+      Saft.funken(s.bx,s.by,farbe,18,3.5);Saft.schuettel(3.5);Klang.treffer(dx>0?520:600);
+    }
+    f.vx=dx;
+    if(s.serve<=0&&(s.by<=this.R+1.5||s.by>=this.H-this.R-1.5)){
+      if(f.t<=0){Saft.funken(s.bx,s.by,'#eef2fa',6,2,18);Klang.wand();f.t=8;}
+    }
+    if(f.t>0)f.t--;
+  },
+  draw(){
+    const cv=$('pong-cv'),ctx=cv.getContext('2d'),s=this.st,W=this.W,H=this.H;
+    this.ereignisse(s);
+    ctx.clearRect(0,0,W,H);
+    ctx.save();Saft.ruckAnwenden(ctx);
+    // Halle: tiefer Verlauf + Gitterboden
+    const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1124');g.addColorStop(1,'#140d22');
+    ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);
+    ctx.strokeStyle='rgba(120,140,220,.07)';ctx.lineWidth=1;
+    for(let x=0;x<=W;x+=23){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<=H;y+=23){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    // Mittellinie leuchtend gestrichelt
+    Saft.leucht(ctx,'#7d8db0',8,()=>{ctx.strokeStyle='rgba(160,175,215,.45)';ctx.lineWidth=2;ctx.setLineDash([8,10]);
+      ctx.beginPath();ctx.moveTo(W/2,6);ctx.lineTo(W/2,H-6);ctx.stroke();ctx.setLineDash([]);});
+    const L=this.amL(),PH=this.ph();
+    const schl=(x,y,farbe)=>Saft.leucht(ctx,farbe,18,()=>{ctx.fillStyle=farbe;
+      ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,this.PW,PH,5):ctx.rect(x,y,this.PW,PH);ctx.fill();});
+    const zu=!this.spielt();                           // v16.9 Zuschauer: beide Paddel aus dem Zustand
+    schl(18,zu?s.hy:(L?this.myY:s.hy),duellFarbe(0));
+    schl(432,zu?s.jy:(L?s.jy:this.myY),duellFarbe(1));
+    // Schweif
+    const sp=this.fx.spur;
+    if(s.serve<=0){sp.push({x:s.bx,y:s.by});if(sp.length>10)sp.shift();}else sp.length=0;
+    sp.forEach((p,i)=>{ctx.globalAlpha=(i+1)/sp.length*0.35;ctx.fillStyle='#bcd4ff';
+      ctx.beginPath();ctx.arc(p.x,p.y,this.R*(0.4+0.6*(i+1)/sp.length),0,7);ctx.fill();});
+    ctx.globalAlpha=1;
+    if(s.serve>0){
+      const puls=0.35+0.25*Math.sin(performance.now()/160);
+      ctx.globalAlpha=puls;
+      Saft.leucht(ctx,'#ffffff',14,()=>{ctx.fillStyle='#eef2fa';ctx.beginPath();ctx.arc(s.bx,s.by,this.R,0,7);ctx.fill();});
+      ctx.globalAlpha=1;
+      ctx.font='800 15px system-ui';ctx.fillStyle='#9fb0d6';ctx.textAlign='center';
+      ctx.fillText('Aufschlag …',W/2,34);ctx.textAlign='left';
+    }else{
+      Saft.leucht(ctx,'#ffffff',16,()=>{ctx.fillStyle='#f4f7ff';ctx.beginPath();ctx.arc(s.bx,s.by,this.R,0,7);ctx.fill();});
+    }
+    Saft.zeichne(ctx,1,W,H);
+    ctx.restore();
+  },
+  onLeave(){showOverlay('✨ Spiel beendet','Dein Gegner hat den Raum verlassen.');},
+  destroy(){if(this.raf)cancelAnimationFrame(this.raf);this.raf=0;}
+};
+addEventListener('keydown',e=>{if(gameId==='pong'&&gPong.spielt()){gPong.keys[e.key]=true;
+  if(['ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();}});
+addEventListener('keyup',e=>{if(gameId==='pong')gPong.keys[e.key]=false;});
+(function(){
+  const cv=$('pong-cv');
+  const mv=e=>{if(gameId!=='pong'||!gPong.spielt())return;
+    const r=cv.getBoundingClientRect();
+    const y=(e.clientY-r.top)*(gPong.H/r.height);
+    gPong.myY=Math.max(0,Math.min(gPong.H-gPong.ph(),y-gPong.ph()/2));
+    e.preventDefault();};
+  cv.addEventListener('pointerdown',mv);
+  cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')mv(e);});
+})();
+
+registerGame('pong',gPong);

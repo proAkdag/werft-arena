@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Werft-Arena · Mehrspieler</title>
+<!-- GATE-ALLOW: fetch() ruft nur die Schul-Logineo selbst auf (login/token.php + webservice/rest/server.php) — das IST der Schulmodus (Anmeldung, Glossar als Briefkasten fürs Verbinden). Kein Drittanbieter, keine Kinderdaten nach außen; ohne Anmeldung läuft die Arena ganz ohne Netz (Solo, Blick-Beitritt). Bestand seit v2, bewusst (WERFT_MULTIPLAYER.md). -->
+<script src="pwa/frueh.js?v=3ada5bd616"></script>
+<link rel="stylesheet" href="css/base.css?v=3ada5bd616">
+<link rel="stylesheet" href="css/games.css?v=3ada5bd616">
+<link rel="stylesheet" href="css/g_koop.css?v=3ada5bd616">
+<link rel="stylesheet" href="css/g_stern.css?v=3ada5bd616">
+<link rel="stylesheet" href="css/g_bojen.css?v=3ada5bd616">
+<link rel="stylesheet" href="css/g_panzer.css?v=3ada5bd616">
+<link rel="stylesheet" href="css/chrome.css?v=3ada5bd616">
+<link rel="stylesheet" href="pwa/huelle.css?v=3ada5bd616">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arena">
+</head>
+<body>
+
+<button class="gear" id="btn-gear" title="Einstellungen" aria-label="Einstellungen">⚙</button>
+<button class="gear vollbild" id="btn-voll" title="Vollbild" aria-label="Vollbild an oder aus" style="display:none">⛶</button><!-- v16.6: Moodle-Fenster zu klein --><!-- v13.6 (Codex D2): echtes Control -->
+<div class="toast" id="toast"></div>
+
+<!-- LOGIN -->
+<div class="screen active" id="s-login">
+  <div class="logo">WERFT</div>
+  <div class="title"><span class="a">Werft-</span><span class="b">Arena</span></div>
+  <div class="hint" style="font-weight:700">Mehrspieler · 2–8</div>
+  <!-- v16.1 (Zero 12.12.): Start = zwei Wege, ganz ohne Anmeldung. Raum-Code statt Server. -->
+  <div class="card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:2px">
+    <div class="field" style="margin:0"><label>Dein Name</label>
+      <input type="text" id="start-name" maxlength="14" placeholder="Wie heißt du?"></div>
+    <button class="btn btn-a" id="btn-blick-host">🎮 Raum eröffnen</button>
+    <button class="btn btn-b" id="btn-blick-join">📷 Beitreten</button>
+    <div class="hint">Alle im selben WLAN. Wer eröffnet, zeigt einen Code — die anderen scannen ihn.</div>
+    <hr class="divider">
+    <button class="btn btn-c" id="btn-solo">🤖 Alleine üben</button>
+  </div>
+  <button class="btn btn-ghost" id="btn-login-zeigen" style="max-width:420px">🏫 Mit Logineo anmelden</button>
+  <div class="card" id="login-karte" style="display:none">
+    <div class="field"><label>Moodle-Adresse</label>
+      <input type="text" id="cfg-base" placeholder="https://…logineonrw-lms.de"></div>
+    <div class="field"><label>Benutzername</label>
+      <input type="text" id="cfg-user" autocomplete="username"></div>
+    <div class="field"><label>Passwort</label>
+      <input type="password" id="cfg-pass" autocomplete="current-password"></div>
+    <div id="login-status" class="status info" style="margin-bottom:14px">Melde dich mit deinem Logineo-Zugang an.</div>
+    <button class="btn btn-a" id="btn-login">Anmelden</button>
+    <p class="hint" style="margin-top:10px">Dein Passwort wird nicht gespeichert. Mit Anmeldung seht ihr euch auch in der Lobby.</p>
+  </div>
+  <span class="hint" style="cursor:pointer" id="btn-guestmode">Ohne Kamera? Code per AirDrop tauschen</span>
+</div>
+
+<!-- HOME -->
+<div class="screen" id="s-home">
+  <div class="logo">WERFT</div>
+  <div class="title"><span class="a">Werft-</span><span class="b">Arena</span></div>
+  <div class="hint" style="font-weight:700">Mehrspieler · 2–8</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div class="field" style="margin:0"><label>Dein Name</label>
+      <input type="text" id="my-name" maxlength="14"></div>
+    <div class="field" style="margin:0" id="server-wrap"><label>🌐 Server</label>
+      <select id="home-glossary" style="width:100%;padding:12px;background:var(--bg);
+        border:1px solid var(--border);border-radius:12px;color:var(--text);font:15px system-ui"></select>
+      <div class="hint" style="margin-top:5px;text-align:left;color:var(--warn)" id="server-hint">
+        ⚠ Alle Mitspieler müssen auf demselben Server sein!</div></div>
+    <hr class="divider">
+    <button class="btn btn-a" id="btn-host">🎮 Raum eröffnen</button>
+    <button class="btn btn-b" id="btn-blick-join2">📷 Beitreten mit Kamera</button>
+    <label class="hint" style="display:flex;gap:8px;align-items:center;justify-content:center;cursor:pointer;margin:0">
+      <input type="checkbox" id="host-privat" style="width:auto">🔒 Privat — Beitritt nur mit Code</label><!-- v14.0 (Zero) -->
+    <!-- v14.0 (Zero): Code-Eingabe war als Aufklapp-Detail zu versteckt — eigener Knopf -->
+    <button class="btn btn-ghost" id="btn-code-zeigen">🔑 Mit Raum-Code beitreten</button>
+    <div id="code-reihe" style="display:none">
+      <input type="text" id="join-code" placeholder="Code" maxlength="5" inputmode="numeric"
+        style="text-align:center;font-size:24px;letter-spacing:10px;font-weight:900;margin-top:8px">
+      <button class="btn btn-b" id="btn-join" style="margin-top:8px">Mitspielen</button>
+    </div>
+    <div class="lobhead">Offene Räume</div>
+    <div id="lobby-rooms"><div class="lobhint">Suche Räume …</div></div>
+    <hr class="divider">
+    <div class="lobhead">Wer ist da?</div>
+    <div id="lobby-list"><div class="lobhint">Suche Mitspieler …</div></div>
+  </div>
+  <div style="display:flex;gap:22px">
+    <span class="hint" style="cursor:pointer" id="btn-guestmode2">🔥 Notfall-P2P</span>
+    <span class="hint" style="cursor:pointer" id="btn-logout">Abmelden</span>
+  </div>
+</div>
+
+<!-- SOLO (🤖 Alleine üben) — v13.1: Kader statt Stufen -->
+<div class="screen" id="s-solo">
+  <div class="logo">WERFT-ARENA</div>
+  <div class="title"><span class="a">Alleine</span> <span class="b">üben</span></div>
+  <div class="hint">Wer soll gegen dich antreten?</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <button class="btn btn-c" data-solo="1">🐣 Pieps — übt selbst noch</button>
+    <button class="btn btn-a" data-solo="2">🐢 Kuno — langsam, aber schlau</button>
+    <button class="btn btn-a" data-solo="3">🦊 Flinka — schnell, aber schlampig</button>
+    <button class="btn btn-a" data-solo="4">🤖 Robo — starker Allrounder</button>
+    <button class="btn btn-b" data-solo="5">👑 Omega — gibt alles</button>
+    <hr class="divider">
+    <button class="btn btn-ghost" id="btn-geist">👻 Geist-Rennen</button>
+  </div>
+  <div class="hint" id="solo-tafel" style="min-height:0"></div>
+  <span class="hint" style="cursor:pointer" id="btn-solo-back">← Zurück</span>
+</div>
+
+<!-- GAST-START (Notfall-P2P) -->
+<div class="screen" id="s-guest">
+  <div class="logo">WERFT-ARENA</div>
+  <div class="title"><span class="a">Notfall-</span><span class="b">P2P</span></div>
+  <div class="hint">Ohne Login · ohne Internet · Geräte im selben WLAN</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div class="field" style="margin:0"><label>Dein Name</label>
+      <input type="text" id="guest-name" maxlength="14"></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;cursor:pointer;color:var(--text)">
+      <input type="checkbox" id="guest-boost" style="width:auto;margin-top:3px">
+      <span>🎤 Turbo-Verbindung (einmalige Mikrofon-Freigabe — es wird nichts aufgenommen).
+      Hilft, wenn die Verbindung nicht zustande kommt.</span></label>
+    <hr class="divider">
+    <button class="btn btn-a" id="btn-guest-host">🎮 Raum eröffnen</button>
+    <div class="hint">oder</div>
+    <button class="btn btn-b" id="btn-guest-join">🔎 Beitreten (Code scannen / einfügen)</button>
+  </div>
+  <span class="hint" style="cursor:pointer" id="btn-guest-back">← Zurück</span>
+</div>
+
+<!-- GAST-HANDSHAKE (QR / Teilen / Einfügen) -->
+<div class="screen" id="s-hand">
+  <div class="logo">WERFT-ARENA · NOTFALL-P2P</div>
+  <div class="chips" id="hand-chips"></div>
+  <div class="card" style="text-align:center;display:flex;flex-direction:column;gap:10px">
+    <div style="font-weight:800" id="hand-title">Einladungs-Code</div>
+    <canvas id="hand-qr" style="max-width:270px;width:100%;margin:0 auto;background:#fff;
+      border-radius:10px;display:none"></canvas>
+    <div class="hint" id="hand-hint"></div>
+    <div style="display:flex;gap:8px" id="hand-outbtns">
+      <button class="btn btn-ghost" id="hand-share" style="flex:1">📤 Teilen</button>
+      <button class="btn btn-ghost" id="hand-copy" style="flex:1">📋 Kopieren</button>
+    </div>
+    <hr class="divider" id="hand-sep">
+    <div style="font-weight:800" id="hand-in-title"></div>
+    <button class="btn btn-a" id="hand-scan">📷 Scannen</button>
+    <textarea id="hand-paste" rows="2" placeholder="… oder Code hier einfügen"
+      style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;
+      color:var(--text);padding:8px;font-size:12px"></textarea>
+    <button class="btn btn-ghost" id="hand-take">Code übernehmen</button>
+    <div class="status info" id="hand-status" style="display:none"></div>
+  </div>
+  <button class="btn btn-c" id="hand-next" style="max-width:400px;display:none">➕ Nächsten Mitspieler einladen</button>
+  <button class="btn btn-c" id="hand-start" style="max-width:400px;display:none">🚦 Los geht's!</button>
+  <button class="btn btn-ghost" id="hand-cancel" style="max-width:400px">Abbrechen</button>
+</div>
+
+<!-- QR-SCANNER-OVERLAY -->
+<div id="scanner" style="position:fixed;inset:0;background:#000;display:none;flex-direction:column;
+  align-items:center;justify-content:center;z-index:80;gap:12px">
+  <video id="scan-video" playsinline muted style="max-width:94vw;max-height:70vh;border-radius:12px"></video>
+  <canvas id="scan-cv" style="display:none"></canvas>
+  <div class="hint" style="color:#fff">Richte die Kamera auf den QR-Code des Mitspielers</div>
+  <button class="btn btn-ghost" id="scan-wechsel" style="max-width:300px">🔄 Kamera wechseln</button>
+  <button class="btn btn-ghost" id="scan-cancel" style="max-width:300px">Abbrechen</button>
+</div>
+
+<!-- BLICK-BEITRITT: Antwort-Code des Mitspielers (v16.1) -->
+<div class="screen" id="s-blick">
+  <div class="logo">WERFT-ARENA</div>
+  <div class="title"><span class="a">Fast</span> <span class="b">drin!</span></div>
+  <div class="card" style="text-align:center;display:flex;flex-direction:column;gap:12px">
+    <div class="blickschritt">Dreh dein iPad um und halte es vor die Kamera von <b id="blick-host">dem Host</b>.</div>
+    <canvas id="blick-qr" class="blickqr"></canvas>
+    <div id="blick-status" class="status info"></div>
+    <button class="btn btn-ghost" id="btn-blick-neu">📷 Nochmal scannen</button>
+  </div>
+  <button class="btn btn-ghost" id="btn-blick-abbr" style="max-width:400px">Abbrechen</button>
+</div>
+
+<!-- AUFSTELLUNG (v16.9): wer spielt das Zweierspiel, wer schaut zu? -->
+<div class="screen" id="s-auf">
+  <div class="logo">WERFT-ARENA</div>
+  <div class="title" id="auf-titel" style="font-size:clamp(26px,6vw,36px)">Wer spielt?</div>
+  <div class="card" style="text-align:center;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-a" id="auf-ich" style="flex:1">🙋 Ich spiele</button>
+      <button class="btn btn-ghost" id="auf-zu" style="flex:1">👀 Ich schaue zu</button>
+    </div>
+    <div class="chips" id="auf-chips"></div>
+    <div class="hint" id="auf-hint"></div>
+    <div id="auf-host" style="display:none;flex-direction:column;gap:8px">
+      <button class="btn btn-c" id="auf-los">🚦 Los geht's!</button>
+      <button class="btn btn-c" id="auf-los2">🎲 Zwei auslosen</button>
+      <button class="btn btn-b" id="auf-turnier">🏆 Turnier mit allen</button>
+    </div>
+  </div>
+  <button class="btn btn-ghost" id="auf-abbr" style="max-width:400px">Zurück zum Menü</button>
+</div>
+
+<!-- RAUM-TURNIER (v16.9): Baum zwischen den Duellen -->
+<div class="screen" id="s-rt">
+  <div class="logo">WERFT-ARENA · TURNIER</div>
+  <div class="title" id="rt-titel" style="font-size:clamp(24px,5.5vw,34px)">🏆 Turnier</div>
+  <div class="rtbaum" id="rt-baum"></div>
+  <div class="card" style="text-align:center;display:flex;flex-direction:column;gap:10px">
+    <div class="rtnaechst" id="rt-naechst"></div>
+    <button class="btn btn-c" id="rt-jetzt" style="display:none">▶ Jetzt starten</button>
+  </div>
+  <button class="btn btn-ghost" id="rt-abbr" style="max-width:400px;display:none">Turnier beenden</button>
+</div>
+
+<!-- ROOM / WARTERAUM -->
+<div class="screen" id="s-room">
+  <div class="logo">WERFT-ARENA</div>
+  <div class="card" style="text-align:center;display:flex;flex-direction:column;gap:14px">
+    <div id="room-code-wrap">
+      <div class="hint">Mitspieler: gleicher 🌐 Server + dieser Code</div>
+      <div class="room-code" id="room-code">····</div>
+    </div>
+    <!-- v16.1 Blick-Beitritt: Raum-Code zum Scannen + Kamera für die Antworten -->
+    <div id="blick-wrap" class="blickwrap" style="display:none">
+      <div class="blickschritt"><b>1</b> Mitspieler tippen „📷 Beitreten“ und scannen diesen Code</div>
+      <canvas id="room-qr" class="blickqr"></canvas>
+      <div class="hint" id="blick-voll" style="display:none">Alle Plätze sind belegt.</div>
+      <div id="room-cam-wrap" class="blickcam" style="display:none">
+        <video id="room-cam" playsinline muted autoplay></video>
+        <button class="btn btn-a" id="room-cam-start" type="button" style="display:none">📷 Kamera starten</button>
+        <div class="blickschritt" id="room-cam-text"><b>2</b> Dann halten sie ihren Antwort-Code vor diese Kamera</div>
+        <button class="btn btn-ghost camwechsel" id="room-cam-wechsel" type="button">🔄 Kamera wechseln</button>
+      </div>
+      <canvas id="room-cam-cv" style="display:none"></canvas>
+    </div>
+    <div class="chips" id="room-chips"></div>
+    <div id="room-status" class="status info"><span class="dot"></span> Verbinde …</div>
+    <div class="hint" id="room-channel"></div>
+    <button class="btn btn-c" id="btn-start" style="display:none" disabled>🚦 Los geht's!</button>
+  </div>
+  <button class="btn btn-ghost" id="btn-room-cancel" style="max-width:400px">Abbrechen</button>
+</div>
+
+<!-- MENU -->
+<div class="screen" id="s-menu">
+  <div class="logo">WERFT-ARENA</div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+    <div class="chips" id="menu-chips"></div>
+    <div class="connbadge fast" id="conn-badge"><span>⚡</span><span id="conn-badge-t">Blitz-Verbindung</span></div>
+    <button class="btn btn-ghost zufallbtn" id="btn-zufall">🎲 Überrasch mich!</button>
+  </div>
+  <!-- v13.3 UI-Handoff: Kategorien (.gcat) — neue Spiele als weitere .tile in die passende .gcat -->
+  <div class="gamecats">
+    <div class="gcat">
+      <div class="gcat-head"><span>⚔ Duell</span><span class="gc-n">genau 2 Spieler</span></div>
+      <div class="tiles">
+        <div class="tile rt" data-g="pong" data-max="2" data-duell="1"><div class="em">🏓</div><div class="nm">Pong</div>
+          <div class="ds">Wird immer schneller — erster mit 5!</div></div>
+        <div class="tile" data-g="flotte" data-max="2" data-duell="1"><div class="em">🚢</div><div class="nm">Flottenjagd</div>
+          <div class="ds">Versenke die verdeckte Flotte!</div></div>
+        <div class="tile" data-g="vier" data-max="2" data-duell="1"><div class="em">🔴</div><div class="nm">Viererreihe</div>
+          <div class="ds">Steine fallen lassen · vier in einer Reihe</div></div>
+        <div class="tile" data-g="mu" data-max="2" data-duell="1"><div class="em">⚡</div><div class="nm">Blitz-Mühle</div>
+          <div class="ds">3 Steine · verlegen · 5 Sekunden pro Zug</div></div>
+        <div class="tile" data-g="schach" data-max="2" data-duell="1"><div class="em">♟&#xFE0F;</div><div class="nm">Schach</div>
+          <div class="ds">Mit oder ohne Uhr — der Host wählt.</div></div>
+      </div>
+    </div>
+    <div class="gcat">
+      <div class="gcat-head"><span>🏁 Alle gegen alle</span><span class="gc-n">2–8 Spieler</span></div>
+      <div class="tiles">
+        <div class="tile" data-g="run"><div class="em">🏃</div><div class="nm">Blitzrechnen</div>
+          <div class="ds">Wer schafft zuerst 20 Aufgaben?</div></div>
+        <div class="tile" data-g="malen" data-min="3"><div class="em">🎨</div><div class="nm">Malen &amp; Raten</div>
+          <div class="ds">Einer malt, alle raten!</div></div>
+        <div class="tile" data-g="wort"><div class="em">🔤</div><div class="nm">Wortjagd</div>
+          <div class="ds">Ein Buchstabe, vier Kategorien · wer findet Besonderes?</div></div>
+        <div class="tile" data-g="bombe"><div class="em">💣</div><div class="nm">Zahlenbombe</div>
+          <div class="ds">Rechnen und weitergeben, bevor es puff macht!</div></div>
+        <div class="tile" data-g="bojen" data-max="4"><div class="em">🎈</div><div class="nm">Bojen-Wurf</div>
+          <div class="ds">Wasserballons im Bogen auf die Bojen werfen · Wind beachten!</div></div>
+        <div class="tile" data-g="leucht"><div class="em">💡</div><div class="nm">Leuchtfeuer</div>
+          <div class="ds">Bojen leuchten ein Muster vor · alle tippen es nach!</div></div>
+        <div class="tile" data-g="schaetz"><div class="em">🎯</div><div class="nm">Schätzduell</div>
+          <div class="ds">Punkte und Sekunden schätzen · wer liegt am nächsten?</div></div>
+        <div class="tile rt" data-g="hockey" data-max="2" data-duell="1"><div class="em">🏒</div><div class="nm">Air-Hockey</div>
+          <div class="ds">Schläger ziehen, Puck ins Tor!</div></div>
+        <div class="tile rt" data-g="schlange" data-max="8"><div class="em">🐍</div><div class="nm">Schlangen-Arena</div>
+          <div class="ds">Äpfel fressen, nirgends anstoßen · bis zu 8!</div></div>
+        <div class="tile rt" data-g="panzer" data-max="4"><div class="em">🛡️</div><div class="nm">Panzerduell</div>
+          <div class="ds">Fahren, zielen, abprallen lassen · bis zu 4</div></div>
+        <div class="tile" data-g="waage" data-max="4"><div class="em">⚖️</div><div class="nm">Fracht-Waage</div>
+          <div class="ds">Zusammen Schiffe beladen, ohne dass sie kippen!</div></div>
+        <div class="tile rt" data-g="koop" data-max="4"><div class="em">💎</div><div class="nm">Kristallwacht</div>
+          <div class="ds">Alle zusammen: schützt den Kristall!</div></div>
+        <div class="tile rt" data-g="tron" data-max="4"><div class="em">🌀</div><div class="nm">Lichtspur</div>
+          <div class="ds">Bis zu 4 Spuren — erster mit 3 Siegen!</div></div>
+      </div>
+    </div>
+    <div class="gcat">
+      <div class="gcat-head"><span>🤝 Team &amp; Gruppe</span><span class="gc-n">zusammen spielen</span></div>
+      <div class="tiles">
+        <div class="tile" data-g="team"><div class="em">🤝</div><div class="nm">Team-Race</div>
+          <div class="ds">Aufgaben ZUSAMMEN — jedes Level weniger Zeit!</div></div>
+        <div class="tile rt" data-g="stern" data-max="4"><div class="em">🚀</div><div class="nm">Sternenflug</div>
+          <div class="ds">Ein Schiff — ihr teilt euch die Steuerung!</div></div>
+        <div class="tile" data-g="imp" data-min="3"><div class="em">🕵️</div><div class="nm">Imposter</div>
+          <div class="ds">Einer kennt das Wort nicht — besprecht euch!</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="hint" id="menu-hint"></div>
+  <button class="btn btn-ghost" id="btn-menu-leave" style="max-width:420px">Raum verlassen</button>
+</div>
+
+<!-- PLAY -->
+<div class="screen" id="s-play">
+  <div class="playhead">
+    <div class="chips" id="play-chips" style="justify-content:flex-start"></div>
+    <div class="mid" id="ph-mid"></div>
+    <button class="leavebtn tonbtn" id="btn-ton" title="Ton an/aus" aria-label="Ton an oder aus">🔊</button><!-- v16.5 -->
+    <button class="leavebtn" id="btn-exit" title="Beenden">✕</button>
+  </div>
+  <div class="zuschauband" id="zuschauer-band" style="display:none"></div><!-- v16.9 -->
+
+  <!-- Blitzrechnen -->
+  <div id="g-malen" style="display:none;width:100%;max-width:560px;flex-direction:column;align-items:center;gap:8px">
+    <div class="hint" id="mal-kopf" style="font-weight:800"></div>
+    <div class="malhinweis" id="mal-hinweis"></div>
+    <div class="hint" id="mal-info" style="text-align:center;min-height:22px"></div>
+    <div class="malwahl" id="mal-wahl"></div>
+    <canvas id="mal-cv" width="400" height="300" class="malcv"></canvas>
+    <div class="malwerkzeug" id="mal-werkzeug" style="display:none"><button type="button" class="malfarbe" data-f="0" style="--f:#e8edf6"></button><button type="button" class="malfarbe" data-f="1" style="--f:#ff6b6b"></button><button type="button" class="malfarbe" data-f="2" style="--f:#ffd166"></button><button type="button" class="malfarbe" data-f="3" style="--f:#3ddc97"></button><button type="button" class="malfarbe" data-f="4" style="--f:#5aa7ff"></button><button type="button" class="malfarbe" data-f="5" style="--f:#b493ff"></button><button type="button" class="malfarbe" data-f="6" style="--f:#0b101c" title="Radierer"></button><button type="button" class="maldick" data-d="3">·</button><button type="button" class="maldick an" data-d="6">●</button><button type="button" class="maldick" data-d="12">⬤</button><button type="button" class="malakt" data-a="zurueck" title="Rückgängig">↶</button><button type="button" class="malakt" data-a="leeren" title="Leeren">🗑</button></div>
+    <div class="malrate" id="mal-rate" style="display:none">
+      <input type="text" id="mal-in" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Dein Tipp …">
+      <button class="btn btn-a" id="mal-ok" style="width:auto;padding:12px 18px">Raten</button>
+    </div>
+    <div class="malfeed" id="mal-feed"></div>
+  </div>
+  <div id="g-wort" style="display:none;width:100%;max-width:620px;flex-direction:column;align-items:center;gap:10px">
+    <div class="wjkopf" id="wj-kopf"></div>
+    <div class="hint" id="wj-info" style="text-align:center;min-height:22px"></div>
+    <div class="wjfelder" id="wj-felder"></div>
+    <button class="btn btn-a" id="wj-fertig" style="display:none;max-width:320px">✋ Fertig!</button>
+    <div id="wj-pruef" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
+  </div>
+  <div id="g-bombe" style="display:none;width:100%;max-width:440px;flex-direction:column;align-items:center;gap:10px">
+    <div class="hint" id="bo-runde" style="font-weight:800"></div>
+    <div class="bobombe" id="bo-bombe">💣</div>
+    <div class="bohalter" id="bo-halter"></div>
+    <div class="boaufg" id="bo-aufg"></div>
+    <div class="hint" id="bo-info" style="min-height:22px;text-align:center"></div>
+    <div id="bo-ein" style="display:none;flex-direction:column;align-items:center;gap:10px">
+      <input type="text" class="mathin" id="bo-input" inputmode="none" maxlength="4" placeholder="?" autocomplete="off">
+      <div class="numpad" id="bo-pad">
+        <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+        <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+        <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+        <button type="button" class="back" data-act="back">⌫</button><button type="button" data-d="0">0</button><button type="button" class="ok" data-act="ok">✓</button>
+      </div>
+    </div>
+    <div id="bo-erg" style="width:100%"></div>
+  </div>
+  <div id="g-schaetz" style="display:none;width:100%;max-width:440px;flex-direction:column;align-items:center;gap:12px">
+    <div class="hint" id="sch2-runde" style="font-weight:800"></div>
+    <div class="schfrage" id="sch2-frage"></div>
+    <canvas id="sch2-cv" width="420" height="300" class="schcv" style="display:none"></canvas>
+    <button class="btn btn-a schstopp" id="sch2-stopp" style="display:none">▶ Start</button>
+    <div id="sch2-ein" style="display:none;flex-direction:column;align-items:center;gap:10px">
+      <input type="text" class="mathin" id="sch2-input" inputmode="none" maxlength="4" placeholder="?" autocomplete="off">
+      <div class="numpad" id="sch2-pad">
+        <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+        <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+        <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+        <button type="button" class="back" data-act="back">⌫</button><button type="button" data-d="0">0</button><button type="button" class="ok" data-act="ok">✓</button>
+      </div>
+    </div>
+    <div id="sch2-erg" class="scherg"></div>
+  </div>
+  <div id="g-leucht" style="display:none;width:100%;max-width:820px;flex-direction:column;align-items:center;gap:12px">
+    <div class="lf-kopf"><div id="lf-stand" class="lf-stand"></div><span id="lf-runde" class="hint" style="font-weight:800"></span></div>
+    <div id="lf-info" class="schfrage"></div>
+    <div class="lf-stage">
+      <div id="lf-dots" class="lf-dots"></div>
+      <div id="lf-bojen" class="lf-bojen"></div>
+      <div id="lf-erg" class="lf-erg"></div>
+    </div>
+    <div class="hint">Tippe die Bojen in derselben Reihenfolge (PC: Tasten 1–5). Jeder richtige Schritt zählt.</div>
+  </div>
+  <div id="g-waage" style="display:none;width:100%;max-width:880px;flex-direction:column;align-items:center;gap:10px">
+    <div id="wg-stand" class="lf-stand"></div>
+    <div id="wg-info" class="schfrage"></div>
+    <canvas id="wg-cv" width="640" height="360" class="wgcv"></canvas>
+    <div class="hint">Tippe links oder rechts der Brücke · ↔ belegt 2 Plätze · ↕ stapelt 2 hoch (höher = kippeliger) · PC: ← → und Leertaste</div>
+  </div>
+  <div id="g-bojen" style="display:none;width:100%;max-width:880px;flex-direction:column;align-items:center;gap:10px">
+    <div class="lf-kopf"><div id="bj-stand" class="lf-stand"></div><span id="bj-runde" class="hint" style="font-weight:800"></span></div>
+    <div id="bj-info" class="schfrage"></div>
+    <canvas id="bj-cv" width="640" height="360" class="wgcv"></canvas>
+    <div class="hint">Ziehen und loslassen, überall im Feld (kurz ziehen = abbrechen) · PC: ↑ ↓ Winkel, ← → Kraft, Leertaste wirft</div>
+  </div>
+  <div id="g-run" style="display:none;width:100%;max-width:420px;flex-direction:column;align-items:center;gap:12px">
+    <div class="bars" id="run-bars"></div>
+    <button class="btn btn-a" id="run-ready" style="max-width:320px">Bereit ✓</button>
+    <div class="problem" id="run-problem">– –</div>
+    <!-- v13.7: inputmode="none" hält die iPad-Tastatur zu (Werkstatt-Muster
+         mathe_kompass P1) — getippt wird am Numpad, Hardware-Tasten gehen weiter. -->
+    <input type="text" class="mathin" id="run-input" inputmode="none" maxlength="4" placeholder="?" autocomplete="off">
+    <div class="numpad" id="run-pad">
+      <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+      <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+      <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+      <button type="button" class="back" data-act="back">⌫</button><button type="button" data-d="0">0</button><button type="button" class="ok" data-act="ok">✓</button>
+    </div>
+    <div class="mmsg" id="run-msg"></div>
+  </div>
+
+  <!-- Mühle -->
+  <div id="g-flotte" style="display:none;width:100%;max-width:760px;flex-direction:column;align-items:center;gap:10px">
+    <div class="muinfo" id="fl-info"></div>
+    <div class="flmeere">
+      <div class="flseite"><div class="flkopf" id="fl-tmeer">Deine Flotte</div><div class="flbrett" id="fl-meer"></div></div>
+      <div class="flseite"><div class="flkopf" id="fl-tziel">Meer des Gegners</div><div class="flbrett flziel" id="fl-ziel"></div></div>
+    </div>
+    <div class="hint" id="fl-stand"></div>
+    <div style="display:flex;gap:10px;width:100%;max-width:420px">
+      <button class="btn btn-ghost" id="fl-neu" style="flex:1">🎲 Neu verteilen</button>
+      <button class="btn btn-a" id="fl-ready" style="flex:1">Bereit ✓</button>
+    </div>
+  </div>
+  <div id="g-vier" style="display:none;width:100%;max-width:440px;flex-direction:column;align-items:center;gap:12px">
+    <div class="muinfo" id="vier-info"></div>
+    <div class="vbrett" id="vier-brett"></div>
+    <button class="btn btn-a" id="vier-ready" style="max-width:340px">Bereit ✓</button>
+  </div>
+  <div id="g-mu" style="display:none;width:100%;max-width:340px;flex-direction:column;align-items:center;gap:12px">
+    <div class="muinfo" id="mu-info"></div>
+    <div class="mutimer"><div id="mu-timerbar"></div></div>
+    <div class="muboard" id="mu-board"></div>
+    <button class="btn btn-a" id="mu-ready" style="max-width:340px">Bereit ✓</button>
+    <div class="hint" id="mu-hint"></div>
+  </div>
+
+  <!-- Team-Race -->
+  <div id="g-team" style="display:none;width:100%;max-width:420px;flex-direction:column;align-items:center;gap:10px">
+    <div style="display:flex;gap:16px;align-items:baseline">
+      <div style="font-size:16px;font-weight:900;color:var(--gold)" id="team-lvl">Level 1</div>
+      <div class="hint" id="team-time" style="font-variant-numeric:tabular-nums;font-weight:700">2:00</div>
+    </div>
+    <div class="mutimer" style="max-width:420px"><div id="team-timerbar" style="background:var(--ok)"></div></div>
+    <div style="font-size:36px;font-weight:900" id="team-count">0 / 40</div>
+    <div class="teambahn" id="team-bahn"></div><!-- v16.4: gemeinsame Bahn, jeder Beitrag in seiner Farbe -->
+    <div class="hint" id="team-split"></div>
+    <button class="btn btn-a" id="team-ready" style="max-width:320px">Bereit ✓</button>
+    <div class="problem" id="team-problem" style="font-size:40px">– –</div>
+    <input type="text" class="mathin" id="team-input" inputmode="none" maxlength="4" placeholder="?" autocomplete="off">
+    <div class="numpad" id="team-pad">
+      <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+      <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+      <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+      <button type="button" class="back" data-act="back">⌫</button><button type="button" data-d="0">0</button><button type="button" class="ok" data-act="ok">✓</button>
+    </div>
+    <div class="mmsg" id="team-msg"></div>
+  </div>
+
+  <!-- Pong -->
+  <div id="g-pong" style="display:none;flex-direction:column;align-items:center;gap:10px">
+    <div style="font-size:26px;font-weight:900" id="pong-score">
+      <span style="color:var(--a)">0</span> · <span style="color:var(--b)">0</span></div>
+    <canvas id="pong-cv" width="460" height="300"></canvas>
+    <div class="hint">Ziehen mit dem Finger · oder Pfeiltasten ↑↓</div>
+  </div>
+
+  <!-- Lichtspur -->
+  <div id="g-hockey" style="display:none;flex-direction:column;align-items:center;gap:10px">
+    <div class="hkstand" id="hk-stand"></div>
+    <canvas id="hk-cv" width="480" height="300" class="hkcv"></canvas>
+    <div class="hint">Schläger mit dem Finger ziehen · erster mit 7 Toren gewinnt</div>
+  </div>
+  <div id="g-schlange" style="display:none;flex-direction:column;align-items:center;gap:8px">
+    <div class="chips" id="sn-stand"></div>
+    <canvas id="sn-cv" width="480" height="360" class="sncv"></canvas>
+    <div class="snpad" id="sn-pad"><button type="button" data-d="3">◀</button><button type="button" data-d="0">▲</button><button type="button" data-d="2">▼</button><button type="button" data-d="1">▶</button></div>
+    <div class="hint">Wischen, Pfeile oder Knöpfe · Äpfel fressen · wer anstößt, kommt nach 3 s zurück</div>
+  </div>
+  <div id="g-panzer" style="display:none;flex-direction:column;align-items:center;gap:8px">
+    <div class="chips" id="pz-stand"></div>
+    <canvas id="pz-cv" width="480" height="320" class="pzcv"></canvas>
+    <button type="button" class="btn btn-b pzfeuer" id="pz-feuer">💥 Feuer</button>
+    <div class="hint">Tippe und halte, wohin du fahren willst. Feuer schießt geradeaus. Kugeln prallen an Wänden ab.</div>
+  </div>
+  <div id="g-koop" style="display:none;flex-direction:column;align-items:center;gap:8px">
+    <div class="chips" id="kp-stand"></div>
+    <div class="kpbuehne"><canvas id="kp-cv" width="480" height="320" class="kpcv"></canvas><div id="kp-wahl" class="kpwahl" hidden></div><div id="kp-faeh" class="kpfaeh" hidden><button type="button" id="kp-f1"></button><button type="button" id="kp-f2"></button><button type="button" id="kp-f3"></button></div></div>
+    <div class="hint" id="kp-hint">Tippe und halte, wohin dein Wächter fliegt · er zappt Schleimis in seiner Nähe von selbst</div>
+  </div>
+  <div id="g-tron" style="display:none;flex-direction:column;align-items:center;gap:10px">
+    <div class="chips" id="tron-score"></div>
+    <canvas id="tron-cv" width="320" height="320"></canvas>
+    <div class="hint">Wischen oder Pfeiltasten · nicht die Spuren berühren!<br>
+      Letzte Spur gewinnt die Runde · erster mit 3 Siegen</div>
+  </div>
+
+  <!-- Sternenflug -->
+  <div id="g-stern" style="display:none;flex-direction:column;align-items:center;gap:10px">
+    <div style="font-weight:900;font-size:19px">
+      <span id="stern-tore" style="color:var(--gold)">Tor 0</span> ·
+      <span id="stern-sh">🛡🛡🛡</span></div>
+    <canvas id="stern-cv" width="320" height="320"></canvas>
+    <div class="hint" id="stern-role" style="font-weight:700"></div>
+    <button class="btn btn-a" id="stern-ready" style="max-width:320px">Bereit ✓</button>
+    <div id="stern-ctl" style="display:flex;gap:12px;justify-content:center"></div>
+  </div>
+
+  <!-- Schach -->
+  <div id="g-schach" style="display:none;width:100%;max-width:420px;flex-direction:column;align-items:center;gap:10px">
+    <div id="sch-mode" style="display:none;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:340px"></div>
+    <button class="btn btn-a" id="sch-ready" style="max-width:320px;display:none">Bereit ✓</button>
+    <div id="sch-clocks" style="display:none;gap:10px">
+      <div class="chip" id="sch-clkw"></div><div class="chip" id="sch-clkb"></div></div>
+    <div class="schboard" id="sch-board"></div>
+    <div class="mmsg" id="sch-msg" style="font-size:16px"></div>
+    <div id="sch-promo" style="display:none;gap:8px"></div>
+    <button class="btn btn-ghost" id="sch-resign" style="max-width:220px;display:none;padding:9px;font-size:14px">🏳 Aufgeben</button>
+  </div>
+
+  <!-- Imposter -->
+  <div id="g-imp" style="display:none;width:100%;max-width:420px;flex-direction:column;align-items:center;gap:14px">
+    <div class="impcard" id="imp-card" style="display:none">
+      <div id="imp-cardtxt"></div>
+      <button class="btn btn-a" id="imp-ok" style="margin-top:14px">Verstanden ✓</button>
+    </div>
+    <button class="btn btn-ghost imppeek" id="imp-peek" style="max-width:280px;display:none">👁 Gedrückt halten: Karte zeigen</button>
+    <button class="btn btn-c" id="imp-resolve" style="max-width:280px;display:none">🔎 Auflösen</button>
+    <div class="mmsg" id="imp-msg" style="font-size:16px"></div>
+  </div>
+</div>
+
+<!-- END OVERLAY -->
+<div id="overlay">
+  <div class="ovcard">
+    <div class="ovfigur" id="ov-figur"></div>
+    <div class="ovtitle" id="ov-title">🏆</div>
+    <div class="ovsub" id="ov-sub"></div>
+    <div class="ovspruch" id="ov-spruch" style="display:none"></div>
+    <div class="ovsterne" id="ov-sterne" style="display:none"></div>
+    <button class="btn btn-a" id="btn-ov-weiter" style="display:none">▶ Nächstes Level</button>
+    <button class="btn btn-a" id="btn-rematch">🔁 Rückspiel!</button>
+    <button class="btn btn-ghost" id="btn-tomenu">🎮 Anderes Spiel</button>
+    <button class="btn btn-ghost" id="btn-ov-peek">👁 Spielfeld ansehen</button>
+    <div class="hint" id="ov-wait" style="display:none"></div>
+    <button class="btn btn-ghost" id="btn-ov-leave" style="display:none">Raum verlassen</button>
+  </div>
+</div>
+
+<!-- v16.36 LEVELWAHL (Kampagne): nur Host bzw. Solo sehen sie -->
+<div id="lvwahl" style="display:none">
+  <div class="ovcard lv-karte">
+    <div class="lv-kopf"><button class="btn btn-ghost" id="lv-zurueck">← Zurück</button><div class="lv-titel" id="lv-titel"></div></div>
+    <div class="lv-liste" id="lv-liste"></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings" style="position:fixed;inset:0;background:rgba(10,13,19,.88);display:none;
+  align-items:center;justify-content:center;z-index:65;padding:20px">
+  <div class="ovcard" style="text-align:left;max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch">
+    <div style="font-weight:900;font-size:18px">⚙ Einstellungen</div>
+    <div class="field" style="margin:0"><label>🌐 Server (Glossar im Kurs)</label>
+      <select id="set-glossary" style="width:100%;padding:11px;background:var(--bg);
+        border:1px solid var(--border);border-radius:10px;color:var(--text);font:15px system-ui"></select></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;color:var(--text)">
+      <input type="checkbox" id="set-boost" style="width:auto;margin-top:3px">
+      <span>🎤 Blitz-Freigabe beim Beitreten anfragen (Mikrofon-Freigabe — es wird nichts aufgenommen; hilft iPads, sich direkt zu finden).</span></label>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;color:var(--text)">
+      <input type="checkbox" id="set-klang" style="width:auto;margin-top:3px">
+      <span>🔊 Töne in den Spielen</span></label>
+    <div class="tonregler"><span aria-hidden="true">🔈</span>
+      <input type="range" id="set-lautst" min="0" max="100" step="5" aria-label="Lautstärke">
+      <span aria-hidden="true">🔊</span><b id="set-lautst-w">60 %</b></div><!-- v16.5 (Zero): Ton regelbar -->
+    <div class="field" style="margin:0"><label>🩺 Verbindung</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost" id="btn-netcheck" style="width:auto;flex:1">Netz-Check</button>
+        <button class="btn btn-ghost" id="btn-netcopy" style="width:auto;flex:1">Protokoll kopieren</button>
+        <button class="btn btn-ghost" id="btn-glclean" style="width:auto;flex:1">🧹 Glossar aufräumen</button></div>
+      <pre id="set-netz" style="margin:8px 0 0;max-height:190px;overflow:auto;white-space:pre-wrap;
+        font:11px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--border);
+        border-radius:10px;padding:8px;color:var(--muted)"></pre></div>
+    <div class="hint" style="text-align:left">🔒 Schulmodus nutzt für die Blitz-Verbindung einen STUN-Dienst
+      (stun.l.google.com): Google sieht dabei Verbindungs-Metadaten (IP/Ports), nie Namen oder
+      Spielinhalte. Notfall-P2P per QR bleibt komplett im eigenen WLAN.</div><!-- v13.6 (Codex A11) -->
+    <div class="hint" style="text-align:left" id="set-ver"></div>
+    <button class="btn btn-ghost" id="btn-set-close">Schließen</button>
+  </div>
+</div>
+
+<button id="ov-back" class="ovback" style="display:none">📊 Ergebnis</button>
+<div id="bot-ecke" class="botecke" style="display:none" aria-hidden="true"></div>
+<div id="count"></div>
+<div id="dbglog"></div>
+
+<script src="vendor/qrcode.js?v=3ada5bd616"></script>
+<script src="vendor/jsqr.js?v=3ada5bd616"></script>
+<script src="js/core/header.js?v=3ada5bd616"></script>
+<script src="js/core/util.js?v=3ada5bd616"></script>
+<script src="js/core/state.js?v=3ada5bd616"></script>
+<script src="js/core/scorm.js?v=3ada5bd616"></script>
+<script src="js/core/moodle.js?v=3ada5bd616"></script>
+<script src="js/core/rtc.js?v=3ada5bd616"></script>
+<script src="js/core/netz.js?v=3ada5bd616"></script>
+<script src="js/core/host.js?v=3ada5bd616"></script>
+<script src="js/core/join.js?v=3ada5bd616"></script>
+<script src="js/core/ui.js?v=3ada5bd616"></script>
+<script src="js/core/duell.js?v=3ada5bd616"></script>
+<script src="js/core/raumturnier.js?v=3ada5bd616"></script>
+<script src="js/fx/klang.js?v=3ada5bd616"></script>
+<script src="js/fx/saft.js?v=3ada5bd616"></script>
+<script src="js/fx/bild.js?v=3ada5bd616"></script>
+<script src="js/games/_registry.js?v=3ada5bd616"></script>
+<script src="js/games/run.js?v=3ada5bd616"></script>
+<script src="js/games/mu.js?v=3ada5bd616"></script>
+<script src="js/games/vier.js?v=3ada5bd616"></script>
+<script src="js/games/schaetz.js?v=3ada5bd616"></script>
+<script src="js/games/flotte.js?v=3ada5bd616"></script>
+<script src="js/games/bombe.js?v=3ada5bd616"></script>
+<script src="js/games/wort.js?v=3ada5bd616"></script>
+<script src="js/games/malen.js?v=3ada5bd616"></script>
+<script src="js/games/hockey.js?v=3ada5bd616"></script>
+<script src="js/games/schlange.js?v=3ada5bd616"></script>
+<script src="js/games/panzer.js?v=3ada5bd616"></script>
+<script src="js/games/koop.js?v=3ada5bd616"></script>
+<script src="js/games/leucht.js?v=3ada5bd616"></script>
+<script src="js/games/waage.js?v=3ada5bd616"></script>
+<script src="js/games/bojen.js?v=3ada5bd616"></script>
+<script src="js/games/team.js?v=3ada5bd616"></script>
+<script src="js/games/pong.js?v=3ada5bd616"></script>
+<script src="js/games/tron.js?v=3ada5bd616"></script>
+<script src="js/games/stern.js?v=3ada5bd616"></script>
+<script src="js/games/schach.js?v=3ada5bd616"></script>
+<script src="js/games/imp.js?v=3ada5bd616"></script>
+<script src="js/core/room.js?v=3ada5bd616"></script>
+<script src="js/core/lobby.js?v=3ada5bd616"></script>
+<script src="js/core/solo.js?v=3ada5bd616"></script>
+<script src="js/core/kampagne.js?v=3ada5bd616"></script>
+<script src="js/core/blick.js?v=3ada5bd616"></script>
+<script src="pwa/w1.js?v=3ada5bd616"></script>
+<script src="js/core/events.js?v=3ada5bd616"></script>
+<script src="js/core/guest.js?v=3ada5bd616"></script>
+<script src="js/core/init.js?v=3ada5bd616"></script>
+<script src="pwa/huelle.js?v=3ada5bd616"></script>
+</body>
+</html>

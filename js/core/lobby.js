@@ -1,0 +1,92 @@
+// ── v12.1 LOBBY: „Ein Treffpunkt, zwei Wege" (Plan Teil D · TW-Protokoll adaptiert) ──
+// Presence-Herzschlag 8 s · Poll 4 s · offline ab 25 s (TermWarriors-erprobte Zahlen).
+// EIN Slot pro Person trägt alles: p_<uid> {name, uid, s, room?, n?, max?, t}.
+//   s='frei'  … in der Lobby, ansprechbar
+//   s='host'  … hat einen OFFENEN Warteraum → erscheint als „Offener Raum" [Beitreten]
+//   s='raum'  … in einem Warteraum (als Mitspieler)
+//   s='spiel' … Raum läuft (started)
+// Das Raum-Angebot lebt IN der Presence: der Host-Herzschlag hält es frisch,
+// ein Absturz lässt es nach 25 s von selbst verschwinden — kein Lösch-Protokoll.
+// Der Herzschlag läuft IMMER weiter (auch im Raum/Spiel, 1 Write/8 s); nur der
+// Lobby-POLL pausiert im Raum (A2-Lehre: Loops nie doppelt).
+const LB_BEREICH='LOBBY',LB_HB=8000,LB_POLL=4000,LB_STALE=25000;
+let lbHbTimer=null,lbPollTimer=null,lbPollBusy=false;
+let lbLast={};                                         // v13.5 (Codex A7): uid → letzte Lebenszeit (srv-ms) — w.o. prüft echte Presence
+function lbLebt(uid){const s=lbLast[uid];return !!(s&&srvNow()-s<60000);}
+
+function lbStatus(){                                   // Presence aus dem globalen Zustand ableiten
+  if(roomCode&&started)return 'spiel';
+  if(roomCode&&isHost)return 'host';
+  if(roomCode)return 'raum';
+  return 'frei';
+}
+function lbPresence(){
+  const p={name:myName||myFullname.split(' ')[0]||'Spieler',uid:myUserId,s:lbStatus(),t:now()};
+  if(p.s==='host'&&!roomPrivat){p.room=roomCode;p.n=roster.length;p.max=MAXPLAYERS;}   // v14.0: privat = kein Lobby-Angebot
+  return p;
+}
+function lbWriteHb(){
+  if(!myUserId||!glId)return;
+  glPut(LB_BEREICH,'p_'+myUserId,lbPresence()).catch(()=>{});
+}
+function startLobby(){
+  stopLobbyPoll();
+  if(lbHbTimer)clearInterval(lbHbTimer);
+  lbWriteHb();
+  lbHbTimer=setInterval(lbWriteHb,LB_HB);
+  lbPollTimer=setInterval(lbPoll,LB_POLL);
+  lbPoll();
+}
+function stopLobbyPoll(){                              // Raum betreten: Poll aus, Herzschlag läuft weiter
+  if(lbPollTimer){clearInterval(lbPollTimer);lbPollTimer=null;}
+}
+function stopLobbyAll(){                               // Abmelden: alles aus
+  stopLobbyPoll();
+  if(lbHbTimer){clearInterval(lbHbTimer);lbHbTimer=null;}
+}
+async function lbPoll(){
+  if(lbPollBusy||!myUserId||!glId)return;
+  lbPollBusy=true;
+  try{
+    const map=await glRead(LB_BEREICH);
+    renderLobby(glOwned(map,'p_'));                    // Identitäts-Eisengesetz: nur echte Autoren
+  }catch(e){clog('lobby err',e.message||e);}
+  finally{lbPollBusy=false;}
+}
+// Baut beide Listen als HTML-String (esc-Pflicht: Namen sind Fremd-Strings).
+function renderLobby(pres){
+  const leute=[],raeume=[];
+  for(const slot in pres){
+    const v=pres[slot];
+    if(!v||!v.uid)continue;
+    lbLast[v.uid]=srvNow()-glAge(v);                   // v13.5: Presence-Gedächtnis (auch eigene/stale)
+    if(v.uid===myUserId)continue;
+    if(glAge(v)>=LB_STALE)continue;                    // offline ab 25 s — v13.5 (Codex A9): SERVER-Schreibzeit statt Client-t
+    leute.push(v);
+    if(v.s==='host'&&v.room&&(v.n||1)<(v.max||MAXPLAYERS))raeume.push(v);
+  }
+  leute.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  raeume.sort((a,b)=>(a.t||0)-(b.t||0));
+
+  const rEl=$('lobby-rooms');
+  if(rEl){
+    rEl.innerHTML=raeume.length
+      ?raeume.map(v=>'<div class="lobrow"><span>Raum von '+esc(safeName(v.name))+' · '
+        +(v.n||1)+'/'+(v.max||MAXPLAYERS)
+        +'</span><button class="btn-join-lobby" data-room="'+esc(String(v.room))+'">Beitreten</button></div>').join('')
+      :'<div class="lobhint">Kein offener Raum — eröffne einen!</div>';
+    rEl.querySelectorAll('.btn-join-lobby').forEach(b=>{
+      b.onclick=()=>{myName=$('my-name').value.trim()||'Spieler';joinerJoinRoom(b.dataset.room);};
+    });
+  }
+  const lEl=$('lobby-list');
+  if(lEl){
+    const stTxt={frei:'● bereit',host:'🎮 Raum offen',raum:'🚪 im Raum',spiel:'⚔ im Spiel'};
+    lEl.innerHTML=leute.length
+      ?leute.map(v=>'<div class="lobrow"><span>'+esc(safeName(v.name))+'</span><span class="lobstate '
+        +(v.s==='frei'?'frei':'busy')+'">'+(stTxt[v.s]||'●')+'</span></div>').join('')
+      :'<div class="lobhint">Noch niemand da — warte auf Mitspieler …</div>';
+  }
+}
+// Best-effort-Aufräumen beim Schließen (TW-Muster): eigene Einträge weg.
+window.addEventListener('beforeunload',()=>{try{stopLobbyAll();glSweepMine();}catch(e){}});

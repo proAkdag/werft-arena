@@ -1,0 +1,97 @@
+  canvas{background:#0c111d;border:1px solid var(--border);border-radius:14px;
+    touch-action:none;display:block;max-width:100%;height:auto;
+    box-shadow:inset 0 0 60px rgba(0,0,0,.35), 0 14px 34px -20px rgba(0,0,0,.8)}
+
+  #hand-qr{box-shadow:none}   /* QR muss scanbar bleiben — kein Inset-Schatten */
+
+  #count{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    font:900 110px var(--mono);color:var(--gold);z-index:55;pointer-events:none;
+    text-shadow:0 0 60px var(--glow-gold), 0 4px 30px rgba(0,0,0,.7);
+    animation:countPulse 1s ease-in-out infinite}
+  @keyframes countPulse{0%,100%{text-shadow:0 0 34px var(--glow-gold),0 4px 30px rgba(0,0,0,.7)}
+    50%{text-shadow:0 0 80px var(--glow-gold),0 4px 30px rgba(0,0,0,.7)}}
+
+  #overlay{position:fixed;inset:0;background:rgba(7,10,16,.82);display:none;
+    align-items:center;justify-content:center;z-index:60;padding:20px;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  #overlay.active{display:flex}
+  #overlay.active .ovcard{animation:popIn .32s cubic-bezier(.2,.9,.3,1.15) both}
+  @keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+  .ovback{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:58;
+    background:var(--surface);border:1.5px solid var(--gold);color:var(--gold);
+    border-radius:20px;padding:9px 18px;font:700 14px system-ui;cursor:pointer;
+    box-shadow:0 0 20px -8px var(--glow-gold)}
+  .ovcard{position:relative;background:linear-gradient(180deg,var(--surface2),var(--surface));
+    border:1px solid var(--border2);border-radius:20px;
+    padding:32px 24px 30px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:16px;
+    text-align:center;box-shadow:inset 0 1px 0 rgba(234,240,251,.06), 0 30px 70px -30px rgba(0,0,0,.9);
+    overflow:hidden}
+  .ovcard::before{content:'';position:absolute;top:0;left:22px;right:22px;height:2px;
+    background:linear-gradient(90deg,transparent,var(--a) 30%,var(--b) 70%,transparent);opacity:.9}
+  .ovtitle{font-size:32px;font-weight:900;letter-spacing:-.4px}
+  .ovsub{font-size:15px;color:var(--muted);white-space:pre-line}
+  /* v16.36 KAMPAGNE: Sterne der Runde + Levelwahl (Sterne Gold, nie Rot) */
+  .ovsterne{font-size:34px;letter-spacing:6px;color:var(--gold);text-shadow:0 0 18px var(--glow-gold)}
+  #lvwahl{position:fixed;inset:0;background:rgba(7,10,16,.86);display:none;align-items:center;
+    justify-content:center;z-index:61;padding:16px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .lv-karte{max-width:720px;max-height:92vh;padding:18px 18px 20px;gap:10px;text-align:left}
+  .lv-kopf{display:flex;align-items:center;gap:12px}
+  .lv-kopf .btn{width:auto;min-height:44px;padding:8px 14px}
+  .lv-titel{font-size:22px;font-weight:900}
+  .lv-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;
+    overflow:auto;-webkit-overflow-scrolling:touch;padding:2px}
+  .lv-kap{grid-column:1/-1;font-weight:800;color:var(--muted);font-size:13px;letter-spacing:.6px;
+    text-transform:uppercase;margin-top:6px}
+  .lv-btn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:76px;padding:10px 12px;
+    background:var(--surface);border:1.5px solid var(--border2);border-radius:14px;color:var(--text);
+    font:600 15px system-ui;cursor:pointer;text-align:left}
+  .lv-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .lv-btn .lv-nr{font-size:13px;color:var(--muted);font-weight:800}
+  .lv-btn .lv-st{color:var(--gold);letter-spacing:2px}
+  .lv-btn.zu{opacity:.5}
+  .lv-schwelle{margin-left:10px;text-transform:none;letter-spacing:0;font-weight:700;color:var(--muted)}
+  .ovsterne .leer,.lv-st .leer{color:var(--muted);opacity:.55;text-shadow:none}
+
+  #dbglog{position:fixed;bottom:0;left:0;right:0;max-height:120px;overflow:auto;display:none;
+    background:rgba(0,0,0,.85);color:#7fdb8f;font:10px/1.35 var(--mono);
+    white-space:pre-wrap;padding:5px 8px;z-index:100;border-top:1px solid var(--border)}
+  /* v13.6/13.8 (Codex D2): echtes <button> — min-width/height statt Glyphen-Annahme
+     (⚙ maß real nur 41 px breit; font-size garantiert keine Glyphenbreite). */
+  .gear{position:fixed;top:4px;right:6px;font-size:18px;color:var(--muted);cursor:pointer;
+    z-index:50;opacity:.5;padding:13px;transition:opacity .2s,transform .3s;
+    background:none;border:0;line-height:1;min-width:44px;min-height:44px}
+  .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--surface);
+    border:1px solid var(--warn);color:var(--warn);padding:10px 18px;border-radius:12px;
+    font-size:14px;font-weight:700;z-index:70;display:none;max-width:90vw;text-align:center;
+    box-shadow:0 0 24px -8px rgba(255,180,84,.5), 0 14px 30px -16px rgba(0,0,0,.8);
+    animation:toastIn .32s cubic-bezier(.2,.9,.3,1.2)}
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translateX(-50%)}}
+
+  /* ── Responsive: iPad (Zielgerät) ── */
+  @media(min-width:640px){
+    .card{max-width:440px;padding:26px}
+    .gamecats{max-width:760px;gap:24px}
+    .tiles{max-width:none;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+    .tile{padding:20px 14px 18px}
+    .tile .em{width:70px;height:70px;font-size:37px;border-radius:20px}
+    .tile .nm{font-size:16px}
+    .tile .ds{font-size:12.5px}
+    .chips{max-width:640px}
+    .playhead{max-width:720px}
+    .bars{max-width:520px}
+    .muboard,.mutimer{max-width:420px}
+    .schboard{width:min(90vw,500px)}
+    #pong-cv{width:min(90vw,680px)}
+    #tron-cv,#stern-cv{width:min(78vw,540px)}
+    .screen{gap:18px}
+  }
+  /* ── PC ── */
+  @media(min-width:1100px){
+    .gamecats{max-width:840px}
+    .playhead{max-width:800px}
+    .schboard{width:min(80vw,540px)}
+    #pong-cv{width:min(80vw,760px)}
+    #tron-cv,#stern-cv{width:min(60vw,600px)}
+    .screen{gap:20px}
+  }
+  .gear.vollbild{right:52px}   /* v16.6 */

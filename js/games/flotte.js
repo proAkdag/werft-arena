@@ -1,0 +1,187 @@
+/* ════════════ SPIEL · FLOTTENJAGD (2 · duell-fähig · ruhiger Weg reicht) ══════
+   v16.11 (Zero 12.12.: „ja weiter“ zu den neuen Spielen, PLAN_ARENA_V16 Teil 3).
+   8×8-Meer, Flotte 4·3·3·2·2 (Schiffe berühren sich nicht, auch nicht schräg).
+   GEHEIMNIS: Die eigenen Schiffe verlassen NIE das eigene Gerät. Jeder sendet nur
+     s = eigene Schüsse [{n,i}] (n = laufende Schussnummer im Spiel)
+     a = Antworten auf die Schüsse des Gegners ('w' Wasser · 't' Treffer ·
+         'v'+Felder bei versenkt — erst dann wird ein Schiff sichtbar).
+   Wer dran ist, rechnet jedes Gerät gleich aus der Schussfolge nach
+   (flotteLage): Wasser → Wechsel, Treffer → nochmal; offene Antwort → warten.
+   Rundennummer = spielGen() (gemeinsam), Startrecht wechselt je Runde. */
+const FL_N=8,FL_SCHIFFE=[4,3,3,2,2];
+// Bilder von Codex (v16.21): Schiffsbild je Länge, für senkrechte Schiffe einmal gedreht und gemerkt
+const flBildCache={};
+function flSchiffUrl(L,quer){const n='fl_schiff_'+Math.min(4,Math.max(2,L));if(quer)return Bild.src(n);
+  const k=n+'_hoch';if(flBildCache[k])return flBildCache[k];const i=Bild.img(n);if(!i)return '';
+  const c=document.createElement('canvas');c.width=i.naturalHeight;c.height=i.naturalWidth;const x=c.getContext('2d');
+  x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(i,-i.naturalWidth/2,-i.naturalHeight/2);
+  return flBildCache[k]=c.toDataURL();}
+function flBildVars(b){b.style.setProperty('--fl-w','url('+Bild.src('fl_wasser')+')');b.style.setProperty('--fl-p','url('+Bild.src('fl_platsch')+')');
+  b.style.setProperty('--fl-t','url('+Bild.src('fl_treffer')+')');b.classList.add('mitbild');}
+function flotteSetzen(){                               // zufällige Flotte, Schiffe berühren sich nicht
+  for(let versuch=0;versuch<500;versuch++){
+    const belegt=new Set(),sperre=new Set(),flotte=[];let ok=true;
+    for(const L of FL_SCHIFFE){
+      let gesetzt=false;
+      for(let k=0;k<200&&!gesetzt;k++){
+        const wa=Math.random()<.5,r=Math.floor(Math.random()*(wa?FL_N:FL_N-L+1)),c=Math.floor(Math.random()*(wa?FL_N-L+1:FL_N));
+        const zellen=[];for(let j=0;j<L;j++)zellen.push(wa?r*FL_N+c+j:(r+j)*FL_N+c);
+        if(zellen.some(z=>sperre.has(z)))continue;
+        zellen.forEach(z=>{belegt.add(z);const zr=Math.floor(z/FL_N),zc=z%FL_N;
+          for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=zr+dr,cc=zc+dc;
+            if(rr>=0&&rr<FL_N&&cc>=0&&cc<FL_N)sperre.add(rr*FL_N+cc);}});
+        flotte.push(zellen);gesetzt=true;
+      }
+      if(!gesetzt){ok=false;break;}
+    }
+    if(ok)return flotte;
+  }
+  return null;
+}
+// Antwort des Besitzers auf einen Schuss: alle bisherigen Schussfelder des Gegners + das neue
+function flotteAntwort(flotte,felder,i){
+  const schiff=flotte.find(z=>z.includes(i));
+  if(!schiff)return 'w';
+  const getroffen=new Set(felder);getroffen.add(i);
+  return schiff.every(z=>getroffen.has(z))?'v'+schiff.join('.'):'t';
+}
+// Wer ist dran? sA/sB Schüsse von A/B, aA/aB Antworten VON A/B auf die Schüsse des anderen.
+function flotteLage(sA,aB,sB,aA,startA){
+  const alle=[...sA.map((x,k)=>({...x,wer:'A',ant:aB[k]})),...sB.map((x,k)=>({...x,wer:'B',ant:aA[k]}))]
+    .sort((p,q)=>p.n-q.n);
+  let dran=startA?'A':'B';
+  for(const x of alle){
+    if(x.wer!==dran)continue;                          // ungültiger Schuss (sollte nie vorkommen) → überspringen
+    if(x.ant===undefined)return {dran:null,n:alle.length};
+    if(x.ant==='w')dran=dran==='A'?'B':'A';
+  }
+  return {dran,n:alle.length};
+}
+function flotteVersenkt(a){return (a||[]).filter(x=>x&&x[0]==='v').length;}
+const gFlotte={
+  title:'🚢 Flottenjagd',
+  gen:0,flotte:null,s:[],a:[],myRdy:false,los:false,over:false,_ton:'',
+  rolle(){const d=duellIds();return myJid===d[0]?'A':(myJid===d[1]?'B':null);},
+  jid(r){const d=duellIds();return r==='A'?d[0]:d[1];},
+  gVon(j){const g=j===myJid?myG:players[j];return (g&&g.id==='flotte'&&g.gen===this.gen)?g:null;},
+  init(){
+    for(const id of ['fl-meer','fl-ziel']){const b=$(id);
+      if(!b.children.length)for(let i=0;i<FL_N*FL_N;i++){const z=document.createElement('div');z.className='fz';z.dataset.i=i;
+        if(id==='fl-ziel')z.onclick=()=>this.schuss(i);b.appendChild(z);}}
+    this.gen=spielGen();this.s=[];this.a=[];this.myRdy=false;this.los=false;this.over=false;this._ton='';
+    this.flotte=this.rolle()?flotteSetzen():null;
+    const sp=!!this.rolle();
+    $('fl-ready').style.display=sp?'':'none';$('fl-neu').style.display=sp?'':'none';
+    this.pub();this.render();
+  },
+  pub(){if(this.rolle())publishG({id:'flotte',gen:this.gen,rdy:this.myRdy?this.gen:0,s:this.s,a:this.a});},
+  neu(){if(this.myRdy||!this.rolle())return;this.flotte=flotteSetzen();Klang.tipp();this.render();},
+  ready(){if(this.myRdy||!this.rolle())return;this.myRdy=true;
+    $('fl-ready').style.display='none';$('fl-neu').style.display='none';this.pub();this.onSnap();},
+  // Zustand beider Seiten (für Spieler wie Zuschauer gleich gerechnet)
+  seiten(){
+    const A=this.gVon(this.jid('A')),B=this.gVon(this.jid('B'));
+    return {A,B,sA:A?A.s||[]:[],aA:A?A.a||[]:[],sB:B?B.s||[]:[],aB:B?B.a||[]:[]};
+  },
+  lage(){const x=this.seiten();return flotteLage(x.sA,x.aB,x.sB,x.aA,this.gen%2===0);},
+  schuss(i){
+    const r=this.rolle();if(!r||!this.los||this.over)return;
+    const L=this.lage();if(L.dran!==r)return;
+    if(this.s.some(x=>x.i===i)){Klang.daneben();return;}
+    this.s=[...this.s,{n:L.n,i}];Klang.tipp();
+    this.pub();this.render();
+  },
+  onSnap(){
+    const r=this.rolle();
+    if(r){
+      const geg=this.gVon(this.jid(r==='A'?'B':'A'));
+      if(geg&&geg.s&&geg.s.length>this.a.length&&this.flotte){   // Schüsse auf mein Meer beantworten
+        const neu=this.a.slice();
+        for(let k=neu.length;k<geg.s.length;k++)
+          neu.push(flotteAntwort(this.flotte,geg.s.slice(0,k).map(x=>x.i),geg.s[k].i));
+        this.a=neu;this.pub();
+      }
+    }
+    const x=this.seiten();
+    if(!this.los&&x.A&&x.B&&x.A.rdy===this.gen&&x.B.rdy===this.gen){this.los=true;Klang.countdown(true);}
+    this.render();
+    if(!this.over&&this.los){
+      if(flotteVersenkt(x.aA)>=FL_SCHIFFE.length)this.finish('B');
+      else if(flotteVersenkt(x.aB)>=FL_SCHIFFE.length)this.finish('A');
+    }
+  },
+  // Ein Meer zeichnen: Schüsse des Angreifers + Antworten des Besitzers (+ eigene Schiffe, falls meins)
+  meer(id,schuesse,antw,flotte){
+    const zellen=$(id).children,stand={};
+    schuesse.forEach((x,k)=>{const a=antw[k];if(a===undefined)stand[x.i]='o';
+      else if(a==='w')stand[x.i]='w';else if(a==='t')stand[x.i]='t';
+      else{a.slice(1).split('.').forEach(z=>stand[+z]='v');}});
+    const schiff=new Set(flotte?flotte.flat():[]);
+    const bild=!!Bild.img('fl_wasser'),brett=$(id),teil={};
+    if(bild&&!brett.classList.contains('mitbild'))flBildVars(brett);
+    if(bild&&flotte)flotte.forEach(s=>{const t=[...s].sort((a,b)=>a-b),L=t.length,quer=L<2||t[1]-t[0]===1,u=flSchiffUrl(L,quer);if(!u)return;
+      t.forEach((z,k)=>{const p=L>1?k/(L-1)*100:0;
+        teil[z]='url('+u+') '+(quer?p+'% 0':'0 '+p+'%')+' / '+(quer?L*100+'% 100%':'100% '+L*100+'%')+' no-repeat';});});
+    if(bild&&!flotte){                                   // v16.27 (Liste C6): versenkte Schiffe im Zielmeer zeigen
+      const gesehen=new Set();
+      Object.keys(stand).map(Number).filter(i=>stand[i]==='v').forEach(s0=>{if(gesehen.has(s0))return;
+        const grp=[s0];gesehen.add(s0);
+        for(let k=0;k<grp.length;k++){const z=grp[k];
+          [z-1,z+1,z-FL_N,z+FL_N].forEach(n=>{if(stand[n]==='v'&&!gesehen.has(n)&&(Math.abs(n-z)===FL_N||Math.floor(n/FL_N)===Math.floor(z/FL_N))){gesehen.add(n);grp.push(n);}});}
+        const t=grp.sort((a,b)=>a-b),L=t.length,quer=L<2||t[1]-t[0]===1,u=flSchiffUrl(L,quer);if(!u)return;
+        t.forEach((z,k)=>{const p=L>1?k/(L-1)*100:0;
+          teil[z]='linear-gradient(rgba(90,30,30,.4),rgba(90,30,30,.4)),url('+u+') '+(quer?p+'% 0':'0 '+p+'%')+' / '+(quer?L*100+'% 100%':'100% '+L*100+'%')+' no-repeat';});});
+    }
+    for(let i=0;i<zellen.length;i++){
+      let c='fz';if(schiff.has(i))c+=' schiff';if(stand[i])c+=' '+stand[i];
+      zellen[i].className=c;
+      if(bild)zellen[i].style.background=teil[i]?teil[i]+',var(--fl-w) center/cover':'';
+    }
+  },
+  render(){
+    const r=this.rolle(),x=this.seiten(),L=this.lage();
+    const ich=r,geg=r==='A'?'B':'A';
+    if(r){
+      // mein Meer: Schüsse des Gegners + meine Antworten; Zielmeer: meine Schüsse + seine Antworten
+      this.meer('fl-meer',ich==='A'?x.sB:x.sA,this.a,this.flotte);
+      this.meer('fl-ziel',this.s,ich==='A'?x.aB:x.aA,null);
+      $('fl-tmeer').textContent='Deine Flotte';
+      $('fl-tziel').textContent='Meer von '+nameOf(this.jid(geg));
+    }else{
+      this.meer('fl-meer',x.sB,x.aA,null);this.meer('fl-ziel',x.sA,x.aB,null);
+      $('fl-tmeer').textContent='Meer von '+nameOf(this.jid('A'));
+      $('fl-tziel').textContent='Meer von '+nameOf(this.jid('B'));
+    }
+    const kann=!!(r&&this.los&&!this.over&&L.dran===r);
+    $('fl-ziel').classList.toggle('kann',kann);
+    // Ton zum letzten Ergebnis (eigener wie fremder Schuss)
+    const alle=x.aA.concat(x.aB),ton={n:alle.length,t:alle.filter(a=>a!=='w').length,v:flotteVersenkt(alle),
+      tA:x.aB.filter(a=>a!=='w').length,tB:x.aA.filter(a=>a!=='w').length};
+    if(this._ton&&ton.n>this._ton.n){                   // neue Antwort: versenkt › Treffer › Wasser
+      if(ton.v>this._ton.v){Klang.treffer(420);Saft.schuettel(6);}
+      else if(ton.t>this._ton.t)Klang.treffer(780);else Klang.wand();
+      if(ton.tA>(this._ton.tA||0))BotFig.punkt(this.jid('A'));else if(ton.tB>(this._ton.tB||0))BotFig.punkt(this.jid('B'));
+    }
+    this._ton=ton;
+    const info=$('fl-info');
+    const rest=a=>FL_SCHIFFE.length-flotteVersenkt(a);
+    $('fl-stand').textContent=r?('Deine Schiffe: '+rest(this.a)+' · Gegner: '+rest(ich==='A'?x.aB:x.aA)):
+      (nameOf(this.jid('A'))+': '+rest(x.aA)+' Schiffe · '+nameOf(this.jid('B'))+': '+rest(x.aB)+' Schiffe');
+    if(this.over){info.textContent='';return;}
+    if(!this.los){info.textContent=r?(this.myRdy?'Warte auf '+nameOf(this.jid(geg))+' …':'Deine Flotte steht. Neu verteilen oder bereit?'):'Gleich geht es los …';return;}
+    if(L.dran===null)info.textContent='Der Schuss fliegt …';
+    else if(r&&L.dran===r)info.textContent='Du bist dran — tippe ins Meer rechts!';
+    else info.textContent=nameOf(this.jid(L.dran))+' zielt …';
+  },
+  finish(sieger){
+    if(this.over)return;this.over=true;this.render();
+    const sj=this.jid(sieger);duellEnde(sj);
+    setTimeout(()=>{if(game===gFlotte)showOverlay(sj===myJid?'🏆 Du gewinnst!':'✨ '+nameOf(sj)+' gewinnt!','Alle Schiffe versenkt!');},900);
+  },
+  onLeave(){showOverlay('✨ Spiel beendet','Dein Gegner hat den Raum verlassen.');},
+  destroy(){$('fl-ready').style.display='none';$('fl-neu').style.display='none';}
+};
+$('fl-ready').onclick=()=>gFlotte.ready();
+$('fl-neu').onclick=()=>gFlotte.neu();
+
+registerGame('flotte',gFlotte);

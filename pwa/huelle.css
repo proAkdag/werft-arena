@@ -1,0 +1,17 @@
+/* Werft-Arena · PWA-Hülle: Hinweise oben (Update, unvollständig) und Symbol-Tastatur des Kopplungs-Prototyps */
+.pwa-hinweis{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9999;max-width:min(92vw,720px);
+  padding:10px 14px;border-radius:12px;font:600 15px system-ui;display:flex;gap:10px;align-items:center;
+  background:#1d2740;color:#e8eefc;border:1px solid #33456e;box-shadow:0 6px 24px #0008}
+.pwa-hinweis.rot{background:#4a1d24;border-color:#a3404f;color:#ffe3e6;top:auto;bottom:10px}
+.pwa-hinweis .btn{width:auto;padding:8px 14px;margin:0}
+.sym-reihe{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.sym-feld{width:56px;height:56px;border-radius:12px;border:2px dashed #3b4a72;display:grid;place-items:center;font-size:34px}
+.sym-feld.voll{border-style:solid;border-color:#5aa7ff;background:#14203a}
+.sym-tasten{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:6px}
+.sym-taste{min-height:56px;font-size:32px;border-radius:12px;border:1px solid #33456e;background:#121a2e;color:inherit;cursor:pointer}
+.sym-taste:active{background:#1f2c4d}
+.sym-zeile{display:flex;gap:6px;justify-content:center;font-size:44px;line-height:1.1;margin-top:6px}
+.sym-meldung{min-height:22px;margin-top:6px;font:600 15px system-ui}
+.sym-meldung.err{color:#ff9aa8}
+/* W1 · Bestellung O6: in der PWA keine Anmeldung (Z35, QR ist der Hauptweg). Schlägt den Inline-Stil des Aufklappers. */
+#btn-login-zeigen,#login-karte{display:none!important}

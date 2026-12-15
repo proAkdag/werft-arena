@@ -1,0 +1,4 @@
+/* Bojen-Wurf · eigene Datei des Gewerks `bojen` (v16.36). Alt-CSS steht noch in games.css. */
+/* Phase 2: Trickwurf-Aufgabe in der Kopfzeile der Bucht (violett wie der Kranz der Trick-Boje) */
+.lf-pill.bj-trick{border-color:rgba(196,181,253,.45);color:#ddd6fe}
+.lf-pill.bj-trick.ok{background:rgba(196,181,253,.18);border-color:#c4b5fd;color:#f5f3ff;font-weight:800}

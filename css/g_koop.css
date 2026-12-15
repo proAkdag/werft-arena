@@ -1,0 +1,59 @@
+/* Kristallwacht · eigene Datei des Gewerks `kristall` (v16.36). */
+  /* v16.18, aus games.css:278 umgezogen (v16.37, Bestellung B6) */
+  .kpcv{width:min(96vw,690px);height:auto;aspect-ratio:3/2;border-radius:14px;border:1px solid var(--border);touch-action:none}
+  /* Phase 2 (15.12.): Wahl-Ebene über dem Spielfeld (Rolle, Verbesserung) statt darunter, damit bei 1080 × 700 nichts herausragt */
+  .kpbuehne{position:relative;width:min(96vw,690px)}
+  .kpbuehne .kpcv{width:100%;display:block}
+  .kpwahl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    padding:12px;border-radius:14px;background:rgba(7,11,24,.74);text-align:center}
+  .kpwahl[hidden]{display:none}
+  .kpw-kopf{font-weight:800;font-size:clamp(17px,2.6vw,22px)}
+  .kpw-unter,.kpw-hinweis{font-size:14px;opacity:.85}
+  .kpw-hinweis{color:#bfeaff}
+  .kpw-reihe{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:100%}
+  .kpw-karte{min-width:118px;max-width:170px;min-height:96px;padding:10px 12px;border-radius:14px;border:1px solid var(--border);
+    background:rgba(255,255,255,.08);color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;touch-action:manipulation}
+  .kpw-karte:hover,.kpw-karte:focus-visible{background:rgba(255,255,255,.16);outline:2px solid #b493ff;outline-offset:1px}
+  .kpw-karte small{font-size:13px;opacity:.8;line-height:1.25}
+  .kpw-em{font-size:28px;line-height:1.1}
+  .kpw-warte{font-size:16px;opacity:.85}
+  /* Phase 2b (15.12.): Heldenwahl (5 Karten), gesperrte Helden gedämpft */
+  .kpw-karte.kph{min-width:104px;max-width:128px}
+  .kpw-karte.zu{opacity:.45;cursor:default}
+  /* Laden in der Pause: Gitter aus 12 Waren, eigene Sachen, „Bereit“ */
+  .kpwahl.laden{justify-content:flex-start;gap:6px;padding:8px 10px;overflow:auto;background:rgba(7,11,24,.88)}
+  .kpl-gold{color:#ffd84a}
+  .kpl-gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px;width:100%}
+  .kpl-ware{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 7px;border-radius:10px;border:1px solid var(--border);
+    background:rgba(255,255,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+  .kpl-ware.aus{opacity:.42;cursor:default}
+  .kpl-ware:not(.aus):hover,.kpl-ware:focus-visible{background:rgba(255,255,255,.16);outline:2px solid #ffd84a;outline-offset:1px}
+  .kpl-em{font-size:22px;line-height:1}
+  .kpl-txt{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.15}
+  .kpl-txt b{font-size:13px}.kpl-txt small{font-size:11px;opacity:.8}
+  .kpl-preis{font-weight:800;font-size:13px;color:#ffd84a}
+  .kpl-meine{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;font-size:13px}
+  .kpl-meine small{opacity:.7}
+  .kpl-mein{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.1);font-size:22px;cursor:pointer;touch-action:manipulation}
+  .kpl-bereit{min-height:44px;padding:8px 26px;border-radius:12px;border:0;background:#3ddc97;color:#0b101c;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}
+  .kp-punkt{background:rgba(255,216,74,.22)}
+  button.chip.kp-laden-auf{cursor:pointer;font:inherit;color:inherit;border:1px solid #ffd84a}
+  /* Daumen-Knöpfe (Z27): rechts neben dem Spielfeld, wo auf dem iPad Platz ist; auf schmalen Bildschirmen in der Ecke */
+  .kpfaeh{position:absolute;right:6px;bottom:6px;display:flex;flex-direction:column;gap:8px;z-index:3}
+  .kpfaeh[hidden]{display:none}
+  .kpfaeh .kpf{position:relative;width:60px;height:60px;border-radius:50%;border:2px solid rgba(255,255,255,.35);color:#fff;
+    background:conic-gradient(rgba(0,0,0,.62) calc(var(--cd,0)*360deg),rgba(40,30,80,.82) 0);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  .kpf-em{font-size:24px;line-height:1}
+  .kpf-rang{font-size:8px;letter-spacing:1px;opacity:.85}
+  .kpf.leer .kpf-em{opacity:.35}
+  .kpf.kuehl .kpf-em{opacity:.55}
+  .kpf.lern{border-color:#ffd84a;box-shadow:0 0 12px rgba(255,216,74,.7)}
+  .kpf-plus{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#ffd84a;color:#0b101c;font-weight:900;font-size:15px;line-height:22px}
+  .kpf-zeit{position:absolute;bottom:-4px;right:-4px;min-width:20px;height:18px;border-radius:9px;background:#0b101c;font-size:11px;line-height:18px;font-weight:700}
+  @media (min-width:900px){.kpfaeh{right:auto;left:calc(100% + 12px);bottom:4px}.kpfaeh .kpf{width:68px;height:68px}.kpf-em{font-size:28px}}
+  /* niedrige Fenster (Moodle-Rahmen 1080 × 700, Muster games.css:389): Spielfeld nach der Höhe begrenzen */
+  @media (max-height:760px){
+    .kpbuehne{width:min(96vw,690px,calc((100vh - 230px)*1.5));width:min(96vw,690px,calc((100dvh - 230px)*1.5))}
+    .kpw-karte{min-height:80px;padding:8px 10px}.kpw-em{font-size:24px}
+  }

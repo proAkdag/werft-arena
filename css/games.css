@@ -1,0 +1,397 @@
+  /* Spiel-Rahmen */
+  #s-play{justify-content:flex-start;padding-top:14px}
+  .playhead{width:100%;max-width:480px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:linear-gradient(180deg,rgba(26,33,54,.85),rgba(20,26,41,.85));
+    border:1px solid var(--border);border-radius:16px;padding:8px 10px;
+    box-shadow:inset 0 1px 0 rgba(234,240,251,.05), 0 12px 28px -18px rgba(0,0,0,.85)}
+  .playhead .mid{font:700 13px var(--mono);color:var(--muted)}
+  .playhead .chip{padding:4px 9px;font-size:12px}
+  .leavebtn{background:rgba(234,240,251,.02);border:1px solid var(--border);border-radius:10px;
+    color:var(--text);font-size:17px;font-weight:700;cursor:pointer;padding:9px 13px;
+    min-width:44px;min-height:44px;flex-shrink:0;transition:border-color .18s,color .18s,background .18s}
+  .leavebtn.arm{border-color:var(--warn);color:var(--warn);font-size:14px;
+    box-shadow:0 0 14px -6px rgba(255,180,84,.6)}
+
+  /* Blitzrechnen */
+  .bars{width:100%;max-width:420px;display:flex;flex-direction:column;gap:8px}
+  .bar-row{display:flex;align-items:center;gap:10px}
+  .bar-name{width:70px;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar-track{flex:1;background:#0b101c;border:1px solid var(--border);border-radius:12px;overflow:hidden;height:18px;
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.45)}
+  .bar-track.big{height:26px}
+  .bar-fill{height:100%;width:0;transition:width .3s ease-out;border-radius:inherit;
+    box-shadow:0 0 12px -2px currentColor}
+  .bar-num{width:40px;text-align:right;font:800 15px var(--mono);font-variant-numeric:tabular-nums}
+  .problem{font:900 clamp(40px,9vw,52px)/1.2 var(--mono);text-align:center;letter-spacing:1px;margin:6px 0;
+    text-shadow:0 0 30px rgba(234,240,251,.18)}
+  /* v13.7: Werkstatt-Numpad (Muster mathe_kompass P1) — Layout wie dort,
+     Optik in Arena-Tokens. Tasten ≥58 px (Touchziel), ✓ gold, ⌫ gedimmt. */
+  .numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(300px,82vw)}
+  .numpad button{background:#0b101c;border:1px solid var(--border);border-radius:12px;
+    color:var(--text);font:600 24px var(--mono);padding:14px 0;min-height:58px;cursor:pointer;
+    transition:border-color .15s,background .15s,transform .06s;
+    box-shadow:inset 0 1px 0 rgba(234,240,251,.05)}
+  .numpad button:active{background:#141b2e;transform:translateY(1px) scale(.97)}
+  .numpad .ok{color:var(--gold);border-color:rgba(255,209,102,.4)}
+  .numpad .back{color:var(--muted)}
+  .mathin{width:100%;max-width:260px;text-align:center;font:900 30px var(--mono) !important;
+    letter-spacing:4px;padding:14px}
+  .mmsg{font-size:20px;font-weight:800;text-align:center;min-height:30px}
+  .shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+  /* Mühle */
+  .muboard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:340px}
+  .mucell{aspect-ratio:1;background:linear-gradient(180deg,var(--surface2),var(--surface));
+    border:1.5px solid var(--border);border-radius:14px;
+    display:flex;align-items:center;justify-content:center;font-size:clamp(34px,11vw,58px);
+    font-weight:900;cursor:pointer;user-select:none;-webkit-user-select:none;
+    transition:background .15s,transform .1s,border-color .15s,box-shadow .2s}
+  .mucell:active{transform:scale(.94)}
+  .mucell.H{color:var(--a);text-shadow:0 0 18px var(--glow-a)}
+  .mucell.J{color:var(--b);text-shadow:0 0 18px var(--glow-b)}
+  .mucell.sel{border-color:var(--gold);background:#241f10;box-shadow:0 0 20px -8px var(--glow-gold)}
+  .mucell.can{border-color:var(--gold);border-style:dashed}
+  .mucell.win{border-color:var(--ok);background:#0c2419;box-shadow:0 0 22px -8px var(--glow-c)}
+  .mucell.dim{opacity:.45}
+  .mutimer{width:100%;max-width:340px;height:10px;background:#0b101c;border:1px solid var(--border);
+    border-radius:6px;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
+  .mutimer>div{height:100%;width:100%;background:linear-gradient(90deg,#f7c452,var(--gold));
+    box-shadow:0 0 10px var(--glow-gold)}
+  .muinfo{font-size:15px;font-weight:700;text-align:center;min-height:24px}
+
+  /* Schach */
+  /* v13.6 (Codex D2): mobil mind. ~46-px-Felder (8×) — width:100% fiel mit
+     Screen-Padding auf ~43-px-Touchziele unter der 44-px-Schwelle. */
+  .schboard{display:grid;grid-template-columns:repeat(8,1fr);width:min(96vw,400px);
+    border:2px solid var(--border2);border-radius:10px;overflow:hidden;user-select:none;
+    -webkit-user-select:none;box-shadow:0 16px 40px -20px rgba(0,0,0,.85)}
+  .schboard>div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+    font-size:clamp(20px,9vw,40px);cursor:pointer;position:relative;line-height:1}
+  .sqL{background:#2d3a59}.sqD{background:#1a2133}
+  .pw{color:#eef2fa;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  .pb{color:#ff8a5f;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  .sq-last{box-shadow:inset 0 0 0 3px rgba(255,209,102,.30)}
+  .sq-chk{box-shadow:inset 0 0 0 3px var(--warn)}
+  .sq-sel{box-shadow:inset 0 0 0 3px var(--gold)}
+  .sq-can::after{content:'';position:absolute;width:24%;height:24%;border-radius:50%;
+    background:var(--gold);opacity:.5}
+  .sq-cap::after{content:'';position:absolute;inset:5%;border-radius:50%;
+    border:3px solid var(--gold);opacity:.55}
+  .clk-on{border-color:var(--gold);color:var(--gold);box-shadow:0 0 14px -5px var(--glow-gold)}
+
+  /* Imposter */
+  .impcard{background:#0b101c;border:2px solid var(--border2);border-radius:14px;
+    padding:22px 16px;width:100%;max-width:340px;text-align:center;
+    box-shadow:inset 0 1px 0 rgba(234,240,251,.05), 0 18px 40px -22px rgba(0,0,0,.9)}
+  .impword{font-size:34px;font-weight:900;letter-spacing:1px;margin-top:6px;
+    text-shadow:0 0 24px rgba(234,240,251,.22)}
+  .imppeek{user-select:none;-webkit-user-select:none;touch-action:none}
+
+
+  /* v16.2 Politur: gesetzter Stein / richtige Antwort ploppt · Siegreihe pulsiert */
+  .plopp{animation:plopp .32s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes plopp{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .mucell.win{animation:siegpuls 1s ease-in-out infinite alternate}
+  @keyframes siegpuls{from{box-shadow:0 0 12px -8px var(--glow-c)}to{box-shadow:0 0 30px -2px var(--glow-c)}}
+  @media (prefers-reduced-motion:reduce){.plopp,.mucell.win{animation:none}}
+
+  /* v16.2 R2: gezeichnete Schachfiguren */
+  .schfig{width:84%;height:84%;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
+  .schfig.fw{fill:#eef2fa;stroke:#1a2133}
+  .schfig.fb{fill:#ff8a5f;stroke:#2a1208}
+  .schfig .aug{stroke:none}
+  .schfig.fw .aug{fill:#1a2133}.schfig.fb .aug{fill:#2a1208}
+  .schfig.fw path[fill=none]{stroke:#1a2133}.schfig.fb path[fill=none]{stroke:#2a1208}
+  #sch-promo .schfig,.btn .schfig{width:38px;height:38px}
+  /* v16.2 R2: Rennbahn (Blitzrechnen) */
+  .bar-track.bahn{position:relative;overflow:visible}
+  .bar-track.bahn .bar-fill{position:relative;min-width:10px;transition:width .45s cubic-bezier(.2,1.3,.4,1)}
+  .laeufer{position:absolute;right:-7px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;
+    background:#fff;box-shadow:0 0 10px 2px currentColor}
+  .bar-track.big .laeufer{width:18px;height:18px;margin-top:-9px;right:-9px}
+  .ziel{position:absolute;right:5px;top:50%;transform:translateY(-50%);font-size:12px;opacity:.55;pointer-events:none}
+  .bar-row.angekommen .bar-fill{box-shadow:0 0 18px 2px currentColor}
+  .bar-row.angekommen .laeufer{animation:siegpuls 1s ease-in-out infinite alternate}
+  @media (prefers-reduced-motion:reduce){.bar-track.bahn .bar-fill{transition:none}.bar-row.angekommen .laeufer{animation:none}}
+
+  /* v16.4 R3: Team-Bahn · Mühle-Steine · Imposter-Karte */
+  .teambahn{position:relative;width:100%;max-width:420px;height:26px;background:#0b101c;
+    border:1px solid var(--border);border-radius:13px;box-shadow:inset 0 2px 5px rgba(0,0,0,.45)}
+  .teambahn .tfuell{position:relative;display:flex;height:100%;border-radius:inherit;overflow:visible}
+  .teambahn .tseg{height:100%;transition:width .45s cubic-bezier(.2,1.3,.4,1);box-shadow:0 0 12px -2px rgba(255,255,255,.25)}
+  .teambahn .tseg:first-child{border-radius:13px 0 0 13px}
+  .teambahn .laeufer{position:relative;right:auto;align-self:center;margin:0 0 0 -9px;width:18px;height:18px;top:auto}
+  .teambahn .ziel{right:7px}
+  .mustein{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;
+    filter:drop-shadow(0 0 6px currentColor)}
+  .impcard{animation:kartedreh .45s cubic-bezier(.2,1.2,.4,1)}
+  @keyframes kartedreh{0%{transform:perspective(600px) rotateY(90deg);opacity:0}100%{transform:perspective(600px) rotateY(0);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.impcard,.teambahn .tseg{animation:none;transition:none}}
+
+  /* v16.5 Ton: Stumm-Knopf im Spielkopf · Lautstärke-Regler in den Einstellungen */
+  .tonbtn{font-size:16px;padding:9px 10px}
+  .tonbtn.aus{color:var(--muted);border-style:dashed}
+  .tonregler{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text)}
+  .tonregler input[type=range]{flex:1;accent-color:var(--a);height:28px;min-width:0;padding:0;border:0;background:none}
+  .tonregler b{font:700 13px var(--mono);min-width:44px;text-align:right;color:var(--muted)}
+
+  /* v16.7 Viererreihe: Spalten tippen, Stein fällt, Siegreihe leuchtet */
+  .vbrett{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;width:min(94vw,440px);padding:10px;
+    background:linear-gradient(180deg,#1b2a52,#141d3a);border:2px solid var(--border2);border-radius:16px;
+    box-shadow:0 18px 40px -20px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.06)}
+  .vspalte{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;border-radius:10px;padding:2px;cursor:pointer;
+    transition:background .15s}
+  .vspalte.kann:hover,.vspalte.kann:active{background:rgba(255,209,102,.10)}
+  .vzelle{aspect-ratio:1;border-radius:50%;background:#0a0f1f;box-shadow:inset 0 3px 6px rgba(0,0,0,.7);position:relative;overflow:hidden}
+  .vzelle.H::after,.vzelle.J::after{content:'';position:absolute;inset:8%;border-radius:50%}
+  .vzelle.H::after{background:radial-gradient(circle at 35% 30%,#bfe0ff,#5aa7ff 55%,#2f6fc4);box-shadow:0 0 14px -2px var(--glow-a)}
+  .vzelle.J::after{background:radial-gradient(circle at 35% 30%,#ffd7c4,#ff8a5f 55%,#c45a34);box-shadow:0 0 14px -2px var(--glow-b)}
+  .vzelle.fall::after{animation:vfall .38s cubic-bezier(.45,0,.55,1.25)}
+  @keyframes vfall{from{transform:translateY(calc(var(--fall) * 1.12))}to{transform:translateY(0)}}
+  .vzelle.sieg{animation:siegpuls 1s ease-in-out infinite alternate}
+  .vmini{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px}
+  .vmini.H{background:#5aa7ff}.vmini.J{background:#ff8a5f}
+  @media (prefers-reduced-motion:reduce){.vzelle.fall::after,.vzelle.sieg{animation:none}}
+
+  /* v16.8 Schaetzduell */
+  .schfrage{font-size:19px;font-weight:800;text-align:center;line-height:1.35;min-height:52px}
+  .schcv{width:min(94vw,420px);height:auto;border-radius:14px;border:1px solid var(--border);box-shadow:0 14px 30px -18px rgba(0,0,0,.8)}
+  .schstopp{max-width:320px;font-size:24px;padding:22px}
+  .scherg{width:100%;display:flex;flex-direction:column;gap:6px}
+  .schz{display:flex;align-items:center;gap:10px;background:#0b101c;border:1px solid var(--border);border-radius:12px;padding:9px 12px;font-weight:700}
+  .schz span:nth-of-type(2){margin-left:auto;font-family:var(--mono)}
+  .schz b{min-width:34px;text-align:right;color:var(--gold)}
+  .schz.erst{border-color:var(--gold);box-shadow:0 0 18px -8px var(--glow-gold);animation:plopp .35s}
+  .schstand{text-align:center;color:var(--muted);font-size:13px;margin-top:6px}
+  .schz .cd,.schstand .cd{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+  /* v16.9 Duell im grossen Raum + Raum-Turnier */
+  .zuschauband{width:100%;max-width:480px;justify-content:center;gap:6px;padding:7px 12px;border-radius:12px;
+    background:rgba(255,209,102,.08);border:1px dashed rgba(255,209,102,.35);font-size:14px;font-weight:700;margin-top:6px}
+  #s-auf .chip.auf-ja{border-color:var(--ok);box-shadow:0 0 12px -6px var(--glow-c)}
+  #s-auf .chip.auf-nein{opacity:.6}
+  #auf-ich.aktiv{outline:3px solid var(--ok);outline-offset:2px}
+  #auf-zu.aktiv{outline:3px solid var(--muted);outline-offset:2px}
+  .rtbaum{display:flex;gap:14px;overflow-x:auto;max-width:96vw;padding:6px 4px 12px}
+  .rtrunde{display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:150px}
+  .rtkopf{font:700 11px var(--mono);letter-spacing:2px;text-transform:uppercase;color:var(--muted);text-align:center}
+  .rtduell{background:#0b101c;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  .rtduell>div{padding:7px 10px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px}
+  .rtduell>div+div{border-top:1px solid var(--border)}
+  .rtduell .sieg{color:var(--gold)}.rtduell .raus{opacity:.45}
+  .rtduell.akt{border-color:var(--gold);box-shadow:0 0 18px -6px var(--glow-gold)}
+  .rtduell .cd,.rtnaechst .cd{display:inline-block;width:10px;height:10px;border-radius:50%}
+  .rtnaechst{font-size:17px;line-height:1.5}
+  .rtsieger{font-size:24px;font-weight:900;color:var(--gold);animation:plopp .5s}
+
+  /* v16.11 Flottenjagd */
+  .flmeere{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;width:100%}
+  .flseite{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .flkopf{font:700 12px var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+  .flbrett{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:min(44vw,340px);aspect-ratio:1;
+    padding:6px;border-radius:14px;background:linear-gradient(160deg,#0d2440,#0a1628);border:1px solid var(--border)}
+  @media (max-width:640px){.flbrett{width:min(88vw,340px)}}
+  .fz{border-radius:5px;background:rgba(90,167,255,.10);position:relative;transition:background .2s}
+  .fz.schiff{background:#5d6b82;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+  .fz.o{background:rgba(255,209,102,.35)}
+  .fz.w::after{content:'';position:absolute;inset:35%;border-radius:50%;background:rgba(160,190,230,.55)}
+  .fz.t{background:#ff8a5f;animation:plopp .3s}
+  .fz.t::after{content:'✕';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:min(3.4vw,20px)}
+  .fz.v{background:#b9463a;box-shadow:inset 0 0 0 2px #ffb199}
+  .flbrett.flziel.kann{border-color:var(--gold);box-shadow:0 0 22px -8px var(--glow-gold)}
+  .flbrett.flziel.kann .fz:not(.w):not(.t):not(.v):not(.o){cursor:pointer}
+  .flbrett.flziel.kann .fz:not(.w):not(.t):not(.v):not(.o):hover{background:rgba(255,209,102,.25)}
+
+  /* v16.12 Zahlenbombe */
+  .bobombe{font-size:72px;line-height:1;filter:drop-shadow(0 8px 14px rgba(0,0,0,.6));animation:bowipp 1.1s ease-in-out infinite}
+  .bobombe.bei-mir{animation-duration:.55s}
+  .bobombe.heiss{filter:drop-shadow(0 0 18px rgba(255,138,95,.95))}
+  .bobombe.heiss.bei-mir{animation-duration:.3s}
+  .bobombe.knall{animation:boknall .6s ease-out forwards}
+  @keyframes bowipp{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(6deg) scale(1.06)}}
+  @keyframes boknall{0%{transform:scale(1);opacity:1}60%{transform:scale(1.9);opacity:.9}100%{transform:scale(2.2);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.bobombe,.bobombe.bei-mir,.bobombe.heiss.bei-mir{animation:none}}
+  .bohalter{font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;min-height:24px}
+  .bohalter .cd{display:inline-block;width:12px;height:12px;border-radius:50%}
+  .boaufg{font:800 clamp(30px,8vw,44px) var(--mono);letter-spacing:1px;min-height:52px}
+
+  /* v16.13 Wortjagd */
+  .wjkopf{font-size:18px;font-weight:800}
+  .wjbu{display:inline-grid;place-items:center;width:44px;height:44px;margin-left:6px;border-radius:12px;font:900 28px var(--mono);
+    color:#0b101c;background:var(--gold);box-shadow:0 0 20px -6px var(--glow-gold);animation:plopp .4s}
+  .wjfelder{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+  @media (max-width:560px){.wjfelder{grid-template-columns:1fr}}
+  .wjfeld{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+  .wjfeld input{font:700 19px inherit;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:#0b101c;color:var(--text);outline:none}
+  .wjfeld input:focus{border-color:var(--a)}
+  .wjfeld input.passt{border-color:var(--ok);box-shadow:0 0 12px -6px var(--glow-c)}
+  .wjfeld input:disabled{opacity:.7}
+  .wjtab{display:flex;flex-direction:column;gap:5px;width:100%}
+  .wjkat{font:700 11px var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-top:8px}
+  .wjant{display:flex;align-items:center;gap:8px;background:#0b101c;border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-weight:700}
+  .wjant .cd,.wjtab .cd,#wj-info .cd{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .wjant.leer{opacity:.5}
+  .wjant.raus .wjwort{text-decoration:line-through;opacity:.6}
+  .wjwort{flex:1}
+  .wjant b{color:var(--gold);min-width:34px;text-align:right}
+  .wjzw{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:8px;padding:4px 9px;font-size:14px;cursor:pointer}
+  .wjzw.an{background:rgba(160,170,190,.25);border-color:var(--muted)}
+  .wjzwz{font-size:13px;color:var(--muted)}
+
+  /* v16.14 Malen & Raten */
+  .malhinweis{font:800 26px var(--mono);letter-spacing:4px;min-height:32px;color:var(--gold)}
+  .malcv{width:min(94vw,520px);height:auto;aspect-ratio:4/3;border-radius:14px;border:1px solid var(--border);touch-action:none;background:#0b101c}
+  .malcv.malbar{border-color:var(--gold);cursor:crosshair}
+  .malwahl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .malwahl .btn{width:auto;padding:12px 18px}
+  .malwerkzeug{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
+  .malwerkzeug button{width:38px;height:38px;border-radius:10px;border:1px solid var(--border);background:#0b101c;color:var(--text);font-size:16px;cursor:pointer}
+  .malfarbe{background:var(--f)!important}
+  .malfarbe[data-f="6"]{background:repeating-linear-gradient(45deg,#2a3346 0 5px,#0b101c 5px 10px)!important}
+  .malwerkzeug button.an{outline:3px solid var(--gold);outline-offset:1px}
+  .malrate{display:flex;gap:8px;width:100%;max-width:440px}
+  .malrate input{flex:1;font:700 18px inherit;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:#0b101c;color:var(--text);outline:none}
+  .malfeed{display:flex;flex-direction:column;gap:4px;width:100%;max-width:440px}
+  .malz{display:flex;align-items:center;gap:8px;font-size:14px;padding:5px 10px;border-radius:9px;background:rgba(255,255,255,.03)}
+  .malz.ok{color:var(--ok);font-weight:800;animation:plopp .35s}
+  .malz .cd{display:inline-block;width:9px;height:9px;border-radius:50%;flex-shrink:0}
+  .malz i{color:var(--gold);font-style:normal}
+
+  /* v16.15 Air-Hockey */
+  .hkcv{width:min(96vw,720px);height:auto;aspect-ratio:8/5;border-radius:18px;border:1px solid var(--border);touch-action:none}
+  .hkstand{font:800 22px var(--mono)}
+
+  /* v16.16 Schlangen-Arena */
+  .sncv{width:min(96vw,660px);height:auto;aspect-ratio:4/3;border-radius:14px;border:1px solid var(--border);touch-action:none}
+  .snpad{display:flex;gap:10px}
+  .snpad button{width:64px;height:52px;border-radius:14px;border:1px solid var(--border);background:#0b101c;color:var(--text);font-size:22px;touch-action:manipulation}
+  .snpad button:active{background:rgba(90,167,255,.25)}
+
+  /* v16.17 Panzerduell */
+  .pzcv{width:min(96vw,690px);height:auto;aspect-ratio:3/2;border-radius:14px;border:1px solid var(--border);touch-action:none}
+  .pzfeuer{max-width:260px;font-size:20px;padding:14px;touch-action:manipulation}
+  .pzschild{font-size:11px;letter-spacing:-2px}
+
+  /* v16.18 Kristallwacht: CSS seit v16.37 in css/g_koop.css (Gewerk kristall) */
+
+  /* v16.20 Bilder von Codex */
+  .tile .em .emimg{width:56px;height:56px;display:block;margin:0 auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+  .botbild{width:34px;height:34px;vertical-align:middle;margin-right:8px;margin-top:-4px}
+  .zsbild{width:22px;height:22px;vertical-align:middle}
+
+  /* v16.21 Bilder: Viererreihe, Flottenjagd, Bombe, Ehrung */
+  #vier-brett.mitbild .vzelle.H::after{background:var(--v4-H) center/100% 100% no-repeat}
+  #vier-brett.mitbild .vzelle.J::after{background:var(--v4-J) center/100% 100% no-repeat}
+  .flbrett.mitbild .fz{background:var(--fl-w) center/cover}
+  .flbrett.mitbild .fz.o{box-shadow:inset 0 0 0 3px rgba(255,209,102,.75)}
+  .flbrett.mitbild .fz.w::after{inset:4%;border-radius:0;background:var(--fl-p) center/contain no-repeat}
+  .flbrett.mitbild .fz.t{background:linear-gradient(rgba(255,138,95,.35),rgba(255,138,95,.35)),var(--fl-w) center/cover}
+  .flbrett.mitbild .fz.v{background:linear-gradient(rgba(185,70,58,.55),rgba(185,70,58,.55)),var(--fl-w) center/cover}
+  .flbrett.mitbild .fz.t::after,.flbrett.mitbild .fz.v::after{content:'';position:absolute;inset:0;background:var(--fl-t) center/contain no-repeat}
+  .bobombe .bobild{display:block;width:120px;height:120px;background:var(--bo-n) 0 0/1440px 120px no-repeat;animation:bofunke .9s steps(12) infinite}
+  .bobombe.heiss .bobild{background-image:var(--bo-h)}
+  .bobombe.knall .bobild{background:var(--bo-p) center/contain no-repeat;animation:none}
+  @keyframes bofunke{to{background-position:-1440px 0}}
+  .ovfigur{display:none;width:128px;height:128px;margin:0 auto 4px;background-repeat:no-repeat}
+  .ovfigur.pokal{display:block;background-size:3072px 128px;animation:ovpokal 2.2s steps(24) infinite}
+  .ovfigur.still{display:block;background-size:contain;background-position:center;animation:ovwipp 2.4s ease-in-out infinite}
+  @keyframes ovpokal{to{background-position:-3072px 0}}
+  @keyframes ovwipp{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+  @media (prefers-reduced-motion:reduce){.bobombe .bobild,.ovfigur{animation:none!important}}
+
+  /* v16.23 Startbild: Werft im Abendrot oben, weich ins Dunkel der Arena */
+  #s-login,#s-home{background:linear-gradient(180deg,rgba(11,16,28,.18) 0%,rgba(11,16,28,.45) 30%,rgba(11,16,28,.92) 52%,#0b101c 64%),var(--start-bild,none) center top/100% auto no-repeat;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+
+  /* v16.24 Bots leben: 12-Bild-Streifen, Schritt 1200/11 % trifft jedes Bild genau */
+  .botfig{display:inline-block;width:64px;height:64px;background-repeat:no-repeat;background-size:1200% 100%;animation:botfig 1.1s steps(12) infinite}
+  .botfig[data-bot="kuno"]{animation-duration:1.7s}.botfig[data-bot="omega"]{animation-duration:1.45s}
+  .botfig[data-bot="flinka"]{animation-duration:.85s}.botfig[data-bot="pieps"]{animation-duration:1s}
+  @keyframes botfig{from{background-position:0 0}to{background-position:109.0909% 0}}
+  .botfig.botbild{width:46px;height:46px;vertical-align:middle;margin:-8px 8px -8px -4px}
+  .botecke{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:40;pointer-events:none}
+  .botecke .botfig{width:92px;height:92px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+  .ovfigur.botjubel{display:block;width:140px;height:140px;background-size:1200% 100%;animation:botfig 1s steps(12) infinite}
+  @media (prefers-reduced-motion:reduce){.botfig{animation:none}}
+
+  /* v16.26 Liste B2/B4/B10 */
+  .toast{background:#141b2d;box-shadow:0 8px 24px rgba(0,0,0,.55);z-index:70}
+  .btn.zu{filter:saturate(.25) brightness(.62);color:#eef2fb;cursor:default}
+  span.cd{margin-right:5px}
+  /* v16.26 Liste B9: quadratische Felder nie höher als der Bildschirm minus Kopf und Knöpfe (iPad 810 px) */
+  #stern-cv,#tron-cv{max-width:calc(100vh - 330px);max-width:calc(100dvh - 330px)}
+  /* v16.27 Liste C1/C2/C11 */
+  .ovspruch{margin:2px auto 8px;max-width:30ch;font-style:italic;color:var(--text);opacity:.92;font-size:16px;line-height:1.35}
+  .zufallbtn{padding:8px 16px;font-size:15px}
+  .besiegt{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:rgba(61,220,151,.22);color:#c8ffe6;font-weight:900}
+  /* v16.27 Liste B11: Spielbildschirm unten schmaler (8 Spiele waren 819–821 px hoch bei 810 px Bildschirm) */
+  #s-play{padding-bottom:12px}
+  /* v16.27 Liste C6: auf versenkten Feldern kleinere Rauchwolke, damit das Schiff darunter erkennbar bleibt */
+  .flbrett.mitbild .fz.v::after{inset:22% 22% 30% 22%;opacity:.85}
+
+  /* v16.28 Leuchtfeuer (Antigravity-Prototyp, für das iPad vergrößert) */
+  .lf-kopf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center}
+  .lf-stand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .lf-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(234,240,251,.06);border:1px solid var(--border);font-size:14px}
+  .lf-pill b{margin-left:5px}
+  .lf-stage{width:100%;background:linear-gradient(180deg,#0f172b,#0a101d);border:1px solid var(--border);border-radius:18px;
+    padding:18px 16px;display:flex;flex-direction:column;align-items:center;gap:16px}
+  .lf-dots{display:flex;gap:9px;min-height:16px}
+  .lf-dot{width:14px;height:14px;border-radius:50%;background:rgba(234,240,251,.14);border:1px solid var(--border2);transition:all .16s}
+  .lf-dot.ok{background:var(--ok);border-color:var(--ok);box-shadow:0 0 10px var(--glow-c)}
+  .lf-dot.hinweis{background:var(--gold);border-color:var(--gold);transform:scale(1.2)}
+  .lf-bojen{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;width:100%;max-width:720px}
+  .lf-boje{position:relative;aspect-ratio:1/1;border-radius:24px;border:2px solid var(--bc);background:radial-gradient(circle at 40% 30%,#1d2740,#121a2c);
+    color:var(--bc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;opacity:.55;
+    transition:transform .12s,opacity .15s,box-shadow .15s;touch-action:manipulation;cursor:pointer}
+  .lf-boje.bereit{opacity:1}
+  .lf-boje.bereit:active{transform:scale(.94)}
+  .lf-boje.an{opacity:1;transform:scale(1.07);background:radial-gradient(circle at 40% 35%,#fff 0%,var(--bc) 45%,#1a2136 100%);color:#0b101c;box-shadow:0 0 34px 6px var(--bglow)}
+  .lf-boje.hilfe{opacity:1;box-shadow:0 0 28px 4px var(--bglow);animation:lfPulse .35s ease 2}
+  @keyframes lfPulse{50%{transform:scale(1.08)}}
+  .lf-sym svg{width:clamp(34px,7vw,64px);height:clamp(34px,7vw,64px)}
+  .lf-num{font:800 clamp(12px,1.8vw,17px) var(--mono);opacity:.8}
+  .lf-erg{width:100%;max-width:480px;display:flex;flex-direction:column;gap:6px;min-height:40px}
+  .lf-muster{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+  .lf-chip{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;border:1.5px solid;font:800 13px var(--mono);background:rgba(15,22,38,.9)}
+  .lf-row{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:rgba(234,240,251,.05);border:1px solid var(--border)}
+  .lf-rn{font-weight:700;margin-right:auto}
+  .lf-rb{font-size:13px;color:var(--muted)}
+  @media (prefers-reduced-motion:reduce){.lf-boje,.lf-boje.an,.lf-boje.hilfe{transition:none;animation:none;transform:none}}
+  /* v16.29 Fracht-Waage (Antigravity-Prototyp): Feld so groß, wie Breite und Höhe erlauben */
+  .wgcv{width:min(96vw,880px);max-width:calc((100vh - 250px)*16/9);max-width:calc((100dvh - 250px)*16/9);
+    border-radius:16px;border:1px solid var(--border);touch-action:none;background:#0a1220}
+  /* v16.33 Spielerfarben: Ersatz-Steine und Mini-Steine folgen den Farben der beiden Duell-Spieler */
+  .vzelle.H::after{background:radial-gradient(circle at 35% 30%,#ffffffaa,var(--a) 55%)}
+  .vzelle.J::after{background:radial-gradient(circle at 35% 30%,#ffffffaa,var(--b) 55%)}
+  .vmini.H{background:var(--a)}.vmini.J{background:var(--b)}
+  /* v16.33 Kamera wechseln */
+  .camwechsel{max-width:260px;margin-top:6px;font-size:14px;padding:8px 14px}
+  /* v16.33 Kamera-Hilfe bei verweigerter Erlaubnis */
+  .kamhilfe{position:fixed;inset:0;z-index:95;background:rgba(5,8,15,.78);display:none;align-items:center;justify-content:center;padding:16px}
+  .kamhilfe-box{max-width:440px;background:var(--panel,#121a2c);border:1px solid var(--border);border-radius:18px;padding:20px 22px;
+    display:flex;flex-direction:column;gap:10px;font-size:17px;line-height:1.45}
+  .kamhilfe-titel{font-weight:800;font-size:19px}
+  .kamhilfe-box ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+  .kamhilfe-tipp{font-size:14px;color:var(--muted)}
+  /* v16.35 Feinschliff: Turnier-Siegerehrung, schwebender Bot-Stein */
+  .rtpokal{width:128px;height:128px}
+  .rtzweiter{font-size:17px;font-weight:700;margin-top:4px}
+  .vspalte{position:relative}
+  .vspalte.botschwebt{background:rgba(234,240,251,.06)}
+  .vspalte.botschwebt::before{content:'';position:absolute;left:calc(2px + 9%);right:calc(2px + 9%);top:calc(2px + 1%);aspect-ratio:1;
+    border-radius:50%;background:var(--b);opacity:.8;box-shadow:0 0 12px var(--glow-b);z-index:2;animation:vschweb .7s ease-in-out infinite;pointer-events:none}
+  @keyframes vschweb{50%{transform:translateY(-4px)}}
+  @media (prefers-reduced-motion:reduce){.vspalte.botschwebt::before{animation:none}}
+  /* v16.35 Liste C5: niedrige Fenster (Moodle-Rahmen, gemessen 1080 × 700): Schlange, Teamrechnen und Schach ragten
+     22–85 px heraus. Nur unter 760 px Höhe; das iPad im Vollbild (810 px) bleibt unverändert. */
+  @media (max-height:760px){
+    #g-schach .schboard{width:min(90vw,500px,calc(100vh - 250px));width:min(90vw,500px,calc(100dvh - 250px))}
+    #g-schlange .sncv{width:min(96vw,660px,calc((100vh - 250px)*4/3));width:min(96vw,660px,calc((100dvh - 250px)*4/3))}
+    #g-team{gap:6px!important}
+    #g-team .numpad{gap:7px}
+    #g-team .numpad button{min-height:46px;padding:9px 0}
+    #g-team #team-count{font-size:26px!important}
+    #g-team #team-problem{font-size:30px!important}
+  }
