@@ -231,6 +231,8 @@ function blickBeitreten(){
   scanQR(txt=>blickRaumGescannt(txt),[BR]);
 }
 async function blickRaumGescannt(txt){
+  txt=blickLinkLesen(txt);                             // v16.45: auch Einladungs-Links (z. B. eingefügt oder gescannt)
+  if(txt===null){toast('Der Einladungs-Link ist beschädigt — bitte neu schicken lassen.');return;}
   const R=blickRaumLesen(txt);
   if(!R){toast('Das war kein Raum-Code.');return;}
   const S=R.slots[Math.floor(Math.random()*R.slots.length)];
@@ -262,6 +264,7 @@ async function blickRaumGescannt(txt){
   }catch(e){nlog('Blick-Beitritt: Code unlesbar',e.message||e);toast('Code unlesbar — bitte nochmal scannen.');return;}
   const sdp=pc.localDescription.sdp;
   const antwort=[BA,S.k,feld(sdp,/a=ice-ufrag:([^\r\n]+)/),feld(sdp,/a=ice-pwd:([^\r\n]+)/),fpAusSdp(sdp),encodeURIComponent(myName||'')].join('|');
+  blickJoin.antwort=antwort;                           // v16.45: für „Antwort teilen“
   nlog('Blick-Beitritt: Platz',S.k,'· Antwort',antwort.length,'Zeichen · Host-Adressen',S.cands.map(c=>/\.local$/i.test(c.a)?'.local':'ip').join('+'));
   $('blick-host').textContent=R.host||'dem Host';
   setStatus('blick-status','Halte dein iPad mit dem Bildschirm vor die Kamera von '+esc(R.host||'dem Host')+'.','info');
@@ -272,6 +275,68 @@ async function blickRaumGescannt(txt){
   },25000);
 }
 function blickJoinStop(){blickJoin=null;}
+
+// ═══ EINLADEN PER LINK (v16.45 · Zero 15.12.: „wenn man drauf klickt, dass die passende Teilen-Oberfläche kommt“) ═══
+// Muster aus dem Stundenverlauf (`austausch.mjs`: Link teilen, Empfang über location.hash, danach Hash löschen).
+// Teilen-Blatt trägt am iPad auch im Logineo-SCORM-Rahmen (Messung Informatik 17.09.: sh=1 in Moodle-App und Safari).
+// Der Link zeigt auf diese Seite, wenn sie selbst eine Adresse hat; aus dem SCORM-Rahmen (iframe/file) auf die PWA.
+const ARENA_PWA='https://proakdag.github.io/werft-arena/';
+function linkPruef(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+  return (h>>>0).toString(36).slice(-4).padStart(4,'0');}   // FNV-1a, 4 Zeichen: Tippfehler und abgeschnittene Links
+function blickLinkBasis(){
+  let oben=false;try{oben=window.top===window;}catch(e){}
+  return (oben&&/^https?:$/.test(location.protocol))?location.origin+location.pathname:ARENA_PWA;
+}
+// v16.46 (Befund Antigravity A1): Code als Base64url (nur A–Z a–z 0–9 - _), damit kein Teilen-Weg „|“, „~“ oder „%20“
+// im Namen umschreibt (teilweise Kodierung brach die Prüfsumme). Alte Links mit rohem „|“ bleiben lesbar.
+const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64u=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4))));
+function blickLink(code){return blickLinkBasis()+'#raum='+b64u(code)+'.'+linkPruef(code);}
+// Liefert den Raum-Code aus Link, Hash oder rohem Code; null bei falscher Prüfsumme. Ein roher Code geht unverändert durch.
+function blickLinkLesen(txt){
+  txt=(txt||'').trim();const i=txt.indexOf('#raum=');
+  if(i<0)return txt;
+  const r=txt.slice(i+6),p=r.lastIndexOf('.');if(p<0)return null;
+  let code=r.slice(0,p);const sum=r.slice(p+1);
+  if(/^[A-Za-z0-9_-]+$/.test(code)){try{code=ub64u(code);}catch(e){return null;}}
+  else if(code.indexOf('|')<0){try{code=decodeURIComponent(code);}catch(e){return null;}}   // Altform v16.45, ganz kodiert
+  return linkPruef(code)===sum?code:null;
+}
+async function teilenOderKopieren(daten,kopiert){
+  if(navigator.share){try{await navigator.share(daten);return 'geteilt';}catch(e){if(e&&e.name==='AbortError')return 'abgebrochen';}}
+  const t=daten.url||daten.text;
+  try{await navigator.clipboard.writeText(t);toast(kopiert);return 'kopiert';}catch(e){prompt('Markieren und kopieren:',t);return 'angezeigt';}
+}
+function blickEinladen(){
+  if(!blick)return;const code=blickRaumCode();
+  if(!code){toast('Alle Plätze sind belegt.');return;}
+  return teilenOderKopieren({title:'Werft-Arena',text:'Komm in den Raum von '+(myName||'mir')+':',url:blickLink(code)},
+    'Link kopiert! Per AirDrop oder Nachricht schicken.');
+}
+function blickAntwortTeilen(){
+  if(!blickJoin||!blickJoin.antwort)return;
+  return teilenOderKopieren({text:blickJoin.antwort},'Antwort kopiert! An '+(blickJoin.host||'den Host')+' schicken.');
+}
+async function blickAntwortEinfuegen(){
+  let t='';
+  try{t=await navigator.clipboard.readText();}catch(e){}
+  if(!t||t.indexOf(BA+'|')!==0)t=prompt('Antwort-Code einfügen:','')||'';
+  t=t.trim();if(!t)return;
+  if(t.indexOf(BA+'|')!==0){toast('Das ist kein Antwort-Code.');return;}
+  await blickAntwort(t);
+}
+// Start mit #raum=… (geteilter Link, Kamera-App): einmal übernehmen, Hash löschen, sofort beitreten
+function blickLinkStart(){
+  if((location.hash||'').indexOf('#raum=')!==0)return false;   // Test-Gerüste ohne location.hash (Befund kristall 15.12.)
+  const code=blickLinkLesen(location.hash);
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  if(!code){toast('Der Einladungs-Link ist beschädigt — bitte neu schicken lassen.');return false;}
+  if(!($('start-name').value||'').trim()&&!loadCfg().gname){   // v16.46 (Befund Antigravity B1): erster Besuch → Name statt „Spieler“
+    let n='';try{n=(prompt('Wie heißt du?','')||'').trim();}catch(e){}
+    if(n)$('start-name').value=n;
+  }
+  myName=startName();blickRaumGescannt(code);return true;
+}
 // ── gemeinsam ──
 function startName(){
   const n=($('start-name').value||'').trim()||loadCfg().gname||'Spieler';

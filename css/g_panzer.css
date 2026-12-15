@@ -1,1 +1,4 @@
 /* Panzerduell · eigene Datei des Gewerks `panzer` (v16.36). Alt-CSS steht noch in games.css. */
+/* B3 (Betatest Antigravity, Phase 3): Mit Maus und feinem Zeiger schießen Klick und Leertaste; der große Feuer-Knopf
+   kostet bei 1080 × 700 nur Platz. Gleiche Abfrage wie gPanzer.hinweis(), Touch behält den Knopf. */
+@media (hover: hover) and (pointer: fine){ #pz-feuer{display:none} }

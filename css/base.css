@@ -201,3 +201,12 @@
     background:var(--a);color:#0b101c;font-size:13px;margin-right:6px}
   .blickcam{flex-direction:column;align-items:center;gap:6px}
   .blickcam video{width:min(46vw,200px);border-radius:12px;transform:scaleX(-1);border:2px solid var(--border)}
+  /* v16.46 (Befund Antigravity A2): iPad quer — QR links, Kamera rechts, damit „Los geht's!“ ohne Scrollen sichtbar bleibt.
+     !important, weil blickZeigen() display:flex inline setzt. */
+  @media (min-width:900px) and (orientation:landscape){
+    .blickwrap[style*="flex"]{display:grid!important;grid-template-columns:auto auto;column-gap:22px;row-gap:8px;align-items:start;justify-content:center}
+    .blickwrap>*{grid-column:1}
+    .blickwrap>#room-cam-wrap{grid-column:2;grid-row:1/span 6;align-self:center}
+    .blickqr{width:min(34vw,290px)}
+    #s-room .card:has(.blickwrap[style*="flex"]){max-width:760px}   /* Platz für zwei Spalten, QR bleibt groß genug zum Scannen */
+  }

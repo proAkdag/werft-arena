@@ -11,9 +11,19 @@
      mit pzKI und einem Profil aus PZ_PROFIL. Der Bot-Peer spielt nur in Arenen.
    - pzKI findet Wege (Breitensuche auf 16er-Raster) zu einer Stelle mit freier
      Sicht; Grund: Messung 15.12., kluge Bots blieben hinter Blöcken stehen.
-   Entwurf und Zielwerte: _arbeit/panzer/ENTWURF.md, Suite _tests/panzer_kampagne_test.js. */
+   AUSBAU Phase 3 (Zero 15.12., Z44 „Turm folgt Tipp/Maus“): Turm getrennt von der Wanne. iPad: erster Finger fährt,
+   zweiter Finger tippt ein Ziel (Turm dreht hin und schießt). PC: WASD/Pfeile fahren (auch schräg), Maus zielt, Klick
+   schießt, Leertaste schießt in Turmrichtung. KI und Bot zielen mit dem Turm. Pieps nachgestimmt (Reaktion 850 ms,
+   Zielfehler 0,28), weil der schnellere Turm ihn stärker machte (L3 schwach 83 % statt ≥ 85 %).
+   Entwurf und Zielwerte: _arbeit/panzer/ENTWURF.md, Suite _tests/panzer_kampagne_test.js und _tests/panzer_turm_test.js. */
 const PZ_W=480,PZ_H=320,PZ_R=13,PZ_KR=4,PZ_V=1.7,PZ_DREH=0.09,PZ_KV=4.4,PZ_SCHILD=3,PZ_ZIEL=3,PZ_COOL=28;
 const PZ_SC_R=10;                                      // Zielscheibe
+/* Phase 3 (Zero Z44 „Turm folgt Tipp/Maus“): der Turm dreht getrennt von der Wanne.
+   PZ_TURM_DREH rad je Bild (Wanne 0.09) · ein Schuss mit Zielpunkt wartet höchstens PZ_ZIELZEIT Bilder,
+   bis der Turm auf PZ_TURM_GENAU rad am Ziel steht, und geht dann aus dem Turm. Ohne Zielpunkt folgt der
+   Turm der Wanne (ein Finger am iPad, nur Tasten): dann schießt der Panzer geradeaus wie vor Phase 3. */
+const PZ_TURM_DREH=0.16,PZ_ZIELZEIT=24,PZ_TURM_GENAU=0.06;
+const PZ_KI_TURM=0.14;                                 // KI drückt ab, wenn ihr Turm so nah (rad) am Schusswinkel steht (bis v16.44 galt das für die Wanne)
 const PZ_STURM=3600,PZ_STURM_AB=3,PZ_STURM_COOL=20;    // Z20: ab 60 s (in 60-Hz-Bildern) prallen Kugeln 3×, Feuer schneller
 const PZ_BLOECKE=[[110,70,24,80],[346,170,24,80],[216,36,48,22],[216,262,48,22],[196,149,88,22]];
 // Arena A1 (Ausbau 15.12.): spiegelgleich in beiden Achsen, damit alle vier Ecken gleich gut sind (Messung 800 Matches 4 × mittel: alte Halle 20/16/33/31 % je Startplatz, neue 26/25/25/25 %; Suite --alte-halle)
@@ -27,7 +37,7 @@ const PZ_DROHNE_START=[PZ_W-40,160,Math.PI];           // Begleiter ab 3 Kindern
    aus = Chance, einer Kugel auszuweichen · tempo = Fahrtempo-Faktor · cool = Abkühlzeit in Bildern.
    Kader = Kommandanten (Z17); schwach/mittel/stark = Ersatz für ein Kind in der Simulation. */
 const PZ_PROFIL={
-  pieps: {name:'Pieps', emoji:'🐣',farbe:'#ffd166',reakt:750,fehl:0.26,diszi:0.2, bande:0,  aus:0,   tempo:0.65},
+  pieps: {name:'Pieps', emoji:'🐣',farbe:'#ffd166',reakt:850,fehl:0.28,diszi:0.2, bande:0,  aus:0,   tempo:0.65},
   kuno:  {name:'Kuno',  emoji:'🐢',farbe:'#7bd389',reakt:450,fehl:0.15,diszi:0.9, bande:0,  aus:0.2, tempo:0.85},
   flinka:{name:'Flinka',emoji:'🦊',farbe:'#ff8c42',reakt:200,fehl:0.20,diszi:0.5, bande:0.2,aus:0.6, tempo:1.10},
   robo:  {name:'Robo',  emoji:'🤖',farbe:'#9fb3c8',reakt:220,fehl:0.07,diszi:0.85,bande:1,  aus:0.6, tempo:1.00},
@@ -61,7 +71,7 @@ function pzImBlock(x,y,r,bl){
   if(x<r||x>PZ_W-r||y<r||y>PZ_H-r)return true;
   return (bl||PZ_BLOECKE).some(([bx,by,bw,bh])=>x>bx-r&&x<bx+bw+r&&y>by-r&&y<by+bh+r);
 }
-const pzPanzer=(x,y,a,s)=>({x,y,a,s,lebt:true,cool:30,f:0,treff:0,schuss:0});
+const pzPanzer=(x,y,a,s)=>({x,y,a,tw:a,s,lebt:true,cool:30,f:0,treff:0,schuss:0,zs:0,zp:null});   // tw = Turmwinkel (Welt) · zs/zp = vorgemerkter Schuss
 const pzFreund=(st,a,b)=>!!(st.team&&st.team[a]&&st.team[a]===st.team[b]);
 // ids = Spieler in Platz-Reihenfolge; L = Level (ohne: Arena wie früher)
 function pzNeu(ids,L){
@@ -80,26 +90,40 @@ function pzNeu(ids,L){
     p.profil=g.profil;p.v=P.tempo;p.cd=P.cool||PZ_COOL;st.team[id]='k';});
   return st;
 }
-// Ein Schritt. ein = {jid:{z:[x,y]|null,f:n}}
+/* Ein Schritt. ein = {jid:{z,r,w,f}}: z = Fahrziel [x,y] (Finger) · r = Fahrrichtung [dx,dy] (Tasten, Länge 1;
+   der Host bildet daraus das Fahrziel, weil der Gast seine Position nur verzögert kennt) · w = Zielpunkt des Turms [x,y]
+   (Maus, zweiter Finger, KI; null = Turm folgt der Wanne) · f = Schusszähler.
+   st.gekoppelt = Gegenfall G1: Turm fest an der Wanne (Stand bis v16.44). */
 function pzSchritt(st,ein,dt){
   const ev=[],bl=st.bl||PZ_BLOECKE;st.n++;st.t=(st.t||0)+dt;
   if(st.art&&st.art!=='scheiben'&&!st.sturm&&st.t>=PZ_STURM){st.sturm=true;ev.push(['sturm']);}
   for(const j in st.p){const p=st.p[j];if(!p.lebt)continue;
-    const e=ein[j]||{},v=PZ_V*(p.v||1);
-    if(e.z){const dx=e.z[0]-p.x,dy=e.z[1]-p.y,d=Math.hypot(dx,dy);
+    const e=ein[j]||{},v=PZ_V*(p.v||1),fz=e.r?[p.x+e.r[0]*60,p.y+e.r[1]*60]:e.z;
+    if(fz){const dx=fz[0]-p.x,dy=fz[1]-p.y,d=Math.hypot(dx,dy);
       if(d>6){let soll=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(soll-p.a),Math.cos(soll-p.a));
         p.a+=Math.max(-PZ_DREH*dt,Math.min(PZ_DREH*dt,diff));
         if(Math.abs(diff)<1.2&&d>PZ_R){const nx=p.x+Math.cos(p.a)*v*dt,ny=p.y+Math.sin(p.a)*v*dt;
           if(!pzImBlock(nx,p.y,PZ_R,bl))p.x=nx;if(!pzImBlock(p.x,ny,PZ_R,bl))p.y=ny;}}}
+    // Turm: zum vorgemerkten Schussziel, sonst zum Zielpunkt, sonst mit der Wanne
+    if(p.tw==null)p.tw=p.a;
+    const zp=p.zs>0&&p.zp?p.zp:e.w,twSoll=zp?Math.atan2(zp[1]-p.y,zp[0]-p.x):p.a;
+    if(st.gekoppelt)p.tw=p.a;
+    else{const dw=pzWinkelDiff(twSoll,p.tw);p.tw+=Math.max(-PZ_TURM_DREH*dt,Math.min(PZ_TURM_DREH*dt,dw));}
     if(p.cool>0)p.cool-=dt;
+    // Schusswunsch: verfällt in der Abkühlzeit (wie bisher), sonst vorgemerkt, bis der Turm am Ziel steht
     if(e.f!=null&&e.f>p.f){p.f=e.f;
-      const eigene=st.k.filter(k=>k.von===j).length;
-      if(p.cool<=0&&eigene<2){const cd=p.cd||PZ_COOL;p.cool=st.sturm?Math.round(cd*PZ_STURM_COOL/PZ_COOL):cd;p.schuss=(p.schuss||0)+1;
-        const kx=p.x+Math.cos(p.a)*(PZ_R+5),ky=p.y+Math.sin(p.a)*(PZ_R+5);
+      // Schussziel: zw (beim Auslösen festgehalten, reist mit dem Zähler) vor w (aktueller Zielpunkt; KI, alte Gäste)
+      const sz=e.zw!==undefined?e.zw:e.w;
+      if(p.cool<=0&&!(p.zs>0)&&st.k.filter(k=>k.von===j).length<2){p.zs=PZ_ZIELZEIT;p.zp=!st.gekoppelt&&sz?[sz[0],sz[1]]:null;}}
+    if(p.zs>0){p.zs-=dt;
+      const steht=!p.zp||Math.abs(pzWinkelDiff(Math.atan2(p.zp[1]-p.y,p.zp[0]-p.x),p.tw))<=PZ_TURM_GENAU;
+      if(steht||p.zs<=0){p.zs=0;p.zp=null;
+        const cd=p.cd||PZ_COOL;p.cool=st.sturm?Math.round(cd*PZ_STURM_COOL/PZ_COOL):cd;p.schuss=(p.schuss||0)+1;
+        const kx=p.x+Math.cos(p.tw)*(PZ_R+5),ky=p.y+Math.sin(p.tw)*(PZ_R+5);
         // Ausbau 15.12.: Rohr steckt im Block (Panzer steht dicht davor) → Kugel zerplatzt sofort. Vorher entstand sie IM Block
         // und traf dahinter (gefunden über den Gegenfall der Kampagnen-Suite: Scheibe im Block wurde getroffen).
         if(pzImBlock(kx,ky,PZ_KR,bl))ev.push(['schuss',j],['puff',kx,ky]);
-        else{st.k.push({x:kx,y:ky,vx:Math.cos(p.a)*PZ_KV,vy:Math.sin(p.a)*PZ_KV,ab:st.sturm?PZ_STURM_AB:1,von:j,alt:0});
+        else{st.k.push({x:kx,y:ky,vx:Math.cos(p.tw)*PZ_KV,vy:Math.sin(p.tw)*PZ_KV,ab:st.sturm?PZ_STURM_AB:1,von:j,alt:0});
           ev.push(['schuss',j]);}}}
   }
   const bleiben=[];
@@ -218,10 +242,13 @@ function pzKI(st,j,P,m,t){
   if(!ziele.length)return {z:null,f:m.f};
   const z=ziele.sort((p,q)=>Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(q.x-b.x,q.y-b.y))[0];
   const d=Math.hypot(z.x-b.x,z.y-b.y),direkt=Math.atan2(z.y-b.y,z.x-b.x),sicht=pzSicht(bl,b.x,b.y,z.x,z.y);
-  let zielW=null;
+  let zielW=null,zielD=d;
   if(sicht&&d<240)zielW=direkt;
-  else if(Math.random()<P.bande)zielW=pzBande(bl,b,z);
+  else if(Math.random()<P.bande){zielW=pzBande(bl,b,z);if(zielW!=null)zielD=Math.max(d,120);}
   if(zielW!=null)zielW+=(Math.random()*2-1)*P.fehl;
+  // Phase 3: der Turm zielt (Zielpunkt im Weltmaß, damit er beim Fahren nachführt). Ohne freien Schuss folgt er der
+  // Wanne: sonst stünde er dauernd auf dem Gegner, und „ins Blaue“ (unten) feuerte viel öfter (Messung 15.12.: ★★★ stark L1 30 → 7 %)
+  const tw=b.tw==null?b.a:b.tw,w=zielW!=null?[b.x+Math.cos(zielW)*zielD,b.y+Math.sin(zielW)*zielD]:null;
   const eigene=st.k.filter(k=>k.von===j).length,bereit=b.cool<=0&&eigene<2;
   // Ausweichen: fremde Kugel auf Kollisionskurs
   let fahr=null;
@@ -235,18 +262,57 @@ function pzKI(st,j,P,m,t){
   }
   if(!fahr&&m.bis>t)fahr=m.ausw;                       // Seitenschritt nach einem Schuss zu Ende fahren
   if(!fahr){
-    if(zielW!=null)fahr=[b.x+Math.cos(zielW)*10,b.y+Math.sin(zielW)*10];   // auf der Stelle drehen
+    // Schuss frei: stehen bleiben und die Wanne mitdrehen, der Turm zielt schneller. Nur den Turm drehen (fahr=null)
+    // machte A1 unfair (Messung 15.12., 400 Runden 4 × mittel: 22/28/28/21 % je Startplatz, mit Wanne 25/26/24/25 %)
+    if(zielW!=null)fahr=[b.x+Math.cos(zielW)*10,b.y+Math.sin(zielW)*10];
     else{const w=pzWeg(bl,b,z,230)||[b.x+Math.cos(direkt)*24,b.y+Math.sin(direkt)*24];
       const dx=w[0]-b.x,dy=w[1]-b.y,dd=Math.hypot(dx,dy);   // Ziel näher als ein Panzer: weiter hinaus, sonst dreht er nur (fährt erst ab d > PZ_R)
       fahr=dd<24&&dd>0.5?[b.x+dx/dd*24,b.y+dy/dd*24]:w;}
   }
   if(bereit){
-    if(zielW!=null&&Math.abs(pzWinkelDiff(zielW,b.a))<0.14){
+    // Nicht zweimal auf dasselbe Ziel, solange die erste Kugel noch fliegt: mit dem Turm bleibt das Rohr auch im
+    // Seitenschritt auf dem Ziel (Messung 15.12.: ohne diese Sperre Doppelschüsse, ★★★ stark L1 30 → 15 %)
+    const nochUnterwegs=m.zz===z&&t<m.zzBis;
+    if(zielW!=null&&!nochUnterwegs&&Math.abs(pzWinkelDiff(zielW,tw))<PZ_KI_TURM){   // Schuss wird vorgemerkt, bis der Turm steht
+      m.zz=z;m.zzBis=t+zielD/PZ_KV*16.67+150;
       m.f++;const s=Math.random()<0.5?1:-1,sx=b.x+Math.cos(direkt+s*1.57)*45,sy=b.y+Math.sin(direkt+s*1.57)*45;
       if(!pzImBlock(sx,sy,PZ_R,bl)){m.ausw=[sx,sy];m.bis=t+300+P.reakt;}
-    }else if(Math.random()>P.diszi&&Math.abs(pzWinkelDiff(direkt,b.a))<0.35)m.f++;   // ins Blaue
+    }else if(Math.random()>P.diszi&&Math.abs(pzWinkelDiff(direkt,tw))<0.35)m.f++;   // ins Blaue
   }
-  return {z:fahr,f:m.f};
+  return {z:fahr,f:m.f,w};
+}
+
+/* ── Eingabe (rein, ohne DOM; Zero Z44) ─────────────────────────────────────────
+   Finger bekommen eine Rolle über ihre pointerId: der erste fährt (z), jeder weitere zielt und schießt (w).
+   Ein Finger, der losgelassen wird, räumt nur seine eigene Rolle. Die Maus fährt nicht: Bewegen zielt, Klick schießt.
+   Tasten (WASD/Pfeile) stehen als Menge, gleichzeitige ergeben die Schräge, Gegentasten heben sich auf. */
+const PZ_TASTE={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
+const pzEingabeNeu=()=>({z:null,r:null,w:null,zw:null,f:0,fahrId:null,zielId:null,tasten:new Set()});
+// art 'down' | 'move' | 'up' (auch cancel) · pos = [x,y] im Spielmaß · Rückgabe 'feuer' | 'senden' | 'ziel' (nur Zielpunkt) | null
+function pzZeiger(m,art,id,typ,pos,knopf){
+  if(typ==='mouse'){
+    if(art==='move'){m.w=pos;return 'ziel';}
+    if(art==='down'&&!knopf){m.w=pos;return 'feuer';}
+    return null;}
+  if(art==='down'){
+    if(m.fahrId==null){m.fahrId=id;m.z=pos;return 'senden';}
+    if(id!==m.fahrId){m.zielId=id;m.w=pos;return 'feuer';}
+    return null;}
+  if(art==='move'){
+    if(id===m.fahrId){m.z=pos;return 'senden';}
+    if(id===m.zielId){m.w=pos;return 'ziel';}
+    return null;}
+  if(id===m.fahrId){m.fahrId=null;m.z=null;return 'senden';}
+  if(id===m.zielId){m.zielId=null;m.w=null;return 'senden';}
+  return null;
+}
+// Taste gedrückt (unten=true) oder los: true, wenn es eine Fahrtaste war (m.r neu)
+function pzTaste(m,key,unten){
+  const k=String(key||'').toLowerCase();if(!PZ_TASTE[k])return false;
+  if(unten)m.tasten.add(k);else m.tasten.delete(k);
+  let x=0,y=0;m.tasten.forEach(t=>{x+=PZ_TASTE[t][0];y+=PZ_TASTE[t][1];});
+  const d=Math.hypot(x,y);m.r=d?[Math.round(x/d*1000)/1000,Math.round(y/d*1000)/1000]:null;
+  return true;
 }
 
 /* ── Spielobjekt ─────────────────────────────────────────────────────────────── */
@@ -257,20 +323,25 @@ const gPanzer={
   level:PZ_LEVEL,
   levelFrei(i,sterneVon){const L=PZ_LEVEL[i];return !!(L&&(L.frei||i===0||sterneVon(i-1)>=1));},
   ohneBot(lv){const L=PZ_LEVEL[lv];return !!(L&&L.art!=='arena');},   // Feldzug: der Kader-Bot spielt nicht mit (Vertrag v16.39, Bot-Chip weg)
-  st:null,L:null,ein:{},mein:{z:null,f:0},siege:{},bil:null,kiMerk:{},raf:0,takt:0,lauf:false,over:false,pause:false,lastPub:0,ligaSieg:null,
+  st:null,L:null,ein:{},mein:pzEingabeNeu(),siege:{},bil:null,kiMerk:{},raf:0,takt:0,lauf:false,over:false,pause:false,lastPub:0,ligaSieg:null,
   init(){
     this.L=PZ_LEVEL[levelWahl()]||PZ_ARENA_STANDARD;
     this.siege={};this.bil=pzBilanzNeu();this.ligaSieg=null;this.zeitGast=0;this.schussGast=0;
-    this.over=false;this.mein={z:null,f:0};Saft.reset();
+    this.over=false;this.mein=pzEingabeNeu();Saft.reset();this.hinweis();   // neues Spiel: keine hängenden Finger oder Tasten aus dem letzten
     if(this.raf)cancelAnimationFrame(this.raf);
     const loop=()=>{this.zeichne();this.raf=requestAnimationFrame(loop);};this.raf=requestAnimationFrame(loop);
     this.runde();
   },
+  // Phase 3 (Z42/Z44): Hinweis je Gerät; Tasten nur, wo Maus und Tastatur sind (hover + feiner Zeiger)
+  hinweis(){const g=$('g-panzer'),h=g&&g.querySelector&&g.querySelector('.hint');if(!h)return;
+    const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
+    h.textContent=pc?'W A S D oder die Pfeile fahren. Die Maus zielt, ein Klick schießt. Die Leertaste schießt auch. Kugeln prallen an Wänden ab.'
+      :'Ein Finger fährt. Tippe mit einem zweiten Finger auf dein Ziel, dann dreht der Turm und schießt. Feuer schießt dorthin, wohin der Turm zeigt.';},
   kinder(){return orderIds().filter(j=>j!=='bot'||this.L.art==='arena');},
   runde(){
-    this.st=pzNeu(orderIds(),this.L);this.ein={};this.kiMerk={};this.mein={z:null,f:0};this.lauf=false;this.pause=false;
+    this.st=pzNeu(orderIds(),this.L);this.ein={};this.kiMerk={};this.mein.f=0;this.lauf=false;this.pause=false;   // Phase 3: Finger und Tasten bleiben über die Runde gehalten, nur der Schusszähler beginnt neu
     clearInterval(this.takt);this.stand();
-    runCountdown(()=>{if(game!==gPanzer||this.over)return;this.lauf=true;
+    runCountdown(()=>{if(game!==gPanzer||this.over)return;this.lauf=true;this.eingabe();
       if(isHost){let t0=performance.now();this.takt=setInterval(()=>{const t=performance.now(),dt=Math.min(3,(t-t0)/16.67);t0=t;this.schritt(dt);},16);}});
   },
   schritt(dt){
@@ -283,7 +354,7 @@ const gPanzer={
     const w=pzRundeVorbei(this.st);
     if(tm-this.lastPub>45||ev.length||w!==undefined){this.lastPub=tm;
       if(ev.length)rtSend({t:'pe',ev});                 // v16.44: Ereignisse zuverlässig (Schuss, Treffer, Sturm, Scheibe)
-      const p={};for(const j in this.st.p){const q=this.st.p[j];p[j]=[Math.round(q.x),Math.round(q.y),Math.round(q.a*100)/100,q.s,q.lebt?1:0];}
+      const p={};for(const j in this.st.p){const q=this.st.p[j];p[j]=[Math.round(q.x),Math.round(q.y),Math.round(q.a*100)/100,q.s,q.lebt?1:0,Math.round((q.tw==null?q.a:q.tw)*100)/100];}   // [5] Turm (Phase 3)
       // Schlusszustand der Runde zuverlässig: danach schweigt der Takt bis zur nächsten Runde
       (w!==undefined?rtSend:rtSendSchnell)({t:'ps',p,k:this.st.k.map(k=>[Math.round(k.x),Math.round(k.y)]),lv:levelWahl(),n:Math.round(this.st.t),
         sc:this.st.sc?this.st.sc.map(s=>s.weg?1:0).join(''):undefined});}
@@ -323,20 +394,25 @@ const gPanzer={
     if(w==='s')showOverlay('🏆 Geschafft!',name+' ist besiegt · '+stand);
     else showOverlay('💪 Fast!',name+' gewinnt '+(this.siege.k||0)+' : '+(this.siege.s||0)+' — noch mal?');
   },
-  eingabe(){if(!isHost&&this.lauf)rtSend({t:'pi',z:this.mein.z,f:this.mein.f});},
-  feuer(){if(!this.lauf||this.over)return;const p=this.st&&this.st.p[myJid];if(!p||!p.lebt)return;this.mein.f++;this.eingabe();},
+  // Gast → Host. nurZiel (Maus, Zielfinger): höchstens alle 40 ms, das Letzte kommt nach (pi läuft zuverlässig)
+  eingabe(nurZiel){if(isHost||!this.lauf)return;const t=performance.now();
+    if(nurZiel&&t-(this.tPi||0)<40){if(!this.piNach)this.piNach=setTimeout(()=>{this.piNach=0;this.eingabe();},45);return;}
+    this.tPi=t;const m=this.mein,g=a=>a?[Math.round(a[0]),Math.round(a[1])]:null;
+    rtSend({t:'pi',z:g(m.z),f:m.f,r:m.r,w:g(m.w),zw:g(m.zw)});},
+  feuer(){if(!this.lauf||this.over)return;const p=this.st&&this.st.p[myJid];if(!p||!p.lebt)return;
+    const m=this.mein;m.zw=m.w?[m.w[0],m.w[1]]:null;m.f++;this.eingabe();},   // Ziel beim Auslösen festhalten (Tippen und Loslassen im selben Takt)
   onRt(from,d){
-    if(d.t==='pi'&&isHost){this.ein[from]={z:d.z,f:d.f};return;}
+    if(d.t==='pi'&&isHost){this.ein[from]={z:d.z,f:d.f,r:d.r||null,w:d.w||null,zw:d.zw};return;}   // zw fehlt bei alten Gästen → undefined → w
     if(d.t==='ps'&&!isHost&&this.st){
       if(d.lv!=null&&d.lv!==levelWahl()){              // Gast hat ein anderes Level: der Host gilt
         levelNr=d.lv;this.L=PZ_LEVEL[d.lv]||PZ_ARENA_STANDARD;this.st=pzNeu(orderIds(),this.L);this.stand();}
-      for(const j in d.p){const q=this.st.p[j]||(this.st.p[j]={});const [x,y,a,s,l]=d.p[j];
-        q.zx=x;q.zy=y;q.a=a;q.s=s;q.lebt=!!l;if(q.x==null){q.x=x;q.y=y;}}
+      for(const j in d.p){const q=this.st.p[j]||(this.st.p[j]={});const [x,y,a,s,l,tw]=d.p[j];
+        q.zx=x;q.zy=y;q.a=a;q.tw=tw!=null?tw:a;q.s=s;q.lebt=!!l;if(q.x==null){q.x=x;q.y=y;}}
       this.st.k=d.k.map(([x,y])=>({x,y}));
       if(d.sc&&this.st.sc)this.st.sc.forEach((s,i)=>{s.weg=d.sc[i]==='1';});
       if(d.n!=null)this.st.t=d.n;
       if(d.ev)this.ereignisse(d.ev);                    // ältere Hosts schickten ev im Schnappschuss
-      if(!this.lauf)this.lauf=true;
+      if(!this.lauf){this.lauf=true;this.eingabe();}     // Phase 3: was im Countdown gezielt/gedrückt wurde, geht jetzt los
       return;
     }
     if(d.t==='pe'&&!isHost&&this.st){this.ereignisse(d.ev||[]);return;}
@@ -344,7 +420,7 @@ const gPanzer={
   },
   ereignisse(ev){
     ev.forEach(e=>{
-      if(e[0]==='schuss'){if(e[1]===myJid)Klang.tipp();}
+      if(e[0]==='schuss'){if(e[1]===myJid)Klang.tipp();(this.schussT=this.schussT||{})[e[1]]=performance.now();}   // C1: Blitz und Rückstoß
       if(e[0]==='abprall')Klang.wand();
       if(e[0]==='sturm'){this.st.sturm=true;toast('🌪️ Sturm! Kugeln prallen jetzt dreimal ab.');Saft.blitz('#9fd3ff',0.18);}
       if(e[0]==='scheibe'){Klang.punkt();Saft.funken(e[3],e[4],'#ffd166',14,2,22);
@@ -387,21 +463,36 @@ const gPanzer={
       x.fillRect(bx,by,bw,bh);x.fillStyle='#3a4866';x.fillRect(bx,by,bw,4);x.fillStyle='#2a3650';});
     if(st.sc)st.sc.forEach(s=>{if(s.weg)return;                // Zielscheibe aus Code (Ringe)
       [[PZ_SC_R,'#f4f1e8'],[PZ_SC_R*0.68,'#e0564f'],[PZ_SC_R*0.36,'#f4f1e8']].forEach(([r,f])=>{x.fillStyle=f;x.beginPath();x.arc(s.x,s.y,r,0,7);x.fill();});});
+    const jetzt=performance.now();
     for(const j in st.p){const p=st.p[j];if(p.x==null)continue;const f=pzFarbe(st,j);
-      if(Bild.da('pz_panzer')){x.globalAlpha=p.lebt?1:0.25;Bild.zeichne(x,'pz_panzer',p.x,p.y,PZ_R*2.4,PZ_R*2.4,p.a||0,f);x.globalAlpha=1;}
+      const tw=p.tw==null?(p.a||0):p.tw;               // Phase 3: Wanne (p.a) und Turm (p.tw) einzeln gedreht
+      // C1 (Betatest Antigravity): nach dem Schuss 3 Bilder Mündungsblitz, Turm 2,5 px zurück und in 120 ms wieder vor
+      const seit=jetzt-((this.schussT||{})[j]||-1e9),ruck=seit<120?2.5*(1-seit/120):0,ct=Math.cos(tw),sn=Math.sin(tw);
+      const tx=p.x-ct*ruck,ty=p.y-sn*ruck;
+      if(j===myJid&&p.lebt&&this.lauf){x.save();x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1.5;x.setLineDash([4,4]);   // Rohr-Sichtlinie 40 px
+        x.beginPath();x.moveTo(p.x+ct*(PZ_R+6),p.y+sn*(PZ_R+6));x.lineTo(p.x+ct*(PZ_R+46),p.y+sn*(PZ_R+46));x.stroke();x.restore();}
+      if(Bild.da('pz_panzer')&&Bild.da('pz_turm')){x.globalAlpha=p.lebt?1:0.25;
+        Bild.zeichne(x,'pz_panzer',p.x,p.y,PZ_R*2.4,PZ_R*2.4,p.a||0,f);Bild.zeichne(x,'pz_turm',tx,ty,PZ_R*2.4,PZ_R*2.4,tw);x.globalAlpha=1;}
       else{
         x.save();x.translate(p.x,p.y);x.rotate(p.a||0);x.globalAlpha=p.lebt?1:0.25;
         x.fillStyle='#1b2234';x.fillRect(-PZ_R,-PZ_R,PZ_R*2,5);x.fillRect(-PZ_R,PZ_R-5,PZ_R*2,5);   // Ketten
         x.fillStyle=f;x.beginPath();x.roundRect?x.roundRect(-PZ_R+2,-PZ_R+4,PZ_R*2-4,PZ_R*2-8,4):x.rect(-PZ_R+2,-PZ_R+4,PZ_R*2-4,PZ_R*2-8);x.fill();
+        x.rotate(tw-(p.a||0));x.translate(-ruck,0);     // Turm, mit Rückstoß
         x.fillStyle='#ffffff';x.globalAlpha*=0.85;x.fillRect(2,-2.5,PZ_R+4,5);                     // Rohr
         x.beginPath();x.arc(0,0,5,0,7);x.fill();
         x.restore();
       }
+      if(p.lebt&&seit<50){const mx=p.x+ct*(PZ_R+9),my=p.y+sn*(PZ_R+9);   // Mündungsblitz (≈ 3 Bilder)
+        x.save();x.globalAlpha=1-seit/50;x.fillStyle='#ffe08a';x.beginPath();x.arc(mx,my,5.5,0,7);x.fill();
+        x.fillStyle='#ffffff';x.beginPath();x.arc(mx,my,2.5,0,7);x.fill();x.restore();}
       if(p.profil&&p.lebt){x.font='13px system-ui';x.textAlign='center';x.fillText(PZ_PROFIL[p.profil].emoji,p.x,p.y-PZ_R-4);}   // Kommandant erkennbar
       if(j===myJid&&p.lebt){x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=1.5;x.beginPath();x.arc(p.x,p.y,PZ_R+5,0,7);x.stroke();}
     }
     st.k.forEach(k=>Bild.zeichne(x,'pz_kugel',k.x,k.y,PZ_KR*2.6,PZ_KR*2.6)||Saft.leucht(x,'#ffd166',10,()=>{x.fillStyle='#ffd166';x.beginPath();x.arc(k.x,k.y,PZ_KR,0,7);x.fill();}));
     const ich=st.p[myJid];
+    if(ich&&ich.lebt&&this.mein.w){const [zx,zy]=this.mein.w;   // Phase 3: Zielkreuz des eigenen Turms (Maus, Zielfinger)
+      x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1.5;x.beginPath();x.arc(zx,zy,7,0,7);
+      x.moveTo(zx-11,zy);x.lineTo(zx-4,zy);x.moveTo(zx+4,zy);x.lineTo(zx+11,zy);x.moveTo(zx,zy-11);x.lineTo(zx,zy-4);x.moveTo(zx,zy+4);x.lineTo(zx,zy+11);x.stroke();}
     if(ich&&!ich.lebt&&this.lauf&&!this.over){x.fillStyle='rgba(255,255,255,.8)';x.font='800 17px system-ui';x.textAlign='center';x.fillText('Du schaust zu, bis die Runde endet …',PZ_W/2,PZ_H/2);}
     if(st.sturm){x.fillStyle='rgba(159,211,255,.9)';x.font='800 13px system-ui';x.textAlign='left';x.fillText('🌪️ Sturm',10,PZ_H-10);}
     const pj=performance.now();this.puffs=(this.puffs||[]).filter(q=>pj-q.t<520);
@@ -414,18 +505,23 @@ const gPanzer={
 };
 (function(){
   const cv=$('pz-cv');
-  const setz=e=>{if(gameId!=='panzer')return;const b=cv.getBoundingClientRect();
-    gPanzer.mein.z=[(e.clientX-b.left)/b.width*PZ_W,(e.clientY-b.top)/b.height*PZ_H];gPanzer.eingabe();e.preventDefault();};
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);setz(e);});
-  cv.addEventListener('pointermove',e=>{if(e.buttons||e.pressure>0)setz(e);});
-  cv.addEventListener('pointerup',()=>{gPanzer.mein.z=null;gPanzer.eingabe();});
+  // Phase 3 (Z44): Rollen je Finger in pzZeiger, hier nur DOM → Spielmaß
+  const pos=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)/b.width*PZ_W,(e.clientY-b.top)/b.height*PZ_H];};
+  const zeiger=art=>e=>{if(gameId!=='panzer')return;
+    if(art==='down'&&e.pointerType!=='mouse')try{cv.setPointerCapture(e.pointerId);}catch(_){}   // nachgebildete Zeiger werfen hier
+    const was=pzZeiger(gPanzer.mein,art,e.pointerId,e.pointerType,pos(e),e.button);
+    if(was==='feuer')gPanzer.feuer();else if(was)gPanzer.eingabe(was==='ziel');
+    if(was&&e.cancelable)e.preventDefault();};
+  cv.addEventListener('pointerdown',zeiger('down'));cv.addEventListener('pointermove',zeiger('move'));
+  cv.addEventListener('pointerup',zeiger('up'));cv.addEventListener('pointercancel',zeiger('up'));
+  cv.addEventListener('contextmenu',e=>{if(gameId==='panzer')e.preventDefault();});
   $('pz-feuer').addEventListener('pointerdown',e=>{gPanzer.feuer();e.preventDefault();});
-  addEventListener('keydown',e=>{if(gameId!=='panzer')return;
+  const schreibt=e=>e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||'');
+  addEventListener('keydown',e=>{if(gameId!=='panzer'||schreibt(e))return;
     if(e.key===' '){gPanzer.feuer();e.preventDefault();return;}
-    const p=gPanzer.st&&gPanzer.st.p[myJid];if(!p)return;
-    const m={ArrowUp:[0,-60],ArrowDown:[0,60],ArrowLeft:[-60,0],ArrowRight:[60,0]}[e.key];
-    if(m){gPanzer.mein.z=[p.x+m[0],p.y+m[1]];gPanzer.eingabe();e.preventDefault();}});
-  addEventListener('keyup',e=>{if(gameId==='panzer'&&e.key.startsWith('Arrow')){gPanzer.mein.z=null;gPanzer.eingabe();}});
+    if(pzTaste(gPanzer.mein,e.key,true)){gPanzer.eingabe();e.preventDefault();}});
+  addEventListener('keyup',e=>{if(gameId==='panzer'&&pzTaste(gPanzer.mein,e.key,false))gPanzer.eingabe();});
+  addEventListener('blur',()=>{const m=gPanzer.mein;if(m.tasten.size){m.tasten.clear();m.r=null;if(gameId==='panzer')gPanzer.eingabe();}});
 })();
 
 registerGame('panzer',gPanzer);
@@ -435,5 +531,5 @@ function botPanzer(t){
   const st=gPanzer.st;
   if(!gPanzer.lauf||gPanzer.over||gPanzer.pause||!st||!st.p.bot||!st.p.bot.lebt)return;
   const e=pzKI(st,'bot',PZ_PROFIL[PZ_KADER_PROFIL[soloStufe]||'kuno'],botMerk.pz=botMerk.pz||{},t);   // eigenes Fach im geteilten botMerk
-  if(e)botRt({t:'pi',z:e.z,f:e.f});
+  if(e)botRt({t:'pi',z:e.z,f:e.f,w:e.w});              // Phase 3: der Bot zielt mit dem Turm
 }

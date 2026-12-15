@@ -169,6 +169,9 @@ $('btn-guestmode').onclick=()=>guestStart();           // v16.36: Pfeil statt Ve
 $('btn-blick-host').onclick=blickHostOhneMoodle;
 $('btn-blick-join').onclick=blickBeitreten;
 $('btn-blick-join2').onclick=blickBeitreten;
+$('btn-einladen').onclick=()=>blickEinladen();          // v16.45: Teilen-Blatt mit Einladungs-Link
+$('btn-antwort-teilen').onclick=()=>blickAntwortTeilen();
+$('btn-antwort-einfuegen').onclick=()=>blickAntwortEinfuegen();
 $('btn-blick-neu').onclick=()=>{if(hostPC){try{hostPC.close()}catch(e){}}blickJoinStop();blickBeitreten();};
 $('btn-blick-abbr').onclick=()=>leaveToHome();
 $('btn-login-zeigen').onclick=()=>{const k=$('login-karte');const auf=k.style.display==='none';

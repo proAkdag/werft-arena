@@ -216,6 +216,9 @@ function soloWatch(t){
   else if(gameId==='panzer'&&gPanzer.over&&gPanzer.ligaSieg!=null){   // v16.37 (Bestellung panzer B1): nur Arenen zählen für die Liga, der Feldzug zählt Sterne
     if(m.wPz!==gPanzer.st){m.wPz=gPanzer.st;soloSieg('panzer',gPanzer.ligaSieg);}
   }
+  else if(gameId==='bojen'&&typeof gBojen.ligaSieg==='function'){   // v16.46 (Bestellung bojen 1): freies Spiel gegen den Bot zählt für die Liga, Buchten nicht
+    const r=gBojen.ligaSieg();if(r!=null&&m.wBj!==gBojen.st){m.wBj=gBojen.st;soloSieg('bojen',r);}
+  }
   else if(gameId==='stern'&&gStern.st&&(!gStern.lv||gStern.lv.endlos)){   // Koop: Rekord = meiste Tore · v16.37 (Bestellung stern 1): nur im Endlosflug
     const tore=gStern.st.tore||0;
     const mem=soloMem();
@@ -537,11 +540,11 @@ function botSchach(t){
   const hg=myG&&myG.id==='schach'?myG:null;            // Host-Wahrheit = Spieler-Publish
   if(!hg)return;
   if(m.schGen!==hg.gen){                               // neue Partie: gen übernehmen + bereit
-    m.schGen=hg.gen;m.schDenk=0;m.schSeq=0;
+    m.schGen=hg.gen;m.schDenk=0;m.schSeq=0;m.schRdy=0;   // v16.46 (Befund Antigravity A4): sonst ab Partie 2 nie wieder bereit
     botUp({id:'schach',gen:hg.gen,rdy:0,mode:null,st:null});
     return;
   }
-  if(hg.mode!=null&&!m.schRdy){m.schRdy=hg.gen;botUp({id:'schach',gen:hg.gen,rdy:hg.gen,mode:null,st:null});return;}
+  if(hg.mode!=null&&m.schRdy!==hg.gen){m.schRdy=hg.gen;botUp({id:'schach',gen:hg.gen,rdy:hg.gen,mode:null,st:null});return;}
   const st=g.st;
   if(!st||st.res||g.ph!=='play')return;
   const botWeiss=(g.whiteJid==='bot');

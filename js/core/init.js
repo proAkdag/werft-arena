@@ -10,6 +10,7 @@
   $('cfg-base').value=base;
   $('cfg-user').value=s.user||'';
   $('start-name').value=s.gname||'';                   // v16.1: Name für den Blick-Beitritt
+  if(blickLinkStart())return;                          // v16.45: mit Einladungs-Link geöffnet → direkt beitreten, kein Login
   if(s.base&&s.base!==base&&s.token){clog('Gespeicherte Adresse',s.base,'≠',base,'— Token verworfen');
     saveCfg({base,user:s.user,solo:s.solo});s.token='';}
   s.base=base;

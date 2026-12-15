@@ -134,7 +134,7 @@ async function scanQR(onResult,praefixe){
         const c=jsQR(d.data,d.width,d.height,{inversionAttempts:'dontInvert'});
         if(c)txt=c.data;
       }
-      if(txt&&praefixe.some(p=>txt.indexOf(p+'|')===0)){stopScan();onResult(txt);return;}
+      if(txt&&(praefixe.some(p=>txt.indexOf(p+'|')===0)||(praefixe.indexOf(BR)>=0&&txt.indexOf('#raum=')>=0))){stopScan();onResult(txt);return;}   // v16.45: auch Einladungs-Links
     }
     if(scanStream)requestAnimationFrame(tick);
   };

@@ -28,7 +28,10 @@ function kampagneRekord(schluessel,wert){
   const neu=wert>alt;if(neu){mem.kpgRekord[k]=wert;soloMemSave();}
   return {wert,alt,neu};
 }
-function kampagneRekordLesen(schluessel,g){const r=soloMem().kpgRekord||{};return r[(g||gameId)+'_'+schluessel]|0;}
+function kampagneRekordLesen(schluessel,g){const m=soloMem(),r=m.kpgRekord||{};g=g||gameId;
+  const v=r[g+'_'+schluessel]|0;
+  if(g==='stern'&&schluessel==='tore')return Math.max(v,(m.best&&m.best.sternTore)|0);   // v16.46 (Bestellung stern 2): alter Endlosflug-Rekord zählt mit
+  return v;}
 // v16.42: Sterne nach Level-Kennung (L.id) statt nach Position, damit neue Level die Reihenfolge ändern dürfen
 // (Befund kristall 2b: in v16.41 lag die Wilde Wache auf Position 4, jetzt II-1). Ohne L.id gilt die Position wie bisher.
 // Liegt unter der Kennung noch nichts, gilt der alte Stand an derselben Position (bisherige Geräte verlieren nichts);

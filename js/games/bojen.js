@@ -17,19 +17,71 @@
 const BJ_W=640,BJ_H=360,BJ_WASSER=288,BJ_G=0.28,BJ_ZIEL=5,BJ_MAX_RUNDEN=8,BJ_MAX_V=13.2;
 // Bucht-Karten im Mehrspieler: Ziel und Runden je Spielerzahl (Entwurf §4), Elfmeter höchstens 6 Runden
 const BJ_MP_ZIEL=[0,5,8,7,6],BJ_MP_RUNDEN=[0,8,10,9,8],BJ_ELF_RUNDEN=6;
-// Kampagne (Entwurf §2). bojen: x, gold (+2, kleiner), trick (Trick-Boje: ★★ im Solo, +1 im Mehrspieler).
-// wind: [von,bis] je Wurf in 0,5er-Schritten (gleich = fest). pfahl: {x,h}. B/Z/B3: Ballons, Ziel, Meisterwurf.
-// Eingestellt nach _tests/bojen_kampagne_test.js (Zielwerte Entwurf §5).
+// Kampagne (Entwurf §2). bojen: x, gold (+2, kleiner), trick (Trick-Boje: ★★ im Solo, +1 im Mehrspieler),
+//   drift (px je Flugschritt, sonst L.stroemung), pendel {A,P} (pendelt um x, Phase aus der Wurfnummer).
+// wind: [von,bis] je Wurf in 0,5er-Schritten (gleich = fest). pfahl: {x,h,w,mauer}. deck: Brückendeck {x,w,y,h}
+//   mit Pfeiler am rechten Ende. stroemung: Drift aller Bojen während des Flugs. nebel: Sichtgrenze (nur Anzeige).
+// tricks: Liste der Trickwurf-Bedingungen (★★ = alle mindestens einmal; Mehrspieler +1 je Treffer, der eine erfüllt):
+//   {art:'boje'} Trick-Boje · 'treffer' jeder Treffer · 'prall' nach Abpraller · 'unter' Boje unter dem Deck, Bahn
+//   blieb darunter · 'nebel' Boje im Nebel · 'serie' zweiter Treffer hintereinander · 'pfahl' über einen Pfahl;
+//   dazu windMax (Wind ≤ …, Gegenwind) oder windAbs (|Wind| ≥ …). Ohne tricks gilt [{art:'boje'}].
+// id: Kennung für die Sterne (kampagne.js); Positionen 0–3 unverändert seit v16.39, also ohne altIndex.
+// B/Z/B3: Ballons, Ziel, Meisterwurf. Eingestellt nach _tests/bojen_kampagne_test.js (Zielwerte Entwurf §5).
 const BJ_LEVEL=[
-  {name:'Freies Spiel',kapitel:'Freies Spiel',frei:true},
-  {name:'Erster Wurf',kapitel:'Bucht 1 · Heimathafen',aufgabe:'Triff die Gold-Boje',
+  {id:'frei',name:'Freies Spiel',kapitel:'Freies Spiel',frei:true,ohneSterne:true},
+  {id:'b1l1',name:'Erster Wurf',kapitel:'Bucht 1 · Heimathafen',aufgabe:'Triff die Gold-Boje',
    wind:[0,0],bojen:[{x:190},{x:240},{x:300,gold:1,trick:1}],pfahl:[],B:12,Z:5,B3:7},
-  {name:'Leichte Brise',kapitel:'Bucht 1 · Heimathafen',aufgabe:'Triff die ferne Boje',
+  {id:'b1l2',name:'Leichte Brise',kapitel:'Bucht 1 · Heimathafen',aufgabe:'Triff die ferne Boje',
    wind:[1.5,1.5],bojen:[{x:210},{x:270},{x:400,trick:1}],pfahl:[],B:12,Z:5,B3:7},
-  {name:'Der erste Pfahl',kapitel:'Bucht 1 · Heimathafen',aufgabe:'Wirf über den Pfahl',
+  {id:'b1l3',name:'Der erste Pfahl',kapitel:'Bucht 1 · Heimathafen',aufgabe:'Wirf über den Pfahl',
    wind:[-1,1],bojen:[{x:195},{x:250},{x:390,trick:1}],pfahl:[{x:330,h:45}],B:16,Z:4,B3:8},
+  // Bucht 2 · Windkap: Wind wechselt je Wurf
+  {id:'b2l1',name:'Windfahne',kapitel:'Bucht 2 · Windkap',aufgabe:'Triff bei Gegenwind ←',
+   wind:[-2,2],bojen:[{x:220},{x:330},{x:440}],pfahl:[],tricks:[{art:'treffer',windMax:-1}],B:9,Z:5,B3:8},
+  {id:'b2l2',name:'Gegen den Wind',kapitel:'Bucht 2 · Windkap',aufgabe:'Triff die Gold-Boje gegen den Wind',
+   wind:[-3,-3],bojen:[{x:230},{x:330},{x:420,gold:1,trick:1}],pfahl:[],B:12,Z:5,B3:5},
+  {id:'b2l3',name:'Sturmkap',kapitel:'Bucht 2 · Windkap',aufgabe:'Triff bei Sturm (Wind 2,5 oder mehr)',
+   wind:[-3,3],bojen:[{x:200},{x:260},{x:390}],pfahl:[{x:320,h:60}],tricks:[{art:'treffer',windAbs:2.5}],B:16,Z:6,B3:12},
+  // Bucht 3 · Pfahlwald: mehrere hohe Pfähle, Kaimauer mit Abpraller
+  {id:'b3l1',name:'Zwei Pfähle',kapitel:'Bucht 3 · Pfahlwald',aufgabe:'Triff die Boje zwischen den Pfählen',
+   wind:[0,0],bojen:[{x:200},{x:250},{x:355,trick:1}],pfahl:[{x:300,h:120},{x:400,h:120}],B:14,Z:6,B3:7},
+  {id:'b3l2',name:'Pfahlgasse',kapitel:'Bucht 3 · Pfahlwald',aufgabe:'Triff die Boje in der Pfahlgasse',
+   wind:[-1.5,-1.5],bojen:[{x:170},{x:210},{x:355,trick:1}],pfahl:[{x:260,h:100},{x:300,h:100},{x:400,h:100}],B:21,Z:10,B3:16},
+  {id:'b3l3',name:'An die Bande',kapitel:'Bucht 3 · Pfahlwald',aufgabe:'Triff über die Bande (Abpraller)',
+   wind:[0,0],bojen:[{x:200},{x:260},{x:405,trick:1}],pfahl:[{x:350,h:150},{x:440,h:200,w:26,mauer:1}],
+   tricks:[{art:'prall'}],B:17,Z:8,B3:10},
+  // Bucht 4 · Brückenbucht: Brückendeck als Decke (prallt auch von unten ab)
+  {id:'b4l1',name:'Unter der Brücke',kapitel:'Bucht 4 · Brückenbucht',aufgabe:'Triff unter der Brücke',
+   wind:[0,0],bojen:[{x:165},{x:200},{x:400}],pfahl:[],deck:{x:220,w:240,y:170,h:16},tricks:[{art:'unter'}],B:11,Z:8,B3:10},
+  {id:'b4l2',name:'Über und unter',kapitel:'Bucht 4 · Brückenbucht',aufgabe:'Triff unter und hinter der Brücke',
+   wind:[0,0],bojen:[{x:165},{x:200},{x:400},{x:510,trick:1}],pfahl:[],deck:{x:220,w:240,y:170,h:16},
+   tricks:[{art:'unter'},{art:'boje'}],B:15,Z:6,B3:11},
+  {id:'b4l3',name:'Brückenpfeiler',kapitel:'Bucht 4 · Brückenbucht',aufgabe:'Triff unter der Brücke bei Gegenwind ←',
+   wind:[-1.5,1.5],bojen:[{x:165},{x:200},{x:400}],pfahl:[{x:330,h:40}],deck:{x:220,w:240,y:170,h:16},
+   tricks:[{art:'unter',windMax:-0.5}],B:19,Z:11,B3:14},
+  // Bucht 5 · Strömungsbucht: Bojen treiben, solange der Ballon fliegt; Pendelbojen
+  {id:'b5l1',name:'Treibgut',kapitel:'Bucht 5 · Strömungsbucht',aufgabe:'Triff die schnelle Gold-Boje',
+   wind:[0,0],stroemung:0.20,bojen:[{x:200},{x:260},{x:330,gold:1,trick:1,drift:0.40}],pfahl:[],B:13,Z:9,B3:7},
+  {id:'b5l2',name:'Wanderbojen',kapitel:'Bucht 5 · Strömungsbucht',aufgabe:'Triff die wandernde Gold-Boje',
+   wind:[0,0],bojen:[{x:220},{x:300,pendel:{A:40,P:120}},{x:400,gold:1,trick:1,pendel:{A:40,P:120}}],pfahl:[],B:10,Z:7,B3:5},
+  {id:'b5l3',name:'Strudel',kapitel:'Bucht 5 · Strömungsbucht',aufgabe:'Doppeltreffer: zweimal hintereinander',
+   wind:[-2,2],stroemung:0.25,bojen:[{x:200},{x:260},{x:400}],pfahl:[{x:330,h:80}],tricks:[{art:'serie'}],B:16,Z:8,B3:10},
+  // Bucht 6 · Nebelbucht mit Leuchtturm: Nebel verdeckt ferne Bojen, der Leuchtturm zeigt sie kurz
+  {id:'b6l1',name:'Nebelbank',kapitel:'Bucht 6 · Nebelbucht',aufgabe:'Blindwurf: Triff eine Boje im Nebel',
+   wind:[0,0],nebel:330,bojen:[{x:210},{x:270},{x:400},{x:460}],pfahl:[],tricks:[{art:'nebel'}],B:11,Z:7,B3:7},
+  {id:'b6l2',name:'Leuchtfeuer',kapitel:'Bucht 6 · Nebelbucht',aufgabe:'Triff die Leuchtboje im Nebel',
+   wind:[-1.5,1.5],nebel:300,bojen:[{x:200},{x:245},{x:400,trick:1}],pfahl:[{x:300,h:60}],B:19,Z:11,B3:13},
+  {id:'b6l3',name:'Heimkehr',kapitel:'Bucht 6 · Nebelbucht',aufgabe:'Drei Trickwürfe: über den Pfeiler, unter der Brücke, über die Bande',
+   wind:[-2,2],nebel:380,bojen:[{x:150,drift:0.2},{x:260},{x:400},{x:445}],pfahl:[{x:475,h:200,w:26,mauer:1}],
+   deck:{x:180,w:150,y:170,h:16},tricks:[{art:'pfahl'},{art:'unter'},{art:'prall'}],B:14,Z:8,B3:9},
 ];
 const bojeLevel=lv=>BJ_LEVEL[lv|0]||BJ_LEVEL[0];
+// Bot-Profil je Kader-Stufe im Bojen-Wurf: [Streuung, Windschätzung] (klug kommt aus BOT_KADER in solo.js).
+// Steht über der Marke SPIEL-CONTROLLER, damit die Suite es aus der Quelle liest (eine Quelle, kein Drift).
+// Phase 3 (Rest-Befund P4): Zwischen Pieps und Flinka liegen im Duell nur 66,9 %; Kuno muss in dieses Fenster.
+// Streuung 0,78 (an 300 Läufen gesucht) ergab bei 2000 nur 53,4 % gegen Pieps; 0,66/0,25 → 56,8 % gegen Pieps,
+// Flinka gegen Kuno 57,0 % (_arbeit/bojen/p3_kader_probe.txt). Die Zielwahl (klug) war nicht die Ursache.
+const BJ_BOT_PROFIL=[null,[0.88,0],[0.66,0.25],[0.40,0.45],[0.14,0.90],[0.04,0.98]];
 
 // Gemeinsamer Physik-Schritt (Simulation + Vorschau nutzen exakt dieselbe Formel!)
 // Echter Luftwiderstand relativ zum Wind → sanftes Abbremsen/Mittragen, nie unnatürliches Rückwärtsfliegen.
@@ -69,13 +121,59 @@ function bojeErzeugeBojen(runde,seed){
   return{bojen,hindernis};
 }
 // Bucht: Bojen nach der Leveltabelle; ab dem zweiten Satz leicht versetzt (Seed + Satznummer)
+// Trick-Bojen mit Pfahl oder Deck und Bojen mit eng:1 liegen in engen Fenstern: dort nur ±6 px, sonst ±14 px.
 function bojeBuchtBojen(L,seed,satz){
-  const rnd=bjRng(seed+satz*131+7);
+  const rnd=bjRng(seed+satz*131+7),eng=!!(L.pfahl.length||L.deck);
   return L.bojen.map((d,i)=>{
-    const j=satz?Math.round((rnd()*2-1)*(d.trick&&L.pfahl.length?6:14)):0;
-    return{id:satz*10+i,x:d.x+j,baseY:BJ_WASSER-6,r:d.gold?14:18,pkt:d.gold?2:1,gold:!!d.gold,trick:!!d.trick,
+    const j=satz?Math.round((rnd()*2-1)*((d.trick&&eng)||d.eng?6:14)):0;
+    const b={id:satz*10+i,x:d.x+j,baseY:BJ_WASSER-6,r:d.gold?14:18,pkt:d.gold?2:1,gold:!!d.gold,trick:!!d.trick,
       phase:rnd()*Math.PI*2,weg:false};
+    const dr=d.drift!=null?d.drift:(L.stroemung||0);if(dr)b.drift=dr;
+    if(d.pendel){b.pendel={A:d.pendel.A,P:d.pendel.P};}
+    return b;
   });
+}
+// Hindernisse einer Bucht: Pfähle und Kaimauer, dazu das Brückendeck (prallt auch von unten ab) mit seinem Pfeiler
+function bojeBuchtHindernis(L){
+  const h=L.pfahl.map(p=>({x:p.x,y:BJ_WASSER-p.h,w:p.w||20,h:p.h+16,mauer:!!p.mauer}));
+  if(L.deck){const d=L.deck;h.push({x:d.x,y:d.y,w:d.w,h:d.h,deck:true});
+    h.push({x:d.x+d.w-14,y:d.y+d.h,w:14,h:BJ_WASSER+16-(d.y+d.h),pfeiler:true});}
+  return h;
+}
+// Strömung: Bojen treiben nach rechts, am Buchtrand (x 500) tauchen sie bei x 170 wieder auf
+const BJ_DRIFT_MIN=170,BJ_DRIFT_MAX=500;
+const bjUmlauf=x=>{const w=BJ_DRIFT_MAX-BJ_DRIFT_MIN;while(x>BJ_DRIFT_MAX)x-=w;return x;};
+// Lage einer Boje im Flugschritt k des laufenden Wurfs (k = 0: beim Zielen). Rein: liest st, schreibt nichts.
+// Pendel: x + A·sin(2π(k + P·Wurfnummer·0,37)/P) · Strömung: x + drift·k (die Lage nach dem Wurf schreibt bojeWurfAnwenden fest)
+function bojeBX(st,b,k){
+  let x=b.x;
+  if(b.pendel){const P=b.pendel.P;x+=b.pendel.A*Math.sin(2*Math.PI*(k+P*(st.wurf||0)*0.37)/P);}
+  if(b.drift)x=bjUmlauf(x+b.drift*k);
+  return x;
+}
+// Nebel (nur Anzeige): Bojen ab der Sichtgrenze sind verdeckt, außer im Elfmeterschießen
+function bojeVerdeckt(st,b,x){const L=bojeLevel(st.lv);return !!(L.nebel&&!st.elf&&(x!=null?x:b.x)>=L.nebel);}
+// Trickwurf-Bedingungen der Bucht, die dieser Wurf erfüllt (Indizes in L.tricks). Rein, aus Zustand und Wurfergebnis.
+function bojeTricksVon(L){return L.tricks||(L.bojen&&L.bojen.some(b=>b.trick)?[{art:'boje'}]:[]);}
+function bojeTrickPasst(st,L,t,erg,b,j){
+  if(erg.treffer==null||!b)return false;
+  if(t.windMax!=null&&!(st.wind<=t.windMax))return false;
+  if(t.windAbs!=null&&!(Math.abs(st.wind)>=t.windAbs))return false;
+  const bx=erg.ort.x;
+  if(t.art==='boje')return !!b.trick;
+  if(t.art==='treffer')return true;
+  if(t.art==='prall')return erg.prall>=1;
+  if(t.art==='nebel')return !!(L.nebel&&bx>=L.nebel);
+  if(t.art==='serie')return !!(st.serie&&st.serie[j]>=1);
+  if(t.art==='unter'){const d=L.deck;if(!d||!(bx>d.x&&bx<d.x+d.w))return false;
+    const pkt=erg.pfad.filter(p=>p[0]>d.x&&p[0]<d.x+d.w);return pkt.length>0&&pkt.every(p=>p[1]-8>=d.y+d.h-0.01);}
+  if(t.art==='pfahl')return erg.prall===0&&st.hindernis.some(h=>!h.deck&&!h.mauer&&bx>h.x+h.w);
+  return false;
+}
+function bojeTrickErfuellt(st,erg,b,j){
+  const L=bojeLevel(st.lv),out=[];
+  bojeTricksVon(L).forEach((t,i)=>{if(bojeTrickPasst(st,L,t,erg,b,j))out.push(i);});
+  return out;
 }
 function bojeWindFuer(L,seed,n){
   const a=L.wind[0],b=L.wind[1];if(a===b)return a;
@@ -97,18 +195,23 @@ function bojeNeu(ids,seed,lv){
     const n=Math.min(4,ids.length);
     st.bucht=true;st.einSteg=true;st.allein=n===1;st.bonus=!st.allein;st.satz=0;
     st.wind=bojeWindFuer(L,s,0);st.bojen=bojeBuchtBojen(L,s,0);
-    st.hindernis=L.pfahl.map(p=>({x:p.x,y:BJ_WASSER-p.h,w:20,h:p.h+16}));
+    st.hindernis=bojeBuchtHindernis(L);st.serie={};st.trickSet={};
     st.ziel=st.allein?L.Z:BJ_MP_ZIEL[n];st.maxRunden=st.allein?999:BJ_MP_RUNDEN[n];
     if(st.allein){st.B=L.B;st.B3=L.B3;}
   }
   return st;
 }
 
-// Steg eines Spielers (0 links, 1 rechts). Freies Spiel: Spieler 1/3 links, 2/4 rechts; bei ungerader Zahl
-// wechselt jeder je Runde den Steg, sonst stünde einer allein an einer Seite. Buchten: alle links (Z23, Befund B8).
+// Steg eines Spielers (0 links, 1 rechts). Freies Spiel: Spieler 1/3 links, 2/4 rechts. Buchten: alle links (Z23, B8).
+// Ungerade Zahl (Phase 3, Rest-Befund P4): Wer allein an einem Steg steht, hat die nahen Bojen für sich (gemessen zu
+// dritt: 60,2 % Treffer je Wurf statt 52,6–55,0 %). Bis v16.44 stand immer Platz 2 allein (42,1 % Siege). Jetzt
+// steht der Beginner der Runde allein (er wechselt je Runde, also wandert der Alleinplatz) und die Seiten wechseln
+// je Runde. Gemessen (_arbeit/bojen/p3_p4_ursache.js, 2000 Partien): 32,5 / 33,6 / 33,9 %; die anderen fünf
+// Varianten (Alleinplatz 2. oder 3. der Runde, mit/ohne Seitenwechsel) lagen bei bis zu 36,7 %.
 function bojeSteg(i,st){
   if(st&&st.einSteg)return 0;
-  if(st&&st.ids.length%2===1)return(i+st.runde-1)%2;
+  const n=st?st.ids.length:2;
+  if(n%2===1){const r=st.runde-1,k=((i-r)%n+n)%n;return((k===0?1:0)+r)%2;}
   return i%2;
 }
 function bojeStartPos(turnIdx,st){
@@ -118,42 +221,47 @@ function bojeStartPos(turnIdx,st){
 // Reine deterministische Wurf-Simulation (für Host, Vorschau, Bot & Node-Testsuite!)
 function bojeSimuliereWurf(st,turnIdx,vx,vy){
   const start=bojeStartPos(turnIdx,st);
-  let x=start.x,y=start.y,cvx=vx,cvy=vy,prall=0;
+  let x=start.x,y=start.y,cvx=vx,cvy=vy,prall=0,ds=0;
   const pfad=[[x,y,cvx,cvy]];
   for(let k=0;k<280;k++){
     const next=bojeStep(x,y,cvx,cvy,st.wind);
     x=next.x;y=next.y;cvx=next.vx;cvy=next.vy;
     pfad.push([x,y,cvx,cvy]);
-    // Hindernis-Abpraller (Trickshots!)
+    // Hindernis-Abpraller (Trickshots!). Das Brückendeck kennt auch die Unterseite (Phase 3, Befund B9: vorher
+    // sprangen 10 von 69 Stößen von unten über das Deck); Pfähle reichen bis unter das Wasser und brauchen sie nicht.
     for(const h of st.hindernis){
       if(x+8>h.x&&x-8<h.x+h.w&&y+8>h.y&&y-8<h.y+h.h){
         const links=Math.abs((x+8)-h.x),rechts=Math.abs((x-8)-(h.x+h.w)),oben=Math.abs((y+8)-h.y);
-        if(oben<links&&oben<rechts){cvy=-Math.abs(cvy)*0.72;y=h.y-8;}
+        const unten=h.deck?Math.abs((y-8)-(h.y+h.h)):1e9;
+        if(unten<links&&unten<rechts&&unten<oben){cvy=Math.abs(cvy)*0.72;y=h.y+h.h+8;ds++;}
+        else if(oben<links&&oben<rechts){cvy=-Math.abs(cvy)*0.72;y=h.y-8;}
         else{cvx=-cvx*0.72;x=links<rechts?h.x-8:h.x+h.w+8;}
         prall++;
-        if(prall>2)return{treffer:null,wasser:{x,y},pfad,prall,prallIdx:pfad.length-1};
+        if(prall>2)return{treffer:null,wasser:{x,y},pfad,prall,deckStoss:ds,prallIdx:pfad.length-1};
       }
     }
-    // Bojen-Treffer
+    // Bojen-Treffer (Strömung und Pendel: Lage im Flugschritt k+1)
     for(const b of st.bojen){
       if(b.weg)continue;
-      const d=Math.hypot(x-b.x,y-(b.baseY-8));
+      const bx=bojeBX(st,b,k+1);
+      const d=Math.hypot(x-bx,y-(b.baseY-8));
       if(d<=b.r+7){
-        return{treffer:b.id,pkt:b.pkt,gold:b.gold,ort:{x:b.x,y:b.baseY-8},pfad,prall};
+        return{treffer:b.id,pkt:b.pkt,gold:b.gold,ort:{x:bx,y:b.baseY-8},pfad,prall,deckStoss:ds};
       }
     }
     // Wasser oder Spielfeldrand
     if(y>=BJ_WASSER+6||x<-24||x>BJ_W+24){
-      return{treffer:null,pkt:0,wasser:{x:Math.max(16,Math.min(BJ_W-16,x)),y:BJ_WASSER+2},pfad,prall};
+      return{treffer:null,pkt:0,wasser:{x:Math.max(16,Math.min(BJ_W-16,x)),y:BJ_WASSER+2},pfad,prall,deckStoss:ds};
     }
   }
-  return{treffer:null,pkt:0,wasser:{x,y:BJ_WASSER+2},pfad,prall};
+  return{treffer:null,pkt:0,wasser:{x,y:BJ_WASSER+2},pfad,prall,deckStoss:ds};
 }
 
 // Sternregel (Entwurf §2): ★ Ziel mit dem Vorrat · ★★ + Trickwurf · ★★★ + höchstens B3 Ballons
 function bojeSterne(st,j){
   let s=(st.pkt[j]||0)>=st.ziel?1:0;
-  if(s&&(st.tricks[j]||0)>0)s=2;
+  const n=bojeTricksVon(bojeLevel(st.lv)).length,erf=(st.trickSet&&st.trickSet[j])||[];
+  if(s&&(st.tricks[j]||0)>0&&erf.length>=n)s=2;   // ★★: jede Trickwurf-Bedingung der Bucht mindestens einmal
   if(s===2&&st.wurf<=st.B3)s=3;
   return s;
 }
@@ -191,18 +299,29 @@ function bojeWurfAnwenden(st,turnIdx,vx,vy){
   st.wurf=(st.wurf||0)+1;
   st.letzterWurf={j,turnIdx,vx,vy,erg};
   if(st.elf){bojeElfWurf(st,erg);return erg;}
+  const L=bojeLevel(st.lv);
   if(erg.treffer!=null){
     const b=st.bojen.find(x=>x.id===erg.treffer);
-    if(b){b.weg=true;erg.trick=!!b.trick;}
-    if(erg.trick){st.tricks[j]=(st.tricks[j]||0)+1;if(st.bonus){erg.pkt+=1;erg.bonus=true;}}
+    const erf=st.bucht?bojeTrickErfuellt(st,erg,b,j):[];
+    if(b){b.weg=true;erg.trick=erf.length>0;}
+    if(erg.trick){st.tricks[j]=(st.tricks[j]||0)+1;erg.trickArt=erf;if(st.bonus){erg.pkt+=1;erg.bonus=true;}
+      const s=st.trickSet[j]=st.trickSet[j]||[];erf.forEach(i=>{if(!s.includes(i))s.push(i);});}
     st.pkt[j]=(st.pkt[j]||0)+erg.pkt;
   }
-  const L=bojeLevel(st.lv);
+  if(st.bucht){
+    st.serie[j]=erg.treffer!=null?(st.serie[j]||0)+1:0;
+    // Strömung: die Lage nach dem Flug gilt ab jetzt (Summe der Flugschritte aller Würfe, rein nachrechenbar)
+    const k=erg.pfad.length-1;
+    for(const b of st.bojen)if(!b.weg&&b.drift){erg.drift=(erg.drift||0)+b.drift*k;b.x=bojeBX(st,b,k);}
+  }
   // Solo in der Bucht: bis zum Ziel oder bis der Ballon-Vorrat leer ist
   if(st.allein){
     if(st.pkt[j]>=st.ziel){st.win=j;st.sterne=bojeSterne(st,j);return erg;}
     if(st.wurf>=st.B){st.win='aus';st.sterne=0;return erg;}
-    if(st.bojen.every(b=>b.weg||b.trick)){st.satz++;st.bojen=bojeBuchtBojen(L,st.seed,st.satz);}
+    // Neuer Satz: wenn nur Trick-Bojen übrig sind. Level mit Bedingungs-Tricks (L.tricks, ab Bucht 2) schon bei einer
+    // übrigen Boje: sonst wartet die letzte (oft die hinter dem Pfahl) allein (L6: 29 % statt 58 % Treffer je Wurf).
+    const rest=st.bojen.filter(b=>!b.weg);
+    if(rest.every(b=>b.trick)||(L.tricks&&rest.length<=1)){st.satz++;st.bojen=bojeBuchtBojen(L,st.seed,st.satz);}
     st.wind=bojeWindFuer(L,st.seed,st.wurf);st.runde++;
     return erg;
   }
@@ -255,10 +374,9 @@ function bojeBotWurf(st,turnIdx,profil,rnd){
     const gold=aktive.find(b=>b.gold);
     if(gold&&(profil.klug>=0.85||rnd()<0.65))ziel=gold;
   }
-  if(profil.trick){const t=aktive.find(b=>b.trick);if(t)ziel=t;}
   // Suche per Raster auf geschätzten Wind (Bot schätzt Wind nur teils!)
   const merkSt={...st,wind:st.wind*(profil.bojeWind!=null?profil.bojeWind:0.6)};
-  const suche=z=>{
+  const suche=(z,pred)=>{
     let best=null,bestDist=1e9;
     for(let ang=12;ang<=78;ang+=3){
       const rad=ang*Math.PI/180;
@@ -266,16 +384,35 @@ function bojeBotWurf(st,turnIdx,profil,rnd){
         const vx=Math.cos(rad)*spd*dir,vy=-Math.sin(rad)*spd;
         if(vy>-1.4)continue;
         const sim=bojeSimuliereWurf(merkSt,turnIdx,vx,vy);
-        if(sim.treffer===z.id)return{vx,vy,d:0};
+        if(sim.treffer===z.id&&(!pred||pred(sim,z)))return{vx,vy,d:0};
+        if(pred)continue;
         const end=sim.pfad[sim.pfad.length-1];
         const d=Math.hypot(end[0]-z.x,end[1]-(z.baseY-8));
         if(d<bestDist){bestDist=d;best={vx,vy,d};}
       }
     }
-    return best;
+    return best||{vx:6*dir,vy:-8,d:1e9};
   };
-  let best=suche(ziel);
-  if(best.d>0)for(const b of aktive){if(b===ziel)continue;const s=suche(b);if(s.d===0){best=s;break;}}
+  // Löser (profil.trick): sucht einen Wurf, der eine noch offene Trickwurf-Bedingung erfüllt (dasselbe Prädikat
+  // wie die Wertung). Windbedingungen liest er am echten Wind (das Kind sieht die Anzeige); passt keiner, normal.
+  let best=null;
+  if(profil.trick&&st.bucht){
+    const j=st.ids[turnIdx],L=bojeLevel(st.lv),erf=(st.trickSet&&st.trickSet[j])||[];
+    bojeTricksVon(L).some((t,i)=>{
+      if(erf.includes(i))return false;
+      if(t.windMax!=null&&!(st.wind<=t.windMax))return false;
+      if(t.windAbs!=null&&!(Math.abs(st.wind)>=t.windAbs))return false;
+      const nur={...t,windMax:null,windAbs:null};
+      const pred=(sim,b)=>bojeTrickPasst({...merkSt,wind:st.wind},L,nur,sim,b,j);
+      const kand=aktive.filter(b=>t.art!=='boje'||b.trick);
+      for(const b of kand){const s=suche(b,pred);if(s.d===0){best=s;return true;}}
+      return false;
+    });
+  }
+  if(!best){
+    best=suche(ziel);
+    if(best.d>0)for(const b of aktive){if(b===ziel)continue;const s=suche(b);if(s.d===0){best=s;break;}}
+  }
   const streu=profil.bojeStreu!=null?profil.bojeStreu:0.25;
   const jx=(rnd()*2-1)*streu*7.2,jy=(rnd()*2-1)*streu*6.0;
   const vx=Math.max(-BJ_MAX_V,Math.min(BJ_MAX_V,best.vx+jx));
@@ -289,6 +426,10 @@ const gBojen={
   level:BJ_LEVEL,                                       // Vertrag kampagne.js: Levelwahl vor dem Start
   // Freies Spiel und Level 1 sind immer offen, danach je ein Stern im Level davor
   levelFrei(i,sterneVon){return i<=1||sterneVon(i-1)>=1;},
+  // Vertrag kampagne.js: in den Buchten wirft man im Solo allein (Z21), also kein Bot-Chip
+  ohneBot(lv){return !bojeLevel(lv).frei;},
+  // Für soloWatch (Bestellung an den Orchestrator): Bot-Liga nur im freien Spiel; null = (noch) nichts zu buchen
+  ligaSieg(){const st=this.st;if(!this.over||!st||!st.win||st.bucht||st.win==='D')return null;return st.win===myJid;},
   st:null,raf:0,over:false,
   zieh:null,flug:null,botVorschau:null,
   floaters:[],wellen:[],kbAng:46,kbPow:0.68,t0:0,lastTs:0,
@@ -308,12 +449,16 @@ const gBojen={
       publishG({...this.L,wuerfe:[]});
     }else publishG({id:'bojen',gen:0,wurf:null});
     $('bj-info').textContent='Gleich geht es los …';$('bj-stand').innerHTML='';
-    this.bindInputs();
+    this.bindInputs();this.hinweis();
     clearInterval(this.loop);this.loop=setInterval(()=>this.takt(),200);
     if(this.raf)cancelAnimationFrame(this.raf);
     const loop=(ts)=>{this.zeichne(ts);this.raf=requestAnimationFrame(loop);};
     this.raf=requestAnimationFrame(loop);
   },
+  // Hinweis je Gerät (Betatest Antigravity, wie Panzerduell): Tasten nur, wo Maus und Tastatur sind
+  hinweis(){const g=$('g-bojen'),h=g&&g.querySelector&&g.querySelector('canvas ~ .hint');if(!h)return;
+    const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
+    h.textContent='Ziehen und loslassen, überall im Feld (kurz ziehen = abbrechen)'+(pc?' · Tasten: ↑ ↓ Winkel, ← → Kraft, Leertaste wirft':'');},
   starteAnzeige(L){
     this.st=bojeNeu(L.ids,L.seed,L.lv|0);this.angewandt=0;this.gesendet=-1;this.over=false;
     this.zieh=null;this.flug=null;this.botVorschau=null;this.floaters=[];this.wellen=[];
@@ -364,7 +509,7 @@ const gBojen={
     };
     cv.addEventListener('pointerdown',e=>{
       if(!this.kannWerfen())return;
-      cv.setPointerCapture(e.pointerId);
+      try{cv.setPointerCapture(e.pointerId);}catch(_){}   // ohne aktiven Zeiger (nachgestellte Berührung) wirft sie; Ziehen geht trotzdem
       const p=pt(e);
       this.zieh={id:e.pointerId,x0:p.x,y0:p.y,x:p.x,y:p.y};
       Klang.tipp();
@@ -472,24 +617,25 @@ const gBojen={
     if(!this.st)return;
     const st=this.st;
     const wer=st.ids[st.turnIdx],L=bojeLevel(st.lv);
-    const wStr=st.wind===0?'Windstill':(st.wind>0?`Wind → ${st.wind.toFixed(1)}`:`Wind ← ${Math.abs(st.wind).toFixed(1)}`);
+    // Wind steht nur im Badge über dem Spielfeld (Betatest Antigravity B4: „Windstill“ stand doppelt)
     if(st.allein){
-      const j=st.ids[0],tr=(st.tricks[j]||0)>0;
+      const j=st.ids[0],nT=bojeTricksVon(L).length,erf=((st.trickSet||{})[j]||[]).length,tr=nT>0&&erf>=nT;
+      const zahl=nT>1?` (${erf}/${nT})`:'';
       $('bj-stand').innerHTML=`<span class="lf-pill">🎈 Ballons <b>${Math.max(0,st.B-st.wurf)}</b></span>`+
         `<span class="lf-pill">Punkte <b>${st.pkt[j]||0}</b>/${st.ziel}</span>`+
-        `<span class="lf-pill bj-trick${tr?' ok':''}">${tr?'✓':'○'} ${esc(L.aufgabe)}</span>`;
-      $('bj-runde').textContent=`${L.name} · ${wStr}`;
+        `<span class="lf-pill bj-trick${tr?' ok':''}">${tr?'✓':'○'} ${esc(L.aufgabe)}${zahl}</span>`;
+      $('bj-runde').textContent=L.name;
     }else{
       $('bj-stand').innerHTML=st.ids.map(j=>
         `<span class="lf-pill"><span class="cd" style="background:${colorOf(j)}"></span>${esc(j===myJid?myName:nameOf(j))} <b>${st.pkt[j]||0}</b>/${st.ziel}</span>`
       ).join('');
       $('bj-runde').textContent=st.elf?`⚽ Elfmeterschießen · Runde ${st.elf.runde}`:
-        `${st.bucht?L.name+' · ':''}Runde ${Math.min(st.runde,st.maxRunden)}/${st.maxRunden} · ${wStr}`;
+        `${st.bucht?L.name+' · ':''}Runde ${Math.min(st.runde,st.maxRunden)}/${st.maxRunden}`;
     }
     if(this.over)$('bj-info').textContent='';
     else if(this.flug)$('bj-info').textContent='Platsch oder Volltreffer …?';
     else if(st.elf)$('bj-info').textContent=wer===myJid?'Elfmeter! Ein Ballon auf die Boje in der Mitte.':nameOf(wer)+' wirft den Elfmeter …';
-    else if(wer===myJid)$('bj-info').textContent=st.bucht&&st.bojen.some(b=>b.trick&&!b.weg)?'Zieh zurück und lass los. Trickwurf: '+L.aufgabe+(st.bonus?' (+1)':''):'Zieh zurück und lass los — triff die Bojen!';
+    else if(wer===myJid)$('bj-info').textContent=st.bucht&&(L.tricks||st.bojen.some(b=>b.trick&&!b.weg))?'Zieh zurück und lass los. Trickwurf: '+L.aufgabe+(st.bonus?' (+1)':''):'Zieh zurück und lass los — triff die Bojen!';
     else $('bj-info').textContent=nameOf(wer)+' zielt …';
   },
 
@@ -548,13 +694,33 @@ const gBojen={
       ctx.fillText(`Wind ${st.wind>0?balken+' '+pfeil:pfeil+' '+balken}`,wbx,wby);
     }
 
-    // 3. Hindernis-Pfahl (ab Runde 2)
-    for(const h of st.hindernis){
-      ctx.fillStyle='#5c3d2e';ctx.strokeStyle='#8b5e3c';ctx.lineWidth=2;
-      ctx.beginPath();ctx.roundRect(h.x,h.y,h.w,h.h,5);ctx.fill();ctx.stroke();
-      ctx.fillStyle='#ffd166';ctx.fillRect(h.x+2,h.y+8,h.w-4,4);
-    }
-
+    // 3. Hindernisse: Pfahl (Holz, gelbe Marke) · Kaimauer (Stein) · Brückendeck (Planken) mit Steinpfeiler.
+    //    Gezeichnet wird genau das Rechteck, an dem der Ballon abprallt (keine Zierteile, durch die er fliegt).
+    for(const h of st.hindernis)this.zeichneHindernis(ctx,h);
+    this.zeichneRest(ctx,st,t,dt);
+    Saft.zeichne(ctx,1,BJ_W,BJ_H);
+    ctx.restore();
+  },
+  zeichneHindernis(ctx,h){
+      if(h.deck){
+        ctx.fillStyle='#6b4a32';ctx.strokeStyle='#a8774f';ctx.lineWidth=2;
+        ctx.beginPath();ctx.roundRect(h.x,h.y,h.w,h.h,3);ctx.fill();ctx.stroke();
+        ctx.strokeStyle='rgba(30,18,10,0.55)';ctx.lineWidth=1;
+        for(let px=h.x+16;px<h.x+h.w;px+=16){ctx.beginPath();ctx.moveTo(px,h.y+2);ctx.lineTo(px,h.y+h.h-2);ctx.stroke();}
+        ctx.fillStyle='#ffd166';[h.x+6,h.x+h.w-10].forEach(lx=>{ctx.beginPath();ctx.arc(lx,h.y+h.h/2,2.2,0,7);ctx.fill();});
+      }else if(h.mauer||h.pfeiler){
+        ctx.fillStyle=h.mauer?'#475569':'#4b5563';ctx.strokeStyle='#64748b';ctx.lineWidth=2;
+        ctx.beginPath();ctx.roundRect(h.x,h.y,h.w,h.h,3);ctx.fill();ctx.stroke();
+        ctx.strokeStyle='rgba(15,23,42,0.5)';ctx.lineWidth=1;
+        for(let yy=h.y+14,r=0;yy<BJ_WASSER;yy+=14,r++){ctx.beginPath();ctx.moveTo(h.x,yy);ctx.lineTo(h.x+h.w,yy);ctx.stroke();
+          const sx=h.x+(r%2?h.w*0.33:h.w*0.66);ctx.beginPath();ctx.moveTo(sx,yy-14);ctx.lineTo(sx,yy);ctx.stroke();}
+      }else{
+        ctx.fillStyle='#5c3d2e';ctx.strokeStyle='#8b5e3c';ctx.lineWidth=2;
+        ctx.beginPath();ctx.roundRect(h.x,h.y,h.w,h.h,5);ctx.fill();ctx.stroke();
+        ctx.fillStyle='#ffd166';ctx.fillRect(h.x+2,h.y+8,h.w-4,4);
+      }
+  },
+  zeichneRest(ctx,st,t,dt){
     // 4. Piers / Boote links (Du) & rechts (Bot) · in den Buchten nur der linke Steg, in der Farbe des Werfers
     const n=st.ids.length,naechster=p=>{for(let k=0;k<n;k++){const i=(st.turnIdx+k)%n;if(bojeSteg(i,st)===p)return i;}return p;};
     (st.einSteg?[[24,0]]:[[24,0],[BJ_W-104,1]]).forEach(([px,idx])=>{
@@ -568,9 +734,12 @@ const gBojen={
       ctx.fillStyle='#0a1526';ctx.beginPath();ctx.arc(sp.x,sp.y,4.5,0,7);ctx.fill();
     });
 
-    // 5. Schwimmende Ziel-Bojen (Zahl sitzt frei über der Wasserlinie!)
-    for(const b of st.bojen){
-      if(b.weg)continue;
+    // 5. Schwimmende Ziel-Bojen (Zahl sitzt frei über der Wasserlinie!). Strömung und Pendel: im Flug an der Lage
+    //    zum Flugschritt (dieselbe Funktion wie die Logik), beim Zielen ruhig.
+    const kFlug=this.flug?this.flug.idx:0;
+    for(const b0 of st.bojen){
+      if(b0.weg)continue;
+      const b={...b0,x:bojeBX(st,b0,kFlug)};
       const bob=Math.sin(t*2.4+b.phase)*2.6;
       const by=b.baseY-8+bob;
       // Kleiner Leucht-Mast auf der Boje
@@ -605,6 +774,29 @@ const gBojen={
       if(x===0)ctx.moveTo(x,wy);else ctx.lineTo(x,wy);
     }
     ctx.stroke();
+    const Lz=bojeLevel(st.lv);
+    // Strömung: Pfeile auf dem Wasser, die nur ziehen, solange ein Ballon fliegt (wie die Bojen)
+    if(st.bucht&&!st.elf&&st.bojen.some(b=>b.drift)){
+      this.stromT=(this.stromT||0)+(this.flug?dt*0.6:0);
+      ctx.strokeStyle='rgba(165,243,252,0.5)';ctx.lineWidth=1.6;
+      for(let i=0;i<9;i++){const sx=BJ_DRIFT_MIN-30+((i*47+this.stromT*0.5*16)%(BJ_DRIFT_MAX-BJ_DRIFT_MIN+60)),sy=BJ_WASSER+12+(i%3)*14;
+        ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+14,sy);ctx.lineTo(sx+9,sy-4);ctx.moveTo(sx+14,sy);ctx.lineTo(sx+9,sy+4);ctx.stroke();}
+    }
+    // Nebel (Bucht 6, nur Anzeige): verdeckt Bojen ab der Sichtgrenze; der Leuchtturm lichtet ihn alle 4 s für 1,2 s
+    if(Lz.nebel&&!st.elf){
+      const licht=(t%4)<1.2,a=licht?0.30+0.25*Math.abs(Math.sin((t%4)/1.2*Math.PI)-1):1;
+      const g=ctx.createLinearGradient(Lz.nebel-36,0,Lz.nebel+10,0);
+      g.addColorStop(0,'rgba(71,85,105,0)');g.addColorStop(1,`rgba(71,85,105,${a})`);
+      ctx.fillStyle=g;ctx.fillRect(Lz.nebel-36,52,BJ_W-(Lz.nebel-36),BJ_WASSER-52+8);
+      // Der Nebel verdeckt nur Bojen (Entwurf): Pfähle, Mauer und Brücke bleiben sichtbar, sonst ist die Bande blind
+      for(const h of st.hindernis)if(h.x+h.w>Lz.nebel-36)this.zeichneHindernis(ctx,h);
+      // Leuchtturm am rechten Rand mit Lichtkegel
+      ctx.fillStyle='#e2e8f0';ctx.beginPath();ctx.moveTo(606,BJ_WASSER);ctx.lineTo(612,BJ_WASSER-86);ctx.lineTo(628,BJ_WASSER-86);ctx.lineTo(634,BJ_WASSER);ctx.fill();
+      ctx.fillStyle='#ef4444';[BJ_WASSER-30,BJ_WASSER-62].forEach(yy=>ctx.fillRect(609,yy,22,9));
+      ctx.fillStyle=licht?'#fde68a':'#78716c';ctx.fillRect(613,BJ_WASSER-98,14,12);
+      if(licht){ctx.fillStyle='rgba(253,230,138,0.20)';ctx.beginPath();ctx.moveTo(620,BJ_WASSER-92);
+        ctx.lineTo(Lz.nebel-10,BJ_WASSER-150);ctx.lineTo(Lz.nebel-10,BJ_WASSER+4);ctx.closePath();ctx.fill();}
+    }
 
     // 7. Ziel-Vorschau beim Ziehen (exakt dieselbe bojeStep-Physik, 20 Punkte = erste ~30 %)
     const zeigV=this.zieh?this.ziehVektor():(this.botVorschau?{vx:this.botVorschau.vx,vy:this.botVorschau.vy,kraft:0.7}:null);
@@ -613,7 +805,8 @@ const gBojen={
       const col=colorOf(st.ids[st.turnIdx]);
       let px=sp.x,py=sp.y,vx=zeigV.vx,vy=zeigV.vy;
       ctx.fillStyle=col;
-      for(let k=0;k<22;k++){
+      const kMax=Lz.nebel&&!st.elf?10:22;              // im Nebel nur die ersten Punkte der Bahn (Blindwurf)
+      for(let k=0;k<kMax;k++){
         const next=bojeStep(px,py,vx,vy,st.wind);
         px=next.x;py=next.y;vx=next.vx;vy=next.vy;
         if(k%2===1)continue;
@@ -675,9 +868,6 @@ const gBojen={
       ctx.globalAlpha=fl.l;ctx.fillStyle=fl.col;ctx.font='900 20px system-ui,sans-serif';ctx.textAlign='center';
       ctx.fillText(fl.txt,fl.x,fl.y);ctx.globalAlpha=1;
     }
-
-    Saft.zeichne(ctx,1,BJ_W,BJ_H);
-    ctx.restore();
   },
 
   destroy(){
@@ -696,7 +886,7 @@ function botBojen(t){
   const key=g.L.gen+'.'+g.L.wuerfe.length;
   if(m.bjKey!==key){m.bjKey=key;m.bjWurf=null;m.bDenk=t+Math.min(1800,botRnd(...botP().denkMs)*0.8);}
   if(t<m.bDenk)return;
-  const P=[null,[0.88,0],[0.78,0.20],[0.40,0.45],[0.14,0.90],[0.04,0.98]][soloStufe]||[0.3,0.6];
+  const P=BJ_BOT_PROFIL[soloStufe]||[0.3,0.6];
   if(!m.bjWurf){m.bjWurf=bojeBotWurf(lg,lg.turnIdx,{klug:botP().klug,bojeStreu:P[0],bojeWind:P[1]});g.botVorschau=m.bjWurf;m.bjZeit=t+520;return;}
   if(t<m.bjZeit)return;
   g.botVorschau=null;const w=m.bjWurf;m.bjWurf=null;m.bDenk=0;

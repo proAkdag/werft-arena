@@ -38,7 +38,7 @@
   .lv-kopf{display:flex;align-items:center;gap:12px}
   .lv-kopf .btn{width:auto;min-height:44px;padding:8px 14px}
   .lv-titel{font-size:22px;font-weight:900}
-  .lv-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;
+  .lv-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;grid-auto-rows:max-content;   /* v16.46 (Bestellung stern 1): zweizeilige Namen schieben die Sterne nicht aus der Kachel */
     overflow:auto;-webkit-overflow-scrolling:touch;padding:2px}
   .lv-kap{grid-column:1/-1;font-weight:800;color:var(--muted);font-size:13px;letter-spacing:.6px;
     text-transform:uppercase;margin-top:6px}
@@ -58,11 +58,11 @@
   /* v13.6/13.8 (Codex D2): echtes <button> — min-width/height statt Glyphen-Annahme
      (⚙ maß real nur 41 px breit; font-size garantiert keine Glyphenbreite). */
   .gear{position:fixed;top:4px;right:6px;font-size:18px;color:var(--muted);cursor:pointer;
-    z-index:50;opacity:.5;padding:13px;transition:opacity .2s,transform .3s;
+    z-index:50;opacity:.72;padding:13px;transition:opacity .2s,transform .3s;   /* v16.46 (Antigravity B5): .5 ging auf dunklem Grund unter */
     background:none;border:0;line-height:1;min-width:44px;min-height:44px}
   .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--surface);
     border:1px solid var(--warn);color:var(--warn);padding:10px 18px;border-radius:12px;
-    font-size:14px;font-weight:700;z-index:70;display:none;max-width:90vw;text-align:center;
+    font-size:14px;font-weight:700;z-index:70;display:none;max-width:90vw;text-align:center;pointer-events:none;   /* v16.46 (B5): Tipps gehen durch */
     box-shadow:0 0 24px -8px rgba(255,180,84,.5), 0 14px 30px -16px rgba(0,0,0,.8);
     animation:toastIn .32s cubic-bezier(.2,.9,.3,1.2)}
   @keyframes toastIn{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translateX(-50%)}}
