@@ -3,6 +3,7 @@
   if(DEBUG)$('dbglog').style.display='block';
   clog('Version',APP_VERSION);
   Scorm.start();                                       // v16.6: im SCORM-Player Stand aus dem LMS holen (vor loadCfg)
+  schuleAusLink();schuleKlasse();                      // v16.57: ?schule=<Nummer> merken, Zusatz aus der Adresszeile
   const s=loadCfg();
   // v16.0: Adresse kommt aus moodleBase() (Schul-Logineo fest), nie mehr aus einer
   // gespeicherten Fremdadresse. Ein Token gilt nur für die Adresse, an der er entstand.
@@ -10,9 +11,12 @@
   $('cfg-base').value=base;
   $('cfg-user').value=s.user||'';
   $('start-name').value=s.gname||'';                   // v16.1: Name für den Blick-Beitritt
-  if(blickLinkStart())return;                          // v16.45: mit Einladungs-Link geöffnet → direkt beitreten, kein Login
+  // v16.45: mit Einladungs-Link geöffnet → direkt beitreten. v16.57: mit gespeichertem Zugang erst anmelden
+  // (afterLogin tritt dann über das Glossar bei), sonst sofort.
+  if(typeof Sperre!=='undefined')await Sperre.warteFrei();       // Z57: Start (Auto-Login, Lobby, Einladungs-Link) erst nach dem Freischalten
+  if(!s.token&&blickLinkStart())return;
   if(s.base&&s.base!==base&&s.token){clog('Gespeicherte Adresse',s.base,'≠',base,'— Token verworfen');
-    saveCfg({base,user:s.user,solo:s.solo});s.token='';}
+    saveCfg({base,user:s.user,solo:s.solo});if(s.schule)saveCfg({...loadCfg(),schule:s.schule});s.token='';}
   s.base=base;
   // Gespeicherten Token wiederverwenden — „Auto-Login" nach der ersten Anmeldung
   if(s.token){
@@ -27,8 +31,9 @@
     }catch(e){
       cfg={};
       if(String(e.message||e)==='timeout')clog('Auto-Login-Timeout — Formular');   // Token behalten (Netz nur zäh)
-      else saveCfg({base:s.base,user:s.user,solo:s.solo});   // Token abgelaufen — Solo-Tafel überlebt (v13.2)
+      else{saveCfg({base:s.base,user:s.user,solo:s.solo});if(s.schule)saveCfg({...loadCfg(),schule:s.schule});}   // Token abgelaufen — Solo-Tafel überlebt (v13.2) · v16.58 Schule auch
     }
   }
   setStatus('login-status','Melde dich einmal mit deinem Logineo-Zugang an — danach geht es automatisch.','info');
+  blickLinkStart();                                    // v16.57: Auto-Login gescheitert → Einladungs-Link trotzdem annehmen
 })();

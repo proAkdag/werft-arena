@@ -67,7 +67,9 @@ async function joinAttempt(att,run){
   const offer=await pc.createOffer();await pc.setLocalDescription(offer);
   await waitForICE(pc);
   if(run!==p2pRun){try{pc.close()}catch(e){}return false;}
-  nlog('Blitz',att,'Angebot ·',candSummary(pc.localDescription.sdp),'· Sammlung',pc.iceGatheringState);
+  const angebot=candSummary(pc.localDescription.sdp);
+  nlog('Blitz',att,'Angebot ·',angebot,'· echte IP durch',freigabeQuelle(),'· Sammlung',pc.iceGatheringState);
+  if(/ip 0 /.test(angebot))freigabeHinweis(false);     // v16.58: nur .local → über Teilnetze kein Blitz (Messung Zero 16.12.)
   await glWrite('sig_o_'+myJid,{oid,att,sdp:pc.localDescription.sdp,name:myName,room:roomCode});
   const deadline=now()+20000;
   let answered=false,fremdSdp='';
@@ -94,14 +96,14 @@ async function joinAttempt(att,run){
   }
   if(p2pUp)return true;
   nlog('Blitz',att,iceFailed?'ICE gescheitert':(answered?'Antwort da, ICE kam nicht zustande':'keine Antwort vom Host'));
-  if(answered)await netScheitern(pc,'Blitz '+att,fremdSdp);   // v16.56: ohne Antwort gab es keinen Verbindungsversuch
+  if(answered){await netScheitern(pc,'Blitz '+att,fremdSdp);blitzLinkHinweis(/ip 0 /.test(angebot));}   // v16.56 · v16.57/58 Rahmen-Hinweis
   if(hostDC===dc){try{pc.close()}catch(e){}hostPC=null;hostDC=null;hostDCs=null;}
   return false;
 }
 // Blitz-Verbindung riss ab → ruhiger Weg, später neuer Blitz-Versuch.
 function onJoinDcLost(run){
   p2pUp=false;rttMs=0;
-  nlog('Blitz abgerissen — weiter auf dem ruhigen Weg');
+  nlog('Blitz abgerissen — weiter auf dem ruhigen Weg ·',sichtText());   // v16.58: Hintergrund ja/nein
   try{hostPC&&hostPC.close()}catch(e){}
   hostPC=null;hostDC=null;hostDCs=null;
   if(run!==p2pRun||!roomCode)return;
@@ -109,8 +111,34 @@ function onJoinDcLost(run){
   joinPollMode(true);
   setTimeout(()=>{if(run===p2pRun&&!p2pUp&&roomCode)p2pLoop(run,false);},5000);
 }
+// v16.58 (Messung Zero 16.12.: „protokoll a kopiert dann war es im hintergrund“ → Blitz abgerissen):
+// Geht eine Seite in den Hintergrund, sagt sie es der Gegenseite ('pause'); deren Stille-Wächter wartet dann 60 s
+// statt 8–10 s. Kommt die Seite zurück, startet der Gast SOFORT einen neuen Blitz-Versuch, ohne die Pausen
+// 30/60/120 s abzuwarten. Der Host baut nie selbst auf (Stern: der Gast bietet an); er setzt nur seine Stille-Uhren neu.
+const PAUSE_MS=60000;
+let hostPause=0,sichtWechsel=0;
+function sichtText(){
+  return 'Seite '+(document.hidden?'im Hintergrund':'vorn')+(sichtWechsel?' (Wechsel vor '+Math.round((now()-sichtWechsel)/1000)+' s)':'');
+}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{   // Test-Gerüste ohne DOM
+  const weg=!!document.hidden;sichtWechsel=now();
+  if(!roomCode&&!blickMode)return;
+  nlog(weg?'Seite im Hintergrund':'Seite wieder vorn');
+  const msg=JSON.stringify({type:weg?'pause':'weiter'});
+  if(isHost){for(const j in peers){const P=peers[j];if(P.mode==='p2p'&&kanalOffen(P.dc)){try{P.dc.send(msg);}catch(e){}}}}
+  else if(kanalOffen(hostDC)){try{hostDC.send(msg);}catch(e){}}
+  if(weg)return;
+  if(isHost){for(const j in peers)peers[j].lastSeen=now();return;}   // eigene Pause zählt nicht als Stille der anderen
+  lastHostMsg=now();
+  if(roomCode&&!guestMode&&!p2pUp&&pollTimer){
+    nlog('Zurück im Vordergrund · Blitz sofort neu');
+    const run=++p2pRun;p2pTry=0;p2pLoop(run,false);
+  }
+});
 function joinOnMsg(m){
   lastHostMsg=now();                                    // v16.0: Lebenszeichen für den Stille-Wächter (rtc.js)
+  if(m.type==='pause'){hostPause=now();return;}         // v16.58
+  if(m.type==='weiter'){hostPause=0;return;}
   if(m.type==='snap'){applySnap(m.s);return;}
   if(m.type==='rtf'){if(rtFrisch(m.from,m)&&game&&game.onRt)game.onRt(m.from,m.d);return;}
   if(m.type==='ping'){if(hostDC&&hostDC.readyState==='open')hostDC.send(JSON.stringify({type:'pong',t:m.t}));return;}
@@ -198,6 +226,7 @@ function applySnap(s){
     nlog(t);toast(t,9000);
     if(!started)setStatus('room-status',t,'warn');
   }
+  if(Array.isArray(s.nw)&&!isHost&&(s.nw[0]!==wegeZahl[0]||s.nw[1]!==wegeZahl[1])){wegeZahl=s.nw;wegeAnzeigen();}   // v16.58: nur bei Änderung
   if(s.tp&&s.tp!==roomTp){roomTp=s.tp;refreshBadge();}
   renderChips('room-chips');renderChips('menu-chips');renderChips('play-chips');
   if(s.started&&!started){started=true;enterMenu();}

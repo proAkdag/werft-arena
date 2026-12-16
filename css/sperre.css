@@ -1,0 +1,31 @@
+  /* Z57 Zeitcode-Sperre der PWA (js/core/sperre.js). Nur Gold und Grau, kein Rot.
+     Über allem außer dem Update-Hinweis der Hülle (.pwa-hinweis, 9999) und dem Vollbild-Knopf. */
+  /* A13: flex-start + margin:auto statt align-items:center, sonst schneidet ein zu hoher Inhalt (844×390,
+     offene Zifferntastatur) oben ab und der Titel mit dem Lehrer-Zugang ist nicht erreichbar (Muster #overlay) */
+  #sperre{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-start;justify-content:center;
+    background:var(--bg);padding:max(24px,env(safe-area-inset-top,0px)) 24px max(24px,env(safe-area-inset-bottom,0px));overflow:auto}
+  body.sperre-an #btn-voll{z-index:9001}
+  body.sperre-an #btn-voll:focus-visible{outline-color:var(--gold)}
+  #sperre [hidden]{display:none}
+  #sperre :focus-visible{outline-color:var(--gold)}
+  .sperre-karte{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;gap:22px;text-align:center}
+  #sperre-titel{margin:0;font-size:clamp(34px,7vw,52px);font-weight:800;color:var(--gold);letter-spacing:.02em;
+    cursor:default;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+  #sperre-wort{width:180px;margin:0 auto;display:block;min-height:44px;padding:8px 12px;border-radius:10px;
+    font-size:16px;background:var(--surface);color:var(--text);border:1px solid var(--border)}
+  #sperre-wort:focus{outline:none;border-color:var(--border2)}
+  #sperre-form{display:flex;flex-direction:column;gap:14px}
+  #sperre-form label{color:var(--text);font-family:inherit;font-size:19px;font-weight:500;line-height:1.4;text-transform:none;letter-spacing:normal;margin:0}
+  #sperre-code{width:100%;box-sizing:border-box;min-height:60px;padding:10px 14px;border-radius:12px;
+    font:600 32px/1.2 var(--mono);letter-spacing:.14em;text-align:center;
+    background:var(--surface);color:var(--text);border:2px solid var(--border2)}
+  #sperre-code:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--glow-gold)}
+  #sperre-code:disabled{opacity:.55}
+  #sperre-code::placeholder{color:var(--muted);opacity:.6}
+  #sperre-ok,#sperre-weiter{min-height:48px;background:var(--gold);color:#1a1405;box-shadow:0 6px 18px var(--glow-gold)}
+  #sperre-ok:disabled{background:var(--surface2);color:var(--muted);box-shadow:none}
+  #sperre-meldung{margin:0;min-height:1.5em;color:var(--muted);font-size:17px}
+  #sperre-lehrer p{margin:0 0 16px;color:var(--text);font-size:19px}
+  #sperre-lehrer b{display:block;margin-top:10px;font:700 40px/1.2 var(--mono);letter-spacing:.12em;color:var(--gold)}
+  .sperre-laut{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);min-height:44px}
+  .sperre-laut input{width:180px;min-height:44px;accent-color:var(--gold)}

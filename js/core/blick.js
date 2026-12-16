@@ -22,15 +22,38 @@ let blickMode=false;       // Raum lief ohne Moodle über den Blick-Beitritt
 let blickJoin=null;        // Joiner: {run,host,k}
 let blickLauf=0;           // Lauf-Token: alte Slots/Kameraschleifen erkennen, dass sie überholt sind
 const blickRtc=()=>({iceServers:[]});   // nur WLAN — null Drittkontakt
-// v16.56: PWA-Bau = Bau ohne Schul-Logineo (baue_pwa.py leert SCHUL_LOGINEO). Dort gibt es keine Anmeldung.
-// Eine Bau-Tatsache, kein Raten über die Adresse (localhost gilt sonst immer als Moodle). In Proben überschreibbar.
+// v16.56: PWA-Bau = Bau ohne Schul-Logineo (baue_pwa.py leert SCHUL_LOGINEO). Eine Bau-Tatsache, kein Raten über
+// die Adresse (localhost gilt sonst immer als Moodle). In Proben überschreibbar.
 function istPwa(){return !SCHUL_LOGINEO;}
+// v16.57 (Zero 16.12.: „im moodle kurs die verlinkung zur PWA … erkannt wird ob es von logineo reingekommen ist“,
+// Probe freigegeben „wir probieren das aus“): Die Schule kommt über einen Link-Zusatz ?schule=<Nummer> aufs Gerät
+// (Referrer taugt nicht: Moodle-App, neuer Tab und installierte App liefern ihn nicht verlässlich). Nur Ziffern,
+// daraus https://<Nummer>.logineonrw-lms.de — nie eine freie Adresse. Gemerkt im Gerät; ⚙ „Schule vergessen“.
+// Die Schuladresse steht so nie im öffentlichen PWA-Bau (baue_pwa.py leert SCHUL_LOGINEO weiter).
+function schuleBase(){if(!PWA_SCHULE)return '';let n='';try{n=String(loadCfg().schule||'');}catch(e){}
+  return /^\d{1,9}$/.test(n)?'https://'+n+'.logineonrw-lms.de':'';}
+function schulNr(){const m=/^https:\/\/(\d{1,9})\.logineonrw-lms\.de$/.exec(moodleBase()||'');return m?m[1]:'';}
+function anmeldbar(){return !!moodleBase();}         // PWA ohne Schule: keine Anmeldung möglich
+function schuleAusLink(){
+  if(!PWA_SCHULE)return;                               // v16.58: Schulweg aus → Zusatz bleibt unbeachtet
+  let q;try{q=new URLSearchParams(location.search);}catch(e){return;}
+  if(!q.has('schule'))return;
+  const n=(q.get('schule')||'').trim();
+  if(/^\d{1,9}$/.test(n)){saveCfg({...loadCfg(),schule:n});nlog('Schule per Link gemerkt');}
+  else nlog('Schul-Zusatz im Link ungültig, nicht übernommen');
+  q.delete('schule');const rest=q.toString();
+  try{history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash);}catch(e){}
+}
+function schuleKlasse(){try{document.documentElement.classList.toggle('schule',!!schuleBase());}catch(e){}}   // PWA-Hülle zeigt damit die Anmeldung
+function schuleVergessen(){const s=loadCfg();delete s.schule;delete s.token;saveCfg(s);schuleKlasse();nlog('Schule vergessen');}
+function imRahmen(){try{return window.top!==window;}catch(e){return true;}}
+function moodleApp(){return /MoodleMobile/i.test(navigator.userAgent||'');}
 const BLICK_HINWEIS_MS=10000,BLICK_HOST_HINWEIS_MS=8000;
 let blickWartRaum=null;    // v16.56: gescannter Raum, der auf die Anmeldung wartet ({code,host})
 let raumHinweis='';        // v16.56: Host-Warteraum zeigt diesen Hinweis statt „Warte auf Mitspieler …“
 const SCHUL_WLAN='Im Schul-WLAN klappt das oft nicht.';
 function blickHinweisText(){
-  if(istPwa())return SCHUL_WLAN+' Öffne die Arena im Moodle-Kurs.';
+  if(!anmeldbar())return SCHUL_WLAN+' Öffne die Arena im Moodle-Kurs.';
   if(myUserId)return SCHUL_WLAN+' Wer den Raum eröffnet, meldet sich mit Logineo an. Dann geht es über Moodle.';
   return SCHUL_WLAN+' Meldet euch mit Logineo an. Dann eröffnet den Raum neu.';
 }
@@ -107,6 +130,8 @@ async function blickHostStart(){
   nlog('Blick-Raum bereit ·',BLICK_SLOTS,'Plätze · Zertifikat',fps.every(f=>f===fps[0])?'geteilt':'je Platz',
     '·',candSummary(Object.values(blick.slots)[0]?Object.values(blick.slots)[0].pc.localDescription.sdp:''));
   blickZeigen();
+  {const S0=Object.values(blick.slots)[0];               // v16.58: Raum ohne echte IP → Host warnen
+    if(S0&&/ip 0 /.test(candSummary(S0.pc.localDescription.sdp)))freigabeHinweis(true);}
 }
 async function blickSlotNeu(k,run){
   const alt=blick.slots[k];if(alt){try{alt.pc.close()}catch(e){}}
@@ -173,17 +198,17 @@ async function blickAntwort(txt){
 }
 function blickHostHinweis(name){
   const wer=name||'Ein Mitspieler';
-  if(!blickMode&&roomCode&&!istPwa())                 // angemeldeter Host: der Raum-Code trägt über das Glossar
+  if(!blickMode&&roomCode&&anmeldbar())              // angemeldeter Host: der Raum-Code trägt über das Glossar
     return wer+' kommt nicht direkt rein. '+SCHUL_WLAN+' '+wer+' soll sich im Moodle-Kurs anmelden und den Code '+roomCode+' eingeben.';
   return wer+' kommt nicht direkt rein. '+blickHinweisText();
 }
 function blickZeigen(){
   if(!blick)return;
   $('blick-wrap').style.display='flex';
-  const ein=$('btn-einladen');                         // v16.56: im Moodle-Bau nie ein Link in die PWA
-  if(ein){const text=!istPwa()&&!blickMode&&!!roomCode;
-    ein.style.display=(text||blickLinkBasis())?'':'none';
-    ein.textContent=text?'📤 Einladen (Code teilen)':'📤 Einladen (Link teilen)';}
+  const ein=$('btn-einladen');                         // v16.57: Link nur mit Schule, sonst nur der Code
+  if(ein){const raum=!blickMode&&!!roomCode,link=!!blickLinkBasis();
+    ein.style.display=(raum||link)?'':'none';
+    ein.textContent=link?'📤 Einladen (Link teilen)':'📤 Einladen (Code teilen)';}
   const code=blickRaumCode();
   if(!code){$('room-qr').style.display='none';$('blick-voll').style.display='block';return;}
   $('blick-voll').style.display='none';
@@ -197,12 +222,12 @@ async function blickKamera(run){
     cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:kameraSeite('raum','user')}});
   }catch(e){
     $('room-cam-wrap').style.display='none';
-    nlog('Blick: Kamera nicht verfügbar',e.name||e.message);
+    nlog('Blick: Kamera',kameraVerboten(e)?'abgelehnt':'nicht verfügbar',e.name||e.message);   // v16.57
     if(kameraVerboten(e))kameraHilfe();
     else toast('Kamera nicht verfügbar — Antwort-Codes können nicht gelesen werden.');return;
   }
   if(!blick||blick.run!==run){cam.getTracks().forEach(t=>t.stop());return;}   // Raum inzwischen neu/zu
-  blick.cam=cam;v.srcObject=cam;
+  blick.cam=cam;v.srcObject=cam;kameraGenutzt=true;   // v16.58: Kamera gibt die echte IP frei
   $('room-cam-wrap').style.display='flex';blickKameraText();   // v16.38: ERST sichtbar, dann abspielen
   knopf.style.display='none';
   // Abspielen scheitert ohne frische Geste nicht an der Erlaubnis (die ist erteilt) → Knopf statt Einstellungs-Hilfe
@@ -275,7 +300,7 @@ async function blickRaumGescannt(txt){
   if(!R){toast('Das war kein Raum-Code.');return;}
   // v16.56: Trägt der Code einen Raum, geht der Beitritt über das Glossar (Zero 16.12.: „Der Logineo weg war stabiler“).
   if(R.room&&myUserId&&glId){blickNachGlossar(R.room);return;}
-  if(R.room&&!myUserId&&!istPwa()){blickAnmeldungAnbieten(R);return;}   // angemeldet ohne Glossar → Direktweg
+  if(R.room&&!myUserId&&anmeldbar()){blickAnmeldungAnbieten(R);return;}   // angemeldet ohne Glossar → Direktweg
   if(!R.slots.length){toast('Alle Plätze sind belegt.');return;}
   const S=R.slots[Math.floor(Math.random()*R.slots.length)];
   if(hostPC){try{hostPC.close()}catch(e){}}
@@ -337,6 +362,39 @@ function blickAnmeldungAnbieten(R){
   setStatus('login-status','Melde dich mit deinem Logineo-Zugang an. Dann kommst du in den Raum von '+esc(R.host||'deinem Mitspieler')+'.','info');
   try{$('cfg-user').focus();}catch(e){}
 }
+// v16.57: Blitz scheitert im Rahmen oder in der Moodle-App ohne Mikrofon-Freigabe → Weg in die PWA zeigen (nur mit Schule).
+// Spur Orchestrator 16.12.: ohne Freigabe bietet Safari nur .local an; die PWA läuft oben und kann die Freigabe bekommen.
+let blitzLinkGezeigt=false;
+function blitzLinkHinweis(ohneIp){
+  // v16.58 (Zero 16.12.: die Moodle-App fragt nach dem Mikrofon, sie ist kein Hindernis): nur im Browser-Rahmen ohne echte IP
+  if(!PWA_SCHULE||blitzLinkGezeigt||boostDone||!ohneIp||!imRahmen()||moodleApp())return;   // v16.58: nur mit Schulweg
+  const basis=blickLinkBasis();if(!basis||basis.indexOf(ARENA_PWA)!==0)return;
+  blitzLinkGezeigt=true;
+  const b=$('btn-blitz-link');
+  if(b){b.style.display='';b.onclick=()=>{try{window.open(basis,'_blank');}catch(e){}};}
+  nlog('Hinweis: Blitz im Rahmen ohne Freigabe gescheitert, Link zur Arena gezeigt');
+  toast('Hier klappt nur die ruhige Verbindung. Für schnelle Spiele öffne die Arena über den Link.',9000);
+}
+// v16.58 (Messung Zero 16.12., zwei Teilnetze im Schul-WLAN): Mit Freigabe (Mikrofon ODER Kamera) gibt es echte IPs,
+// die der Schulrouter zwischen den Teilnetzen weiterleitet; ohne sie nur .local, und mDNS endet an der Teilnetzgrenze.
+// Darum: Hat das eigene Angebot keine echte IP, ein Knopf im Raum mit dem Satz und dem Weg zum Erlauben.
+let kameraGenutzt=false,freigabeHinweisGezeigt=false;
+function freigabeQuelle(){return boostDone?'Mikrofon':(kameraGenutzt?'Kamera':'keine');}
+const FREIGABE_SATZ='Für schnelle Spiele: Mikrofon erlauben. Es wird nichts aufgenommen.';
+function freigabeHinweis(alsHost){
+  if(freigabeHinweisGezeigt)return;freigabeHinweisGezeigt=true;
+  nlog('Hinweis: keine echte IP im Angebot (nur .local) · Freigabe',freigabeQuelle());
+  const b=$('btn-mik-hilfe');
+  if(b){b.textContent='🎤 '+FREIGABE_SATZ;b.style.display='';
+    b.onclick=async()=>{
+      await ensureBoost(false);                         // fragt, falls noch nicht entschieden
+      if(!boostDone){kameraHilfe('Mikrofon');return;}
+      b.style.display='none';toast('Danke! Jetzt geht es schneller.');
+      if(!isHost&&roomCode&&!guestMode&&!p2pUp&&pollTimer){const run=++p2pRun;p2pTry=0;p2pLoop(run,false);}
+      else if(isHost&&blick&&activePeerCount()===0)blickHostStart().catch(()=>{});   // neuer Raum-Code mit echter IP
+    };}
+  toast((alsHost?'Ohne Freigabe finden dich nur Geräte aus deinem Netzbereich. ':'')+FREIGABE_SATZ,9000);
+}
 function blickWartRaumBetreten(){                       // aus afterLogin()
   if(!blickWartRaum)return false;
   const c=blickWartRaum.code;blickWartRaum=null;
@@ -353,8 +411,11 @@ function linkPruef(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCode
   return (h>>>0).toString(36).slice(-4).padStart(4,'0');}   // FNV-1a, 4 Zeichen: Tippfehler und abgeschnittene Links
 function blickLinkBasis(){
   let oben=false;try{oben=window.top===window;}catch(e){}
-  if(oben&&/^https?:$/.test(location.protocol))return location.origin+location.pathname;
-  return istPwa()?ARENA_PWA:'';                         // v16.56: im Moodle-Rahmen kein Link nach draußen
+  const nr=schulNr();
+  // v16.57: aus dem Rahmen (SCORM, Moodle-App) in die PWA nur, wenn die Schule mitreist; ohne sie kein Link nach draußen
+  let b=(oben&&/^https?:$/.test(location.protocol))?location.origin+location.pathname:((istPwa()||(PWA_SCHULE&&nr))?ARENA_PWA:'');   // v16.58: ohne Schulweg kein Link vom Rahmen in die PWA
+  if(PWA_SCHULE&&nr&&b&&!/logineonrw-lms\.de\//.test(b))b+='?schule='+nr;   // Schule reist mit, außer zur Logineo selbst
+  return b;
 }
 // v16.46 (Befund Antigravity A1): Code als Base64url (nur A–Z a–z 0–9 - _), damit kein Teilen-Weg „|“, „~“ oder „%20“
 // im Namen umschreibt (teilweise Kodierung brach die Prüfsumme). Alte Links mit rohem „|“ bleiben lesbar.
@@ -378,12 +439,15 @@ async function teilenOderKopieren(daten,kopiert){
 }
 function blickEinladen(){
   if(!blick)return;
-  if(!istPwa()&&!blickMode&&roomCode)                  // v16.56: im Kurs bleibt alles in Moodle, nur der Code reist
-    return teilenOderKopieren({title:'Werft-Arena',text:'Komm in den Raum von '+(myName||'mir')+'. Öffne die Werft-Arena im Moodle-Kurs. Gib den Code '+roomCode+' ein.'},
-      'Einladung kopiert! Per Nachricht schicken.');
-  const code=blickRaumCode();
+  const basis=blickLinkBasis(),code=blickRaumCode();
+  if(!blickMode&&roomCode){                            // angemeldeter Host: der Raum-Code reist immer mit
+    const wer='Komm in den Raum von '+(myName||'mir')+'.';
+    const d=(basis&&code)?{title:'Werft-Arena',text:wer+' Gib sonst den Code '+roomCode+' ein.',url:blickLink(code)}
+      :{title:'Werft-Arena',text:wer+' Öffne die Werft-Arena im Moodle-Kurs. Gib den Code '+roomCode+' ein.'};
+    return teilenOderKopieren(d,'Einladung kopiert! Per Nachricht schicken.');
+  }
   if(!code){toast('Alle Plätze sind belegt.');return;}
-  if(!blickLinkBasis()){toast('Zeig den Code zum Scannen.');return;}
+  if(!basis){toast('Zeig den Code zum Scannen.');return;}
   return teilenOderKopieren({title:'Werft-Arena',text:'Komm in den Raum von '+(myName||'mir')+':',url:blickLink(code)},
     'Link kopiert! Per AirDrop oder Nachricht schicken.');
 }
@@ -405,6 +469,8 @@ function blickLinkStart(){
   const code=blickLinkLesen(location.hash);
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   if(!code){toast('Der Einladungs-Link ist beschädigt — bitte neu schicken lassen.');return false;}
+  if(myUserId){blickRaumGescannt(code);return true;}   // v16.57: angemeldet (Auto-Login) → Glossar-Weg
+  {const R0=blickRaumLesen(code);if(R0&&R0.room&&anmeldbar()){blickRaumGescannt(code);return true;}}   // v16.58: erst anmelden, kein Namensfeld
   if(!($('start-name').value||'').trim()&&!loadCfg().gname){   // v16.46 (Befund Antigravity B1): erster Besuch → Name statt „Spieler“
     let n='';try{n=(prompt('Wie heißt du?','')||'').trim();}catch(e){}
     if(n)$('start-name').value=n;

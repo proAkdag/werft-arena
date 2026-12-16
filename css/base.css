@@ -16,6 +16,9 @@
   html,body{height:100%;color:var(--text);
     font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;
     overscroll-behavior:none;touch-action:manipulation}
+  /* v16.58 (Feldbefund iPad im Moodle-Rahmen): im fremden Rahmen muss die Wischgeste an die Seite weitergehen,
+     sonst bleibt der Teil des iframes unter oder über dem Fensterrand unerreichbar (js/fx/rahmen.js setzt die Klasse). */
+  html.rahmen,html.rahmen body{overscroll-behavior:auto}
   body{
     background:
       url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.03 0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>") repeat,

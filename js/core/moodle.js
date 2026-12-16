@@ -170,6 +170,8 @@ async function glSweepStale(excludeRoom){
     catch(x){if(fremd){fremdDarf=false;clog('Sweep: fremde Einträge nicht löschbar — übersprungen');}}
   }
   if(n)clog('Sweep:',n);
+  // v16.58 (Nebenbefund Zero 16.12.: „Füllstand 8, davon 7 älter“): die Zählung lief VOR dem Löschen — danach abziehen
+  if(glStand&&n){glStand.gesamt-=n;glStand.arena-=n;glStand.alt=Math.max(0,glStand.alt-n);glStand.geraeumt=n;}
   return n;
 }
 // Alter eines Glossar-Werts in ms — Server-Schreibzeit bevorzugt, Client-t als Notnagel.

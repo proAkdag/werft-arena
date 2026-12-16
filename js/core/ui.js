@@ -17,6 +17,15 @@ function renderChips(elId){
     el.appendChild(d);
   });
 }
+// v16.57 (Orchestrator 16.12.: „wie viele Geräte gerade ruhig statt Blitz verbunden sind“): [Blitz, ruhig] der Mitspieler
+// beim Host; der Gast bekommt die Zahl über den Schnappschuss (nw).
+let wegeZahl=[0,0];
+function wegeAnzeigen(){
+  const el=$('room-wege');const [b,r]=wegeZahl||[0,0];
+  const txt=(b+r)?('⚡ '+b+' mit Blitz. 🐢 '+r+' ruhig.'):'';
+  if(el)el.textContent=txt;
+  if(typeof refreshBadge==='function'&&$('conn-badge-t'))refreshBadge();
+}
 function refreshBadge(){
   const b=$('conn-badge'),t=$('conn-badge-t');
   const fast=roomTp==='p2p';
@@ -26,7 +35,8 @@ function refreshBadge(){
   // v12.0: gemessene Latenz sichtbar — Joiner: eigene RTT · Host: langsamster Peer
   let r=rttMs;
   if(isHost){r=0;for(const j in peers)if(peers[j].rtt)r=Math.max(r,peers[j].rtt);}
-  t.textContent=(fast?'Blitz-Verbindung':'Ruhige Verbindung')+(fast&&r?' · '+Math.round(r)+' ms':'');
+  t.textContent=(fast?'Blitz-Verbindung':'Ruhige Verbindung')+(fast&&r?' · '+Math.round(r)+' ms':'')
+    +((wegeZahl&&wegeZahl[1])?' ('+wegeZahl[1]+' ruhig)':'');   // v16.58
   refreshTiles();
 }
 function refreshTiles(){
@@ -220,6 +230,9 @@ function cleanupRoom(){
   joinConnected=false;started=false;roomTp='p2p';roster=[];players={};joinAck=false;deadSeen={};
   roomCode='';roomPrivat=false;                        // v12.1: sonst meldet die Presence weiter 'raum' · v14.0
   raumHinweis='';                                      // v16.56
+  wegeZahl=[0,0];wegeAnzeigen();blitzLinkGezeigt=false;   // v16.57
+  {const b=$('btn-blitz-link');if(b)b.style.display='none';}
+  {const b=$('btn-mik-hilfe');if(b)b.style.display='none';}freigabeHinweisGezeigt=false;hostPause=0;   // v16.58
   ctrlSeq=0;ctrlSeen=0;lastCtrl=null;snapSeq=0;snapSeen=0;myG=null;myDirty=false;snapDirty=false;
   $('overlay').classList.remove('active');
   $('lvwahl').style.display='none';kpgRunde=null;levelNr=0;   // v16.36: offene Levelwahl nicht über dem Startbild stehen lassen

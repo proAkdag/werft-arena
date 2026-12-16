@@ -15,7 +15,8 @@ $('btn-login').onclick=async()=>{
     await afterLogin();
   }catch(e){
     let m=e.message||String(e);
-    if(/fetch|CORS|Failed/i.test(m))m='Die Seite muss aus Moodle heraus geöffnet werden.';
+    if(/fetch|CORS|Failed/i.test(m))m=istPwa()?'Die Schule antwortet nicht. Prüfe das WLAN. Versuche es dann noch einmal.'   // v16.57: PWA mit ?schule=
+      :'Die Seite muss aus Moodle heraus geöffnet werden.';
     else if(/invalidlogin|Invalid/i.test(m))m='Benutzername oder Passwort stimmt nicht.';
     setStatus('login-status',m,'err');
   }finally{btn.disabled=false;}
@@ -27,12 +28,13 @@ async function afterLogin(){
   show('home');
   myName=$('my-name').value.trim()||'Spieler';
   startLobby();                                        // v12.1: Home IST die Lobby
-  blickWartRaumBetreten();                             // v16.56: gescannter Raum wartete auf die Anmeldung
+  if(!blickWartRaumBetreten())blickLinkStart();        // v16.56: gescannter Raum wartete · v16.57: oder ein Einladungs-Link
 }
 $('btn-logout').onclick=()=>{
   stopLobbyAll();glSweepMine().catch(()=>{});          // v12.1: Presence aufräumen
   const s=loadCfg();cfg={};
   saveCfg({base:s.base,user:s.user,solo:s.solo});     // Token verwerfen · Base/Name/Solo-Tafel behalten
+  if(s.schule)saveCfg({...loadCfg(),schule:s.schule});   // v16.58: gemerkte Schule bleibt (eigener Schritt: Quelltext-Vertrag solo_c_test)
   $('cfg-pass').value='';
   setStatus('login-status','Melde dich mit deinem Logineo-Zugang an.','info');
   show('login');
@@ -106,7 +108,9 @@ $('btn-gear').onclick=()=>{
   $('set-netz').textContent=netZustand();
   $('set-klang').checked=loadCfg().klang!==false;     // v16.2
   $('set-lautst').value=Klang.lautst();$('set-lautst-w').textContent=Klang.lautst()+' %';   // v16.5
+  $('btn-schule-weg').style.display=schuleBase()?'':'none';   // v16.57
   $('settings').style.display='flex';};
+$('btn-schule-weg').onclick=()=>{schuleVergessen();toast('Schule vergessen.');setTimeout(()=>location.reload(),600);};
 $('set-klang').onchange=function(){Klang.setzen(this.checked);if(this.checked){Klang.entsperren();Klang.richtig();}};
 // v16.5: Lautstärke — beim Ziehen Wert zeigen, beim Loslassen Probeton
 $('set-lautst').oninput=function(){const v=+this.value;$('set-lautst-w').textContent=v+' %';Klang.setzen(undefined,v);};

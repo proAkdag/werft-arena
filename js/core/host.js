@@ -14,10 +14,10 @@ function hostReapPeers(){
       try{P.pc&&P.pc.close()}catch(e){}
       if(P._sigId)deadSeen['o_'+j]=P._sigId;       // v10.7: dieses sig_o nie wieder beantworten
       delete peers[j];delete players[j];changed=true;clog('Reap connecting:',j);
-    }else if(P.mode==='p2p'&&P._uid!==undefined&&t-P.lastSeen>10000){
+    }else if(P.mode==='p2p'&&P._uid!==undefined&&t-P.lastSeen>(P.pause?PAUSE_MS:10000)){   // v16.58: Gast im Hintergrund → 60 s
       // v16.0 Wächter: stiller Blitz (WLAN-Wechsel schließt den Kanal oft nicht) —
       // der Joiner pingt alle 2 s; 10 s Stille → ruhiger Weg (Schulmodus; Gäste ohne Glossar nicht).
-      nlog('Blitz zu',j,'still seit',Math.round((t-P.lastSeen)/1000),'s');
+      nlog('Blitz zu',j,'still seit',Math.round((t-P.lastSeen)/1000),'s ·',sichtText(),P.pause?'· Gast pausiert':'');
       hostDcLost(j,P);
     }else if(P.mode==='poll'&&t-P.lastSeen>35000){
       // v10.7: 35 s statt 20 s — ein einziger zäher wsCall (15-s-Timeout) plus
@@ -169,7 +169,7 @@ function hostDcLost(jid,P){
   if(peers[jid]!==P)return;
   try{P.pc&&P.pc.close()}catch(e){}
   P.pc=null;P.dc=null;P.dcs=null;P.mode='poll';P.lastSeen=now();P.rtt=0;
-  nlog('Blitz zu',jid,'abgerissen — ruhig weiter');
+  nlog('Blitz zu',jid,'abgerissen — ruhig weiter ·',sichtText());
   rebuildRoster();updateTp();
   if(started&&game&&gameId){
     const t=document.querySelector('.tile[data-g="'+gameId+'"]');
@@ -192,6 +192,8 @@ function hostVersionPruefen(jid,v){
 }
 function hostOnMsg(jid,m){
   const P=peers[jid];if(P)P.lastSeen=now();
+  if(m.type==='pause'){if(P)P.pause=now();return;}       // v16.58: Gast im Hintergrund
+  if(m.type==='weiter'){if(P)P.pause=0;return;}
   if(m.type==='bye'){nlog('Abmeldung von',jid);onPeerLost(jid);return;}   // v16.0: bewusst gegangen → sofort raus (kein 35-s-Warten)
   if(m.type==='up'){
     hostVersionPruefen(jid,m.v);
@@ -223,7 +225,7 @@ function hostBroadcastRt(d,schnell){                    // eigenes rt vom Host a
 let snapDirty=false,lastSnapWrite=0;
 function buildSnap(){
   return {seq:++snapSeq,roster,tp:roomTp,started,
-    ctrl:lastCtrl,pl:players,v:APP_VERSION};           // v16.54: Gast vergleicht die Fassung
+    ctrl:lastCtrl,pl:players,v:APP_VERSION,nw:wegeZahl};   // v16.54: Gast vergleicht die Fassung · v16.57 Wege
 }
 function sendSnap(){
   if(!isHost)return;
@@ -246,6 +248,8 @@ function hostStartSnapLoop(){
 }
 function pollPeerCount(){let n=0;for(const j in peers)if(peers[j].mode==='poll')n++;return n;}
 function updateTp(){
+  if(isHost){const b=Object.keys(peers).filter(j=>peers[j].mode==='p2p').length,r=pollPeerCount();
+    if(b!==wegeZahl[0]||r!==wegeZahl[1]){wegeZahl=[b,r];wegeAnzeigen();snapDirty=true;}}   // v16.57: Blitz ↔ ruhig
   const t=pollPeerCount()>0?'poll':'p2p';
   if(t!==roomTp){roomTp=t;snapDirty=true;refreshBadge();}
 }
@@ -254,6 +258,8 @@ function rebuildRoster(){
   // sonst als „da", obwohl noch keine Verbindung existiert (Ladebildschirm-Bug)
   const js=Object.keys(peers).filter(j=>['p2p','poll'].includes(peers[j].mode)).sort();
   roster=[['0',myName]].concat(js.map(j=>[j,peers[j].name||'?']));
+  wegeZahl=[js.filter(j=>peers[j].mode==='p2p').length,js.filter(j=>peers[j].mode==='poll').length];   // v16.57
+  wegeAnzeigen();
   snapDirty=true;
   renderChips('room-chips');renderChips('menu-chips');renderChips('play-chips');
   $('btn-start').disabled=roster.length<2;

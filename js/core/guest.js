@@ -82,7 +82,8 @@ async function kameraWechseln(ort,std,altStream,video){
 // v16.33 (Zero: „wenn man fälschlich auf kamera nicht erlauben klickt sollte dann der hinweis kommen wie man es
 // wieder aktivieren kann“): bei verweigerter Kamera ein Kasten mit den Schritten für das jeweilige Gerät.
 function kameraVerboten(e){return !!e&&(e.name==='NotAllowedError'||e.name==='SecurityError'||e.name==='PermissionDeniedError');}
-function kameraHilfe(){
+function kameraHilfe(art){
+  art=art||'Kamera';                                   // v16.57: auch 'Mikrofon' (Blitz-Freigabe)
   const ua=navigator.userAgent||'',app=/MoodleMobile/i.test(ua),
     ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/i.test(ua);
   // Zero 13.12.: Auf Tablet und Smartphone erlaubt man die Kamera über die Einstellungen des Geräts:
@@ -90,14 +91,20 @@ function kameraHilfe(){
   const appName=app?'Moodle':/CriOS|Chrome/.test(ua)?'Chrome':/FxiOS|Firefox/.test(ua)?'Firefox':/EdgiOS|EdgA/.test(ua)?'Edge'
     :/SamsungBrowser/.test(ua)?'Samsung Internet':ios?'Safari':'deinen Browser';
   let schritte;
-  if(ios)schritte=['Öffne die Einstellungen des Geräts.','Tippe auf Apps und dann auf '+appName+'.','Schalte Kamera ein.','Öffne die Arena neu.'];
-  else if(android)schritte=['Öffne die Einstellungen des Geräts.','Tippe auf Apps und dann auf '+appName+'.','Tippe auf Berechtigungen.','Erlaube die Kamera. Öffne die Arena neu.'];
-  else schritte=['Klicke links neben der Adresse auf das Symbol.','Stelle Kamera auf Zulassen.','Lade die Seite neu.'];
+  // v16.57 (Orchestrator 16.12.): Moodle-App über die Geräte-Einstellungen; Safari zuerst über aA → Website-Einstellungen
+  // (eine dort gesperrte Seite heilt die Geräte-Einstellung nicht), dann über die Geräte-Einstellungen.
+  if(ios&&!app&&appName==='Safari')schritte=['Tippe in der Adresszeile auf aA.','Tippe auf Website-Einstellungen.','Stelle '+art+' auf Erlauben.',
+    'Hilft das nicht? Öffne die Einstellungen des Geräts. Tippe auf Apps und dann auf Safari. Erlaube '+art+'.','Lade die Seite neu.'];
+  else if(ios)schritte=['Öffne die Einstellungen des Geräts.','Tippe auf Apps und dann auf '+appName+'.','Schalte '+art+' ein.','Öffne die Arena neu.'];
+  else if(android)schritte=['Öffne die Einstellungen des Geräts.','Tippe auf Apps und dann auf '+appName+'.','Tippe auf Berechtigungen.','Erlaube '+art+'. Öffne die Arena neu.'];
+  else schritte=['Klicke links neben der Adresse auf das Symbol.','Stelle '+art+' auf Zulassen.','Lade die Seite neu.'];
   let k=$('kam-hilfe');
   if(!k){k=document.createElement('div');k.id='kam-hilfe';k.className='kamhilfe';document.body.appendChild(k);}
-  k.innerHTML='<div class="kamhilfe-box"><div class="kamhilfe-titel">📷 Die Kamera ist gesperrt.</div>'
-    +'<div>So erlaubst du sie wieder:</div><ol>'+schritte.map(s=>'<li>'+s+'</li>').join('')+'</ol>'
-    +'<div class="kamhilfe-tipp">Ohne Kamera geht es auch: 📋 Kopieren und Einfügen.</div>'
+  const mik=art==='Mikrofon';
+  k.innerHTML='<div class="kamhilfe-box"><div class="kamhilfe-titel">'+(mik?'🎤 Für schnelle Spiele: Mikrofon erlauben.':'📷 Die Kamera ist gesperrt.')+'</div>'
+    +(mik?'<div>Es wird nichts aufgenommen.</div>':'')
+    +'<div>So erlaubst du '+(mik?'es':'sie')+' wieder:</div><ol>'+schritte.map(s=>'<li>'+s+'</li>').join('')+'</ol>'
+    +'<div class="kamhilfe-tipp">'+(mik?'Ohne Freigabe geht es auch. Die Verbindung ist dann oft langsamer.':'Ohne Kamera geht es auch: 📋 Kopieren und Einfügen.')+'</div>'
     +'<button class="btn btn-a" type="button">Verstanden</button></div>';
   k.style.display='flex';k.querySelector('button').onclick=()=>{k.style.display='none';};
 }
@@ -108,12 +115,12 @@ async function scanQR(onResult,praefixe){
   const video=$('scan-video');
   try{
     scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:kameraSeite('scan','environment')}});
-    video.srcObject=scanStream;await video.play();
+    video.srcObject=scanStream;kameraGenutzt=true;await video.play();   // v16.58
   }catch(e){
     stopScan();
     if(kameraVerboten(e))kameraHilfe();
     else toast('Kamera nicht verfügbar — nutze 📋 Kopieren + Einfügen (z. B. per AirDrop).');
-    clog('Kamera:',e.name||e.message);return;
+    nlog('Scanner: Kamera',kameraVerboten(e)?'abgelehnt':'nicht verfügbar',e.name||e.message);return;   // v16.57
   }
   let det=null;
   if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['qr_code']});}catch(e){}}

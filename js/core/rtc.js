@@ -3,6 +3,7 @@ function rtcConfig(){return {iceServers:[{urls:'stun:stun.l.google.com:19302'}]}
 let boostDone=false;
 async function ensureBoost(explain){
   if(boostDone)return;
+  const t0B=now();
   try{
     if(explain)toast('Gleich fragt das Gerät nach dem Mikrofon — es wird nichts aufgenommen!');
     const s=await Promise.race([
@@ -11,7 +12,16 @@ async function ensureBoost(explain){
     s.getTracks().forEach(t=>t.stop());
     boostDone=true;saveCfg({...loadCfg(),boost:true});
     clog('Boost aktiv');
-  }catch(e){clog('Boost nicht möglich:',e.name||e.message);}
+  }catch(e){
+    // v16.57/58 (Feldprotokoll Zero 16.12.): ins Protokoll statt nur in die Konsole. Ablehnung durch das Kind und
+    // Sperre per Richtlinie (MDM) sind im Fehler nicht zu trennen; Dauer und Erlaubnis-Stand helfen beim Deuten
+    // (sofort und „denied“ ohne sichtbare Nachfrage spricht für Sperre oder frühere Ablehnung). Der Hinweis fürs Kind
+    // kommt erst, wenn das Angebot wirklich keine echte IP hat (freigabeHinweis, blick.js); die Kamera gibt sie auch.
+    const ab=kameraVerboten(e);let stand='?';
+    try{if(navigator.permissions&&navigator.permissions.query)stand=(await navigator.permissions.query({name:'microphone'})).state;}catch(x){}
+    nlog('Blitz-Freigabe (Mikrofon)',ab?'abgelehnt':'nicht möglich',e.name||e.message,'nach',(now()-t0B)+' ms',   // v16.58: „abgelehnt“ (Zero: auch auf Schüler-iPads änderbar)
+      '· Erlaubnis-Stand',stand,'· im Rahmen',imRahmen()?'ja':'nein','· Moodle-App',moodleApp()?'ja':'nein');
+  }
 }
 function waitForICE(p){
   return new Promise(res=>{
@@ -41,8 +51,8 @@ function startRtt(){
       // v16.0 Wächter: Ein WLAN-Wechsel schließt den Kanal oft NICHT — er wird nur
       // still. Kommt seit 8 s nichts vom Host (er pingt selbst alle 2 s und schickt
       // Snapshots), gilt der Blitz als abgerissen → ruhiger Weg.
-      if(p2pUp&&!guestMode&&now()-lastHostMsg>8000){
-        nlog('Blitz still seit',Math.round((now()-lastHostMsg)/1000),'s — gilt als abgerissen');
+      if(p2pUp&&!guestMode&&now()-lastHostMsg>(hostPause?PAUSE_MS:8000)){   // v16.58: Host im Hintergrund → 60 s
+        nlog('Blitz still seit',Math.round((now()-lastHostMsg)/1000),'s — gilt als abgerissen ·',sichtText(),hostPause?'· Host pausiert':'');
         const run=p2pRun;try{hostPC&&hostPC.close()}catch(e){}
         onJoinDcLost(run);
       }

@@ -38,11 +38,15 @@ function candSummary(sdp){
 // Gewähltes Kandidatenpaar einer offenen Verbindung (wie fand die Verbindung zusammen?)
 async function pairInfo(pc){
   try{
-    const st=await pc.getStats();let pair=null;const cand={};
+    const st=await pc.getStats();let pair=null,selId=null;const cand={};
     st.forEach(r=>{
       if(r.type==='local-candidate'||r.type==='remote-candidate')cand[r.id]=r;
-      if(r.type==='candidate-pair'&&(r.selected||r.nominated)&&r.state==='succeeded')pair=r;
+        if(r.type==='transport'&&r.selectedCandidatePairId)selId=r.selectedCandidatePairId;
     });
+    // v16.58 (Messung Zero 16.12.: Safari 26 „Paar unbekannt“ trotz connected): erst das Paar des Transports,
+    // dann selected/nominated, zuletzt irgendein erfolgreiches Paar (Safari setzt weder selected noch nominated).
+    st.forEach(r=>{if(r.type==='candidate-pair'&&(selId?r.id===selId:((r.selected||r.nominated)&&r.state==='succeeded')))pair=r;});
+    if(!pair)st.forEach(r=>{if(!pair&&r.type==='candidate-pair'&&r.state==='succeeded')pair=r;});
     if(!pair)return 'Paar unbekannt';
     const l=cand[pair.localCandidateId]||{},r=cand[pair.remoteCandidateId]||{};
     return 'Paar '+(l.candidateType||'?')+'↔'+(r.candidateType||'?')+
@@ -61,13 +65,30 @@ async function netScheitern(pc,wo,fremdSdp,vorbehalt){
   try{ice=pc.iceConnectionState||'?';}catch(e){}
   try{eigen=candSummary(pc.localDescription&&pc.localDescription.sdp);}catch(e){}
   const add=(a,x)=>typeof x==='number'?(a||0)+x:a;
+  const lokal={},fern={},arten={},ipEigen=[],ipFremd=[],pubEigen=[],pubFremd=[];
   try{
     const st=await pc.getStats();
     st.forEach(r=>{
-      if(r.type==='candidate-pair'){paare++;raus=add(raus,r.requestsSent);rein=add(rein,r.requestsReceived);antw=add(antw,r.responsesReceived);}
-      if(r.type==='remote-candidate'&&r.candidateType==='prflx')prflx++;
+      if(r.type==='local-candidate')lokal[r.id]=r;
+      if(r.type==='remote-candidate'){fern[r.id]=r;if(r.candidateType==='prflx')prflx++;}
     });
+    st.forEach(r=>{
+      if(r.type!=='candidate-pair')return;
+      paare++;raus=add(raus,r.requestsSent);rein=add(rein,r.requestsReceived);antw=add(antw,r.responsesReceived);
+      const l=lokal[r.localCandidateId]||{},f=fern[r.remoteCandidateId]||{};   // v16.57: je Paarart, auch srflx↔srflx
+      const k=(l.candidateType||'?')+'↔'+(f.candidateType||'?');
+      const a=arten[k]||(arten[k]={n:0,raus:null,antw:null});
+      a.n++;a.raus=add(a.raus,r.requestsSent);a.antw=add(a.antw,r.responsesReceived);
+    });
+    for(const id in lokal){const c=lokal[id],a=c.address||c.ip||'';
+      if(c.candidateType==='host')ipEigen.push(a);else if(c.candidateType==='srflx')pubEigen.push(a);}
+    for(const id in fern){const c=fern[id],a=c.address||c.ip||'';
+      if(c.candidateType==='host'||c.candidateType==='prflx')ipFremd.push(a);else if(c.candidateType==='srflx')pubFremd.push(a);}
   }catch(e){paare=-1;}
+  sdpAdressen(pc.localDescription&&pc.localDescription.sdp,'host').forEach(a=>ipEigen.push(a));
+  sdpAdressen(pc.localDescription&&pc.localDescription.sdp,'srflx').forEach(a=>pubEigen.push(a));
+  sdpAdressen(fremdSdp,'host').forEach(a=>ipFremd.push(a));
+  sdpAdressen(fremdSdp,'srflx').forEach(a=>pubFremd.push(a));
   const z=x=>x===null?'?':x;
   const nurDurchKontakt=fremdSdp===null;
   const gehoert=(rein>0||antw>0||prflx>0)?'ja':((nurDurchKontakt&&paare===0)?'nein':((raus===null&&rein===null)||paare<0?'?':'nein'));
@@ -82,25 +103,45 @@ async function netScheitern(pc,wo,fremdSdp,vorbehalt){
   else v='unklar';
   nlog('✗ Scheitern '+wo+' · Gegenseite gehört: '+gehoert+' (Anfragen raus '+z(raus)+' · rein '+z(rein)+' · Antworten '+z(antw)+
     ') · Gegenseite '+fremd+' · eigene '+eigen+' · Paare '+(paare<0?'?':paare)+' · ICE '+ice+' → '+v);
+  // v16.57 (Feldprotokoll Zero 16.12.: Host bietet echte IP, ICE scheitert trotzdem): zweite Zeile mit dem Umfeld.
+  // Nur ja/nein, nie eine Adresse. Teilnetz aus echten IPv4 beider Seiten; fehlt die eigene (nur .local), sagt die
+  // gleiche öffentliche Adresse (srflx), ob beide hinter demselben Ausgang hängen.
+  const v4=a=>/^\d+\.\d+\.\d+\.\d+$/.test(a)&&a.indexOf('169.254.')!==0&&a.indexOf('127.')!==0;
+  const e4=ipEigen.filter(v4),f4=ipFremd.filter(v4);
+  const gleich=(n)=>e4.some(x=>f4.some(y=>x.split('.').slice(0,n).join('.')===y.split('.').slice(0,n).join('.')))?'ja':'nein';
+  const teil=!e4.length?'eigene IP verborgen: .local geht über Teilnetze hinweg nicht, Freigabe nötig':(!f4.length?'Teilnetz ? (fremde IP fehlt)':'gleiches /24 '+gleich(3)+' · /16 '+gleich(2));
+  const pe=pubEigen.filter(v4),pf=pubFremd.filter(v4);
+  const pub=(pe.length&&pf.length)?' · gleiche öffentliche Adresse '+(pe.some(x=>pf.indexOf(x)>=0)?'ja':'nein'):'';
+  const pz=Object.keys(arten).sort().map(k=>k+' '+arten[k].n+' (raus '+z(arten[k].raus)+' · Antw '+z(arten[k].antw)+')').join(', ')||'keine';
+  nlog('  Umfeld: im Rahmen '+(imRahmen()?'ja':'nein')+' · Moodle-App '+(moodleApp()?'ja':'nein')+' · echte IP durch '+freigabeQuelle()+' · '+sichtText()+
+    ' · '+teil+pub+' · Prüfungen je Paarart: '+pz);
   return v;
+}
+// Adressen eines Kandidatentyps aus einer SDP (nur für den ja/nein-Vergleich, nie ins Protokoll)
+function sdpAdressen(sdp,typ){
+  const out=[];const re=/a=candidate:\S+ \d+ udp \d+ (\S+) \d+ typ (\S+)/gi;let m;
+  while((m=re.exec(String(sdp||''))))if(m[2]===typ)out.push(m[1]);
+  return out;
 }
 // Glossar-Füllstand (jede volle Lesung zählt mit): Ein nie aufgeräumtes Glossar
 // macht JEDE Raum-Lesung langsamer (200 Einträge je Seite, Seite für Seite).
 let glStand=null;
 function glZaehlung(all){
-  const nowS=Math.floor(srvNow()/1000);let arena=0,alt=0;
+  const nowS=Math.floor(srvNow()/1000);let arena=0,alt=0,daten=0;
   for(const e of all){
     if((e.concept||'').indexOf(MB)!==0)continue;
     arena++;
+    if((e.concept||'').indexOf(MB+'DATA')===0){daten++;continue;}   // v16.58: Langzeit-Daten fallen nie, nicht als Altlast zählen
     const ts=e.timemodified||e.timecreated||0;
     if(ts>0&&ts<nowS-600)alt++;
   }
-  glStand={gesamt:all.length,arena,alt,seiten:Math.max(1,Math.ceil(all.length/200)),t:now()};
+  glStand={gesamt:all.length,arena,alt,daten,seiten:Math.max(1,Math.ceil(all.length/200)),t:now()};
 }
 function glStandText(){
   if(!glStand)return 'Glossar-Füllstand: noch nicht gelesen';
   return 'Glossar-Füllstand: '+glStand.gesamt+' Einträge ('+glStand.arena+' von der Arena, davon '+
-    glStand.alt+' älter als 10 min) · '+glStand.seiten+' Leseseite(n) je Abfrage';
+    glStand.alt+' älter als 10 min'+(glStand.daten?', dazu '+glStand.daten+' Langzeit-Daten':'')+(glStand.geraeumt?', '+glStand.geraeumt+' beim Aufräumen gelöscht':'')+
+    ') · '+glStand.seiten+' Leseseite(n) je Abfrage';
 }
 // Lehrkraft-Werkzeug: alle verwaisten Arena-Einträge löschen (Schülerkonten
 // dürfen nur eigene löschen — dann bleibt der Rest liegen, und die Zahl sagt es).
@@ -139,7 +180,9 @@ function netZustand(){
   const L=[];
   L.push('Werft-Arena '+APP_VERSION+' · '+new Date().toLocaleString('de-DE'));
   L.push('Gerät: '+(navigator.userAgent||'?').replace(/\s*\(KHTML, like Gecko\)/,''));
-  L.push('Moodle: '+((cfg&&cfg.base)===SCHUL_LOGINEO?'Schul-Logineo':((cfg&&cfg.base)?'andere Adresse':'—'))+' · Glossar #'+glId);
+  const b=cfg&&cfg.base;                                 // v16.57: Schule per Link, Rahmen, Moodle-App
+  L.push('Moodle: '+(!b?'—':(schuleBase()&&b===schuleBase()?'Schule per Link':(b===SCHUL_LOGINEO?'Schul-Logineo':'andere Adresse')))+' · Glossar #'+glId);
+  L.push('Im Rahmen: '+(imRahmen()?'ja':'nein')+' · Moodle-App: '+(moodleApp()?'ja':'nein')+' · Schule gemerkt: '+(schuleBase()?'ja':'nein'));
   L.push('Blitz-Freigabe (Mikrofon): '+(boostDone?'ja':'nein')+' · Einstellung '+(loadCfg().boost===false?'aus':'an'));
   L.push(netGlText());
   L.push(glStandText());
@@ -171,7 +214,7 @@ async function netCheck(){
       setTimeout(res,6000);
     });
     const sdp=pc.localDescription.sdp;
-    nlog('Netz-Check: Adressen gesammelt in',now()-t0,'ms ·',candSummary(sdp),'· Sammlung',pc.iceGatheringState);
+    nlog('Netz-Check: Adressen gesammelt in',now()-t0,'ms ·',candSummary(sdp),'· echte IP durch',freigabeQuelle(),'· Sammlung',pc.iceGatheringState);
     const c=candSummary(sdp);
     if(/ip 0 /.test(c)&&/\.local [1-9]/.test(c))nlog('  → nur versteckte .local-Adressen: Blitz klappt nur, wenn das WLAN Multicast durchlässt. Blitz-Freigabe (Mikrofon) hilft.');
     if(/stun 0/.test(c))nlog('  → kein STUN-Ergebnis: STUN-Dienst aus diesem Netz nicht erreichbar (Firewall?).');

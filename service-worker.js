@@ -3,7 +3,7 @@
 // nach „Aktualisieren“ (Zeiger auf die freigegebene Version, Zero 20.10. bei der Kladde).
 // Abweichung von der Kladde: Eine fehlende Datei bekommt offline NICHT index.html, sondern einen Fehler.
 // Sonst liefe ein unvollständiger Cache still grün (Prüfpunkt G1); die Hülle zeigt den Fehler sichtbar an.
-const CACHE_NAME = "werft-arena-app-v16.57-ade75b1c96";
+const CACHE_NAME = "werft-arena-app-v16.59-979f01ecf8";
 // Alle Werft-PWAs teilen die Herkunft proakdag.github.io: aufgeräumt wird nur die eigene Familie.
 const CACHE_FAMILIE = CACHE_NAME.slice(0, CACHE_NAME.lastIndexOf('-v') + 2);   // werft-arena-app-v
 const ZEIGER = CACHE_FAMILIE.slice(0, -2) + '-zeiger';                       // werft-arena-app-zeiger
@@ -113,6 +113,7 @@ const ASSETS = [
 "./css/g_panzer.css",
 "./css/g_stern.css",
 "./css/games.css",
+"./css/sperre.css",
 "./icon-192.png",
 "./icon-512.png",
 "./index.html",
@@ -133,11 +134,13 @@ const ASSETS = [
 "./js/core/rtc.js",
 "./js/core/scorm.js",
 "./js/core/solo.js",
+"./js/core/sperre.js",
 "./js/core/state.js",
 "./js/core/ui.js",
 "./js/core/util.js",
 "./js/fx/bild.js",
 "./js/fx/klang.js",
+"./js/fx/rahmen.js",
 "./js/fx/saft.js",
 "./js/games/_registry.js",
 "./js/games/bojen.js",
