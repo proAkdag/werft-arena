@@ -122,7 +122,7 @@ const kpBossSkala=n=>[KP_BOSS_SOLO,1,1.4,KP_BOSS_VIER][Math.max(1,Math.min(4,n))
 // ── Tore (Z37/Z41): acht Eingänge am Rand; die Gegner laufen von dort frei über das Feld.
 //    Lernkarten: Zahl der Tore je Level ([Tor, ab so vielen Spielern], es zählt nur die Anzahl). Belagerung: die Spieler öffnen sie selbst.
 //    Zero 16.12. („die sollen nicht fest bleiben … sie können zufällig von jeder seite kommen“): Die ZAHL der offenen Tore
-//    bestimmt die Gegnermenge, die LAGE würfelt der Host zu Beginn jeder Pause neu aus den acht Plätzen (L.torPool: nur diese).
+//    bestimmt die Gegnermenge, die LAGE würfelt der Host zu Beginn jeder Pause neu aus den acht Plätzen (L.torPool: nur diese; heute nutzt kein Level ihn, Zero 16.12. „überall immer“).
 const KP_TORE=[[130,6],[350,6],[474,90],[474,230],[350,314],[130,314],[6,230],[6,90]];
 const KP_TOR_FOLGE=[0,4,2,6,1,5,3,7];               // Mindest-Tore: gegenüberliegend verteilt (Prüfstände, die Tore von Hand setzen)
 const KP_TORE_LK=[[0],[0],[0,3],[0,4]];             // Zahl der Tore in Lernkarten: 2 allein und zu zweit, 3 zu dritt, 4 zu viert (Lage gewürfelt, verborgen)
@@ -192,9 +192,9 @@ const KP_LEVEL=[
    wellen:[{n:12,mix:{s1:.6,s2:.4}},{n:16,mix:{s1:.5,s2:.5}},{n:20,mix:{s1:.4,s2:.5,s3:.1}},{n:24,mix:{s1:.3,s2:.5,s3:.2}}],
    ziel:{allein:[0.85,1],solo:[0.85,1],still:[0,0.10],dauer:[120,300]}},
   {id:'I-3',name:'Engstelle',kapitel:'Ⅰ · Kristallgarten',farbe:'#2e6b3a',helden:1,laden:1,tempo:0.55,takt:30,trupp:4,spawnDauer:28,hpF:0.7,pause:600,
-   lehre:'Flitzer sind schnell. Stell dich an die Engstelle.',
-   // Zufallstore (Zero 16.12.) nur oberhalb des Riegels: Tore von unten liefen an der Engstelle vorbei, die Lehre wäre falsch
-   tore:[[0],[1],[7],[4,3]],torPool:[0,1,2,7],fels:[[0,112,208,16],[272,112,208,16]],
+   lehre:'Flitzer sind schnell. Felsen halten sie auf, nutze die Engstelle.',
+   // Zero 16.12. („überall immer“): auch hier kommen die Tore von allen acht Plätzen; der Riegel bremst nur, wer von oben kommt
+   tore:[[0],[1],[7],[4,3]],fels:[[0,112,208,16],[272,112,208,16]],
    wellen:[{n:16,mix:{s1:.3,s2:.4,f:.3}},{n:20,mix:{s1:.2,s2:.4,s3:.1,f:.3}},{n:24,mix:{s1:.1,s2:.4,s3:.2,f:.3}},
            {n:28,mix:{s2:.4,s3:.3,f:.3}},{n:32,mix:{s2:.3,s3:.4,f:.3}}],
    ziel:{allein:[0.8,1],solo:[0.8,1],still:[0,0.10],dauer:[120,300],drei:[0,0.6]}},
@@ -223,7 +223,7 @@ const KP_LEVEL=[
            {n:26,mix:{s2:.2,s3:.3,p:.3,t:.2,j:.1}},{n:28,mix:{s2:.2,s3:.3,p:.3,t:.2,j:.12}}],
    ziel:{allein:[0.55,1],solo:[0.55,0.95],still:[0,0.10],dauer:[150,300]}},
   {id:'II-4',name:'Eiswurm',kapitel:'Ⅱ · Kristallhöhle',farbe:'#24476b',helden:1,laden:1,tempo:0.45,takt:36,trupp:3,spawnDauer:30,hpF:0.6,xpF:3,pause:900,
-   lehre:'Der Eiswurm kommt in Gliedern. Spar dir die große Fähigkeit.',aufw:1,
+   lehre:'Der Eiswurm kommt in Gliedern. Spar dir die große Fähigkeit. Mehr Tore bringen mehr Beute.',aufw:1,torWahl:1,   // Zero 16.12.: „Ein Tor mehr“ schon hier
    tore:KP_TORE_LK,
    wellen:[{n:22,mix:{s1:.3,s2:.4,s3:.2,f:.1}},{n:24,mix:{s2:.4,s3:.3,p:.2,f:.1,j:.1}},{n:26,mix:{s2:.3,s3:.3,p:.2,t:.2,j:.1}},
            {n:28,mix:{s2:.3,s3:.3,p:.2,t:.2,j:.12}},{n:12,mix:{s2:.5,s3:.5},boss:{name:'Eiswurm',glieder:6,hp:60,v:0.28,tor:1}}],
@@ -314,6 +314,8 @@ function kpTorOeffnen(st,j,i,ev){
 // Gegner je Tor (Z37: jedes offene Tor bringt gleich viele). Belagerung: d.n gilt für 2 Tore, also d.n/2 je Tor;
 // Lernkarten: die Welle (× Spielerzahl wie bisher) verteilt sich gleich auf die festen Tore.
 function kpProTor(st,d){const L=st.L,n=Math.max(1,st.tore.length);
+  // Lernkarte mit Torwahl: die Welle gilt für die Mindestzahl, jedes Tor darüber bringt gleich viele mehr (wie Belagerung)
+  if(L.torWahl&&!L.jeTor)return Math.max(1,Math.round(d.n*kpSkala(st.nSp)*(L.nF||1)/Math.max(1,st.torMin)));
   return L.jeTor?Math.max(1,Math.round(d.n/2*(L.nF||1))):Math.max(1,Math.round(d.n*kpSkala(st.nSp)*(L.nF||1)/n));}
 function kpWelleRest(st,w){
   if(st.L.wild)return kpWellenGroesse(w,st.nSp)+(st.held?Math.round(w*1.5):0);
@@ -340,7 +342,7 @@ function kpNeu(ids,L,opt){
     frei:frei.length?frei:['schmied'],wahlBis:KP_WAHLZEIT,bereit:{},zonen:[],buff:{},neu:[],aufw:{},kasse:{},goldT:0,kbT:0,auszeiten:0,
     ohneAufstieg:!!opt.ohneAufstieg,ohneJagd:!!opt.ohneJagd};
   kpToreWuerfeln(st,kpToreStart(L,nSp).length);       // Lage für Welle 1 (Wilde Wache: keine Tore, Gegner von allen Rändern)
-  st.torMin=L.torWahl?kpTorMin(nSp):st.tore.length;
+  st.torMin=L.torWahl&&!L.tore?kpTorMin(nSp):st.tore.length;   // Lernkarte mit Torwahl (II-4): Mindestzahl = Torzahl des Levels
   if(!st.offen){st.fluss=kpFluss(st,KP_W/2,KP_H/2);st.sicht=kpSichtTafel(st);}
   const winkel=held?kpStartWinkel(st,nSp):[...Array(nSp)].map((_,i)=>i/Math.max(1,nSp)*Math.PI*2);
   ids.forEach((j,i)=>{const [x,y]=kpStartPlatz(st,winkel[i]);st.w[j]=held?kpHeldNeu(st,x,y):{x,y,cool:0,pkt:0,zaps:0};});
