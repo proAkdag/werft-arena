@@ -21,7 +21,7 @@
   .kpw-karte.kph{min-width:104px;max-width:128px}
   .kpw-karte.zu{opacity:.45;cursor:default}
   /* Laden in der Pause: Gitter aus 12 Waren, eigene Sachen, „Bereit“ */
-  .kpwahl.laden{justify-content:flex-start;gap:6px;padding:8px 10px;overflow:auto;background:rgba(7,11,24,.88)}
+  .kpwahl.laden{justify-content:flex-start;gap:6px;padding:8px 10px;overflow:auto;background:rgba(7,11,24,.95)}   /* v16.61 (Antigravity C12): .88 ließ die HUD-Chips durchscheinen */
   .kpl-gold{color:#ffd84a}
   .kpl-gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px;width:100%}
   .kpl-ware{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 7px;border-radius:10px;border:1px solid var(--border);

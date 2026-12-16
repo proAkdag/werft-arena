@@ -521,6 +521,7 @@ const gStern={
   },
   buildCtl(role){                          // Halte-Buttons passend zur Rolle
     const el=$('stern-ctl');el.innerHTML='';
+    const g=$('g-stern');if(g&&g.classList&&typeof g.classList.toggle==='function')g.classList.toggle('xy',role==='XY');   // C10: Lage quer in g_stern.css
     if(role==='XY'){this.buildCtlXY(el);return;}
     const defs={X:[['◀',-1],['▶',1]],Y:[['▲',-1],['▼',1]],
       LEFT:[['◀ HALTEN',1]],RIGHT:[['▶ HALTEN',1]],UP:[['▲ HALTEN',1]],DOWN:[['▼ HALTEN',1]]}[role];
@@ -537,17 +538,20 @@ const gStern={
   },
   // v16.55 allein: vier Halte-Knöpfe, links ◀ ▶ für den linken Daumen, rechts ▲ ▼ für den rechten; jeder Knopf
   // setzt nur seine Achse, so geht schräg mit zwei Daumen
+  // v16.61 (Antigravity C10): zwei Gruppen, damit quer ◀ ▶ links neben dem Feld und ▲ ▼ rechts stehen (g_stern.css)
   buildCtlXY(el){
     this.btnXY={x:0,y:0};
+    const gruppe=s=>{const d=document.createElement('div');d.className='stxy stxy-'+s;el.appendChild(d);return d;};
+    const links=gruppe('l'),rechts=gruppe('r');
     [['◀','x',-1],['▶','x',1],['▲','y',-1],['▼','y',1]].forEach(([lbl,a,val],k)=>{
       const b=document.createElement('button');
       b.className='btn btn-ghost';b.textContent=lbl;
-      b.style.cssText='width:72px;padding:20px 0;font-size:22px;touch-action:none'+(k===2?';margin-left:24px':'');
+      b.style.cssText='width:72px;padding:20px 0;font-size:22px;touch-action:none';
       const on=e=>{e.preventDefault();this.btnXY[a]=val;};
       const off=e=>{e.preventDefault();if(this.btnXY[a]===val)this.btnXY[a]=0;};
       b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);
       b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);
-      el.appendChild(b);
+      (k<2?links:rechts).appendChild(b);
     });
   },
   ready(){
@@ -914,9 +918,11 @@ const gStern={
     $('stern-ready').style.display='none';$('stern-ctl').innerHTML='';}
 };
 $('stern-ready').onclick=()=>gStern.ready();
-addEventListener('keydown',e=>{if(gameId==='stern'){gStern.keys[e.key]=true;
+// v16.61: Buchstaben klein, damit W A S D auch mit Feststelltaste lenken
+const sfTaste=e=>{const k=String(e.key||'');return k.length===1?k.toLowerCase():k;};
+addEventListener('keydown',e=>{if(gameId==='stern'){gStern.keys[sfTaste(e)]=true;
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();}});
-addEventListener('keyup',e=>{if(gameId==='stern')gStern.keys[e.key]=false;});
+addEventListener('keyup',e=>{if(gameId==='stern')gStern.keys[sfTaste(e)]=false;});
 
 registerGame('stern',gStern);
 // ── Bot (v16.36 aus solo.js hierher verlegt) · v16.38 Pilot C: schätzt mit Fehler, lässt los ──

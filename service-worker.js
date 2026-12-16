@@ -3,7 +3,7 @@
 // nach „Aktualisieren“ (Zeiger auf die freigegebene Version, Zero 20.10. bei der Kladde).
 // Abweichung von der Kladde: Eine fehlende Datei bekommt offline NICHT index.html, sondern einen Fehler.
 // Sonst liefe ein unvollständiger Cache still grün (Prüfpunkt G1); die Hülle zeigt den Fehler sichtbar an.
-const CACHE_NAME = "werft-arena-app-v16.60-b375b33508";
+const CACHE_NAME = "werft-arena-app-v16.61-5a0d3df2b2";
 // Alle Werft-PWAs teilen die Herkunft proakdag.github.io: aufgeräumt wird nur die eigene Familie.
 const CACHE_FAMILIE = CACHE_NAME.slice(0, CACHE_NAME.lastIndexOf('-v') + 2);   // werft-arena-app-v
 const ZEIGER = CACHE_FAMILIE.slice(0, -2) + '-zeiger';                       // werft-arena-app-zeiger
@@ -113,6 +113,7 @@ const ASSETS = [
 "./css/g_panzer.css",
 "./css/g_stern.css",
 "./css/games.css",
+"./css/joypad.css",
 "./css/sperre.css",
 "./icon-192.png",
 "./icon-512.png",
@@ -120,6 +121,7 @@ const ASSETS = [
 "./js/core/blick.js",
 "./js/core/duell.js",
 "./js/core/events.js",
+"./js/core/glossar.js",
 "./js/core/guest.js",
 "./js/core/header.js",
 "./js/core/host.js",
@@ -139,9 +141,11 @@ const ASSETS = [
 "./js/core/ui.js",
 "./js/core/util.js",
 "./js/fx/bild.js",
+"./js/fx/joypad.js",
 "./js/fx/klang.js",
 "./js/fx/rahmen.js",
 "./js/fx/saft.js",
+"./js/fx/symbole.js",
 "./js/games/_registry.js",
 "./js/games/bojen.js",
 "./js/games/bombe.js",

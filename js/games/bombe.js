@@ -110,9 +110,9 @@ const gBombe={
         const p=best?best.p:0,f=n=>n+(n===1?' Aufgabe':' Aufgaben'),b=alleinBestmarke('geloest',p,f);
         setTimeout(()=>{if(game===gBombe)showOverlay(b.neu&&b.alt>0?'🎉 Neue Bestmarke!':'💣 '+f(p)+' gelöst!',(b.neu&&b.alt>0?f(p)+' gelöst. ':'')+b.text);},600);
         return;}
-      setTimeout(()=>{if(game!==gBombe)return;
-        showOverlay(best&&best.j===myJid?'🏆 Du rechnest am meisten!':'✨ '+nameOf(best?best.j:'')+' rechnet am meisten!',
-          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '));},600);
+      setTimeout(()=>{if(game!==gBombe)return;   // v16.60 (S1): Gleichstand fair
+        ergebnisRang(st,'Du rechnest am meisten!',n=>n+' rechnet am meisten!',
+          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '),L.gen);},600);
     }
   },
   stand(L){

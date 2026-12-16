@@ -14,7 +14,7 @@ async function joinFlow(){
   let found=null;
   for(let n=1;n<=4&&!found;n++){                       // mit Wiederholung — Host schreibt evtl. gerade
     setStatus('room-status','<span class="dot"></span> Suche den Raum … ('+n+')','info');
-    found=await glFindRoom();
+    found=await glFindRoom(n>=2);                        // v16.61 Z59: ab dem 2. Versuch auch alte Form (älterer Host)
     if(!found)await sleep(1800);
   }
   if(!found){nlog('Raum',roomCode,'nicht gefunden');
@@ -144,6 +144,7 @@ function joinOnMsg(m){
   if(m.type==='ping'){if(hostDC&&hostDC.readyState==='open')hostDC.send(JSON.stringify({type:'pong',t:m.t}));return;}
   if(m.type==='pong'){rttMs=rttSample(rttMs,now()-m.t);refreshBadge();}   // v12.0: eigene RTT zum Host
 }
+const GAST_HB=10000;                                    // v16.61 Z59 (vorher 4000)
 function joinPollMode(wieder){
   joinConnected=true;
   if(pollTimer)return;                                  // läuft schon
@@ -158,9 +159,12 @@ function joinPollMode(wieder){
   pollTimer=setInterval(async()=>{
     if(inflight||p2pUp)return;inflight=true;
     try{
-      if(myDirty||now()-lastHello>4000){                // Heartbeat: deutlich unter der Reap-Schwelle (35 s)
+      // Heartbeat: unter der Reap-Schwelle des Hosts (35 s). v16.61 Z59: 10 s statt 4 s (ein Schreiben = add + delete).
+      // Reserve: 10 s Takt + ein hängender Aufruf (15 s Abbruch) + Lesetakt des Hosts ≈ 27 s < 35 s.
+      if(myDirty||now()-lastHello>GAST_HB){
         myDirty=false;lastHello=now();
-        await glWrite('st_o_'+myJid,{n:myName,g:myG,v:APP_VERSION});}
+        try{await glWrite('st_o_'+myJid,{n:myName,g:myG,v:APP_VERSION});}
+        catch(e){myDirty=true;throw e;}}                 // v16.61: gescheitert → nächster Takt schreibt sofort neu (Zug nicht erst nach 10 s)
       const room=await glReadRoom();
       lastRoomMap=room;
       if(!joinAck&&room){

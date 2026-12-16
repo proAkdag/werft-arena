@@ -30,16 +30,33 @@ function hostReapPeers(){
   }
   if(changed){rebuildRoster();updateTp();}
 }
+const HOST_BLITZ_LESEN=6000;                            // v16.61 Z59: Lesetakt im reinen Blitz-Spiel (sonst 1,2 s)
+// Brücke (moodle.js glBruecke): Anker und ein Schnappschuss nur mit Fassung in alter Form (WA2_<raum>_…). Ein Gerät
+// vor v16.61 findet damit den Raum und zeigt beim Beitritt seinen Fassungshinweis (join.js applySnap seit v16.54).
+// Keine Spieldaten, kein Roster außer dem Host: Das alte Gerät wird nie aufgenommen. Beim Eröffnen und alle 4 min.
+function hostBruecke(){
+  if(!glBruecke||!roomCode)return;
+  glPut(roomCode,'room',{room:roomCode,host:myName,t:now(),v:APP_VERSION},true).catch(()=>{});
+  glPut(roomCode,'all',{seq:1,roster:[['0',myName]],tp:'poll',started:false,ctrl:null,pl:{},v:APP_VERSION,nw:[0,0]},true).catch(()=>{});
+}
 function hostStartSignaling(){
   if(sigTimer)clearInterval(sigTimer);
   let inflight=false;                                    // v10.3: Ticks nie überlappen lassen
   const fullTold={};                                     // v10.6: Voll-Absage nur 1× pro Offer
+  let letzteLesung=0;lastSnapInhalt='';
+  hostBruecke();
   sigTimer=setInterval(async()=>{
     if(inflight)return;inflight=true;
     try{
       hostReapPeers();
+      // v16.61 Z59 (Antigravity §4): Läuft das Spiel und tragen alle Gäste den Blitz, braucht das Glossar nur noch
+      // späte Angebote (neuer Blitz-Versuch nach einem Abriss) und Rückfälle. Fällt ein Gast auf den ruhigen Weg,
+      // zählt er sofort als Poll-Gast (hostDcLost, Stille-Wächter 10 s), und der Takt ist wieder 1,2 s.
+      const ruhig=started&&pollPeerCount()===0&&!Object.keys(peers).some(j=>peers[j].mode==='connecting');
+      if(ruhig&&now()-letzteLesung<HOST_BLITZ_LESEN)return;
+      letzteLesung=now();
       if(now()-lastAnchorW>240000){                          // Anker alle 4 min erneuern — sonst gilt er
-        lastAnchorW=now();                                   // nach 10 min als stale und ein fremder
+        lastAnchorW=now();hostBruecke();                     // nach 10 min als stale und ein fremder
         glWrite('room',{room:roomCode,host:myName,t:now()})  // Lehrer-Sweep darf ihn löschen
           .catch(()=>{});
       }
@@ -237,10 +254,17 @@ function sendSnap(){
   }
   snapDirty=false;
 }
+// v16.61 Z59 (Codex Punkt 5, Antigravity §4): nur bei Änderung schreiben, sonst ein Lebenszeichen alle SNAP_LEBEN
+// mit neuer seq. Der Gast hält den Raum für verloren, wenn die seq 30 s steht (join.js); 8 s Takt + ein hängender
+// Aufruf (15 s) + ein Lesetakt bleiben darunter. Vorher schrieb der Host bei Poll-Gästen alle 1,2 s, auch ohne Änderung.
+const SNAP_LEBEN=8000;
+let lastSnapInhalt='';
 async function hostWriteSnap(){
   if(now()-lastSnapWrite<900)return;
-  lastSnapWrite=now();
-  await glWrite('all',buildSnap()).catch(e=>clog('snapWrite err',e.message||e));
+  const s=buildSnap(),inhalt=JSON.stringify([s.roster,s.tp,s.started,s.ctrl,s.pl,s.v,s.nw]);
+  if(inhalt===lastSnapInhalt&&now()-lastSnapWrite<SNAP_LEBEN){snapSeq--;return;}   // unverändert: seq nicht verbrauchen
+  lastSnapWrite=now();lastSnapInhalt=inhalt;
+  await glWrite('all',s).catch(e=>{lastSnapInhalt='';clog('snapWrite err',e.message||e);});   // Fehler → nächster Takt schreibt neu
 }
 function hostStartSnapLoop(){
   if(snapTimer)clearInterval(snapTimer);

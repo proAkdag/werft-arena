@@ -34,6 +34,7 @@ const gVier={
         sp.onclick=()=>this.tap(c);
         for(let r=0;r<VIER_R;r++){const z=document.createElement('div');z.className='vzelle';z.dataset.i=r*VIER_C+c;sp.appendChild(z);}
         bd.appendChild(sp);}
+    brettTastatur(bd,VIER_C,'Viererreihe: Spalte wählen',c=>'Spalte '+(c+1));   // v16.60 (U4)
     }
     this.gen=spielGen();                               // v16.9: gemeinsame Rundennummer (ctrl-seq), nicht mehr je Gerät gezählt
     this.v={gen:this.gen,seq:0,board:Array(VIER_C*VIER_R).fill(''),turn:this.nextStarter,win:null,line:[]};

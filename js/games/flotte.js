@@ -69,6 +69,7 @@ const gFlotte={
       if(!b.children.length)for(let i=0;i<FL_N*FL_N;i++){const z=document.createElement('div');z.className='fz';z.dataset.i=i;
         if(id==='fl-ziel')z.onclick=()=>this.schuss(i);b.appendChild(z);}
       this.rand(b);}
+    brettTastatur($('fl-ziel'),FL_N,'Zielmeer',i=>'Feld '+String.fromCharCode(65+Math.floor(i/FL_N))+(i%FL_N+1));   // v16.60 (U4)
     this.gen=spielGen();this.s=[];this.a=[];this.myRdy=false;this.los=false;this.over=false;this._ton='';this._wahl=null;this._zugVorher=undefined;this.wechselStopp();
     this.flotte=this.rolle()?flotteSetzen():null;
     const sp=!!this.rolle();

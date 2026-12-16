@@ -129,9 +129,9 @@ let glStand=null;
 function glZaehlung(all){
   const nowS=Math.floor(srvNow()/1000);let arena=0,alt=0,daten=0;
   for(const e of all){
-    if((e.concept||'').indexOf(MB)!==0)continue;
+    const k=glKern(e.concept);if(!k)continue;           // v16.61 Z59 (glossar): alte Form und Buchstaben-Fächer
     arena++;
-    if((e.concept||'').indexOf(MB+'DATA')===0){daten++;continue;}   // v16.58: Langzeit-Daten fallen nie, nicht als Altlast zählen
+    if(k.indexOf(MB+'DATA')===0){daten++;continue;}   // v16.58: Langzeit-Daten fallen nie, nicht als Altlast zählen
     const ts=e.timemodified||e.timecreated||0;
     if(ts>0&&ts<nowS-600)alt++;
   }
@@ -155,7 +155,7 @@ async function glAufraeumen(fortschritt){
   }
   glZaehlung(all);
   const nowS=Math.floor(srvNow()/1000);
-  const ziel=all.filter(e=>{const c=e.concept||'';if(c.indexOf(MB)!==0||c.indexOf(MB+'DATA')===0)return false;
+  const ziel=all.filter(e=>{const c=glKern(e.concept);if(c.indexOf(MB)!==0||c.indexOf(MB+'DATA')===0)return false;
     if(roomCode&&c.indexOf(MB+roomCode+'_')===0)return false;
     const ts=e.timemodified||e.timecreated||0;return ts>0&&ts<nowS-600;});
   let ok=0,nein=0;
@@ -176,6 +176,19 @@ function netGlText(){
   const med=s.length?s[Math.floor(s.length/2)]:0,max=s.length?s[s.length-1]:0;
   return 'Glossar: '+netGlZeiten.length+' Aufrufe · Median '+med+' ms · max '+max+' ms · Fehler '+err;
 }
+// v16.59 (rahmen, Entscheidung B): Höhe des Moodle-Rahmens, sichtbarer Teil im Fenster der Elternseite, ob die
+// Elternseite scrollt. Nur bei gleicher Herkunft lesbar (frameElement/parent), sonst „unbekannt“.
+function rahmenText(){
+  if(!imRahmen())return 'Rahmen: keiner';
+  try{
+    const f=window.frameElement;if(!f)return 'Rahmen: unbekannt (fremde Herkunft)';
+    const r=f.getBoundingClientRect(),vh=window.parent.innerHeight;
+    const sichtbar=Math.max(0,Math.round(Math.min(r.bottom,vh)-Math.max(r.top,0)));
+    const se=window.parent.document.scrollingElement;
+    const scrollt=!!(se&&se.scrollHeight>se.clientHeight+1);
+    return 'Rahmen: iframe-Höhe '+Math.round(r.height)+' px, sichtbar '+sichtbar+' px, Seite scrollt '+(scrollt?'ja':'nein');
+  }catch(e){return 'Rahmen: unbekannt';}
+}
 function netZustand(){
   const L=[];
   L.push('Werft-Arena '+APP_VERSION+' · '+new Date().toLocaleString('de-DE'));
@@ -183,6 +196,7 @@ function netZustand(){
   const b=cfg&&cfg.base;                                 // v16.57: Schule per Link, Rahmen, Moodle-App
   L.push('Moodle: '+(!b?'—':(schuleBase()&&b===schuleBase()?'Schule per Link':(b===SCHUL_LOGINEO?'Schul-Logineo':'andere Adresse')))+' · Glossar #'+glId);
   L.push('Im Rahmen: '+(imRahmen()?'ja':'nein')+' · Moodle-App: '+(moodleApp()?'ja':'nein')+' · Schule gemerkt: '+(schuleBase()?'ja':'nein'));
+  L.push(rahmenText());                                // v16.59 (rahmen, Entscheidung B): Rahmenhöhe im Feld sehen
   L.push('Blitz-Freigabe (Mikrofon): '+(boostDone?'ja':'nein')+' · Einstellung '+(loadCfg().boost===false?'aus':'an'));
   L.push(netGlText());
   L.push(glStandText());

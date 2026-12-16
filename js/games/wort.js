@@ -140,9 +140,9 @@ const gWort={
     if(L.phase==='ende'&&!this._ende){
       this._ende=true;clearInterval(this.loop);this.loop=0;
       const st=orderIds().map(j=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p);
-      setTimeout(()=>{if(game!==gWort)return;
-        showOverlay(st[0]&&st[0].j===myJid?'🏆 Du findest die meisten Wörter!':'✨ '+nameOf(st[0]?st[0].j:'')+' findet die meisten Wörter!',
-          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '));},600);
+      setTimeout(()=>{if(game!==gWort)return;   // v16.60 (S1): Gleichstand fair
+        ergebnisRang(st,'Du findest die meisten Wörter!',n=>n+' findet die meisten Wörter!',
+          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '),L.gen);},600);
     }
   },
   uhr(L){

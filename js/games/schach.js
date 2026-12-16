@@ -186,6 +186,7 @@ const gSchach={
       const d=document.createElement('div');d.dataset.i=i;
       d.onclick=()=>this.tap(parseInt(d.dataset.i));
       bo.appendChild(d);}
+    brettTastatur(bo,8,'Schachbrett',i=>'Feld '+(i+1));   // v16.60 (U4)
     publishG(isHost
       ?{id:'schach',gen:this.gen,rdy:0,mode:null,st:null,wj:this.whiteJid,bj:this.bj}
       :{id:'schach',gen:this.gen,rdy:0,mode:null,st:null});

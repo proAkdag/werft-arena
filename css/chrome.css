@@ -1,3 +1,11 @@
+  /* v16.60 (Liste U1, Zero Z58): Symbole Handschrift B aus js/fx/symbole.js — Strich 2, Farbe vom Knopf.
+     vertical-align/margin so gemessen, dass Knöpfe mit Symbol genau so hoch sind wie mit Emoji (47/47 px). */
+  .sym{width:1.2em;height:1.2em;flex-shrink:0;vertical-align:-.1em;fill:none;stroke:currentColor;
+    stroke-width:var(--sym-w,2);stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+  .sym .f{fill:currentColor;stroke:none}
+  .btn .sym,.chip .sym,.status .sym,.toast .sym,.hint .sym,label .sym,.gcat-head .sym{margin:-.2em .35em -.2em 0}
+  .gear .sym,.leavebtn .sym{width:1.15em;height:1.15em;margin:0;vertical-align:middle}
+  .ovtitle .sym{width:1em;height:1em;margin:-.1em .05em 0 0}
   canvas{background:#0c111d;border:1px solid var(--border);border-radius:14px;
     touch-action:none;display:block;max-width:100%;height:auto;
     box-shadow:inset 0 0 60px rgba(0,0,0,.35), 0 14px 34px -20px rgba(0,0,0,.8)}

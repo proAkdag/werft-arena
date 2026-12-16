@@ -49,6 +49,7 @@ function schuleVergessen(){const s=loadCfg();delete s.schule;delete s.token;save
 function imRahmen(){try{return window.top!==window;}catch(e){return true;}}
 function moodleApp(){return /MoodleMobile/i.test(navigator.userAgent||'');}
 const BLICK_HINWEIS_MS=10000,BLICK_HOST_HINWEIS_MS=8000;
+const BLICK_SERIELL=true;   // v16.61: ein QR = ein Platz (false: alle freien Plätze, Zufallswahl beim Kind wie bis v16.60)
 let blickWartRaum=null;    // v16.56: gescannter Raum, der auf die Anmeldung wartet ({code,host})
 let raumHinweis='';        // v16.56: Host-Warteraum zeigt diesen Hinweis statt „Warte auf Mitspieler …“
 const SCHUL_WLAN='Im Schul-WLAN klappt das oft nicht.';
@@ -87,7 +88,13 @@ function sdpBau(rolle,u,p,fpb64,cands){
 }
 // ── Raum-Code: WB|1|Host|fp|adr1,adr2|k~u~p~n~ai:port.ai:port[~fp];… ──
 function blickRaumCode(){
-  const frei=Object.keys(blick.slots).filter(k=>blick.slots[k].state==='frei').map(Number).sort((a,b)=>a-b);
+  // v16.61 (Z59 „Weg ohne Logineo“, Antigravity Hebel 3): serieller QR. Der Raum-Code trägt genau EINEN freien Platz
+  // (blick.zeiger, sonst den niedrigsten). Nach dem Rückscan oder „Nächster Platz“ zeigt der QR den nächsten. Zwei
+  // Kinder kollidieren nur noch, wenn beide denselben QR scannen, bevor der Host eine Antwort liest; das heilt
+  // blickAntwort (Platzkonflikt). Einladungs-Links tragen damit ebenfalls einen Platz.
+  const alleFrei=Object.keys(blick.slots).filter(k=>blick.slots[k].state==='frei').map(Number).sort((a,b)=>a-b);
+  const zeig=(blick.zeiger&&alleFrei.indexOf(blick.zeiger)>=0)?blick.zeiger:alleFrei[0];
+  const frei=BLICK_SERIELL?(zeig?[zeig]:[]):alleFrei;
   const raum=(!blickMode&&/^\d{5}$/.test(roomCode||''))?roomCode:'';   // v16.56: angemeldeter Host → Raum-Code mit
   if(!frei.length&&!raum)return '';
   const fps=frei.map(k=>blick.slots[k].fp);
@@ -206,6 +213,8 @@ async function blickAntwort(txt){
   setTimeout(()=>{
     if(!blick||blick.run!==run||blick.slots[k]!==S||S.state!=='belegt')return;
     netScheitern(S.pc,'Blick Platz '+k,null);   // null: Adresse des Kindes nur über dessen Prüfanfragen
+    nlog('Diagnose Blick Platz',k,':',/ip 0 /.test(candSummary(S.pc.localDescription&&S.pc.localDescription.sdp))
+      ?'keine echte IP beim Host (nur .local, Freigabe fehlt)':'Rückscan gelesen, Kind nie gehört (WLAN oder Zeitfrist)');
     raumHinweis=blickHostHinweis(P.name);
     toast(raumHinweis,9000);rebuildRoster();
   },BLICK_HOST_HINWEIS_MS);
@@ -222,6 +231,20 @@ function blickHostHinweis(name){
     return wer+' kommt nicht direkt rein. '+SCHUL_WLAN+' '+wer+' soll sich im Moodle-Kurs anmelden und den Code '+roomCode+' eingeben.';
   return wer+' kommt nicht direkt rein. '+blickHinweisText();
 }
+// „Nächster Platz“: für ein Kind, das gescannt hat und nicht wiederkommt, oder wenn zwei zugleich anstehen.
+function blickNaechsterKnopf(){
+  const qr=$('room-qr');if(!qr||!BLICK_SERIELL)return;
+  let b=$('btn-naechster-platz');
+  if(!b){b=document.createElement('button');b.id='btn-naechster-platz';b.type='button';b.className='btn btn-ghost';
+    b.textContent='⏭ Nächster Platz';qr.insertAdjacentElement('afterend',b);
+    b.onclick=()=>{if(!blick)return;
+      const frei=Object.keys(blick.slots).filter(k=>blick.slots[k].state==='frei').map(Number).sort((a,b)=>a-b);
+      if(frei.length<2){toast('Es gibt keinen weiteren freien Platz.');return;}
+      const jetzt=(blick.zeiger&&frei.indexOf(blick.zeiger)>=0)?blick.zeiger:frei[0];
+      blick.zeiger=frei[(frei.indexOf(jetzt)+1)%frei.length];
+      nlog('Nächster Platz: QR zeigt jetzt Platz',blick.zeiger);blickZeigen();};}
+  b.style.display=$('room-qr').style.display==='none'?'none':'';
+}
 function blickZeigen(){
   if(!blick)return;
   $('blick-wrap').style.display='flex';
@@ -233,6 +256,7 @@ function blickZeigen(){
   if(!code){$('room-qr').style.display='none';$('blick-voll').style.display='block';return;}
   $('blick-voll').style.display='none';
   zeichneQR('room-qr',code,520);
+  blickNaechsterKnopf();
 }
 // Dauer-Scan mit der Frontkamera (Kinder halten ihren Antwort-Code davor)
 async function blickKamera(run){
@@ -342,7 +366,10 @@ async function blickRaumGescannt(txt){
       setStatus('room-status','✓ Drin! Warte, bis '+esc(R.host||'der Host')+' startet …','ok');
       show('room');publishG(myG);startRtt();
     };
-    dc.onclose=()=>{if(joinConnected&&blickJoin&&blickJoin.run===run)onHostLost();};
+    dc.onclose=()=>{if(joinConnected&&blickJoin&&blickJoin.run===run){
+      // v16.61: Ohne Glossar gibt es keinen Weg für einen neuen Handschlag; der Platz ist weg. Klar sagen, was hilft.
+      nlog('Blick-Verbindung abgerissen ·',sichtText());
+      leaveToHome('Die Verbindung zum Raum ist weg. Tippe auf Beitreten und scanne den Raum-Code neu.');}};
     dc.onmessage=ev=>{try{joinOnMsg(JSON.parse(ev.data));}catch(err){}};
   };
   try{
@@ -361,6 +388,8 @@ async function blickRaumGescannt(txt){
   const offerSdp=sdpBau('o',S.u,S.p,S.fp,S.cands);
   setTimeout(()=>{
     if(!blickJoin||blickJoin.run!==run||joinConnected)return;
+    nlog('Diagnose Blick-Beitritt:',S.cands.length&&S.cands.every(c=>/\.local$/i.test(c.a))
+      ?'keine echte IP beim Host (nur .local)':'Rückscan fehlt oder WLAN trennt (am Host prüfen)');
     netScheitern(pc,'Blick-Beitritt Platz '+S.k,offerSdp,'Host hat noch nicht gescannt oder WLAN trennt die Geräte; die Zeile am Host entscheidet');
     setStatus('blick-status','Noch nicht drin? Scanne den Raum-Code neu. Vielleicht war dein Platz schon besetzt. '+blickHinweisText(),'warn');   // v16.59
   },BLICK_HINWEIS_MS);

@@ -5,6 +5,8 @@
    alle ({t:'ss'}). Niemand scheidet aus: wer verunglückt, zerfällt zu Futter
    und kommt nach 3 s mit einer kleinen Schlange zurück. Gezählt werden
    gefressene Äpfel in 90 s. */
+// v16.61: Joypad über einen Alias, damit Suiten diese Datei auch ohne js/fx/joypad.js laden (stille Attrappe)
+const snJp=typeof Joypad!=='undefined'?Joypad:{an:()=>false,ein(){},aus(){},stick:()=>({reset(){}}),kreuz:()=>({}),wischen(){},beiWechsel(){}};
 const SN_C=32,SN_R=24,SN_TAKT=110,SN_ZEIT=90000,SN_ZURUECK=3000,SN_FUTTER=5;
 const SN_DIR=[[0,-1],[1,0],[0,1],[-1,0]];
 function snFrei(st,belegt,i){return i>=0&&i<SN_C*SN_R&&!belegt.has(i);}
@@ -93,8 +95,7 @@ const gSchlange={
     b.animate([{background:'rgba(255,209,102,.55)',borderColor:'#ffd166'},{background:'#0b101c'}],{duration:SAFT_RUHIG?120:260,easing:'ease-out'});
   },
   hinweis(){const g=$('g-schlange'),h=g&&g.querySelector&&g.querySelector('.hint');if(!h)return;
-    const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
-    h.textContent=(pc?'Pfeiltasten, W A S D oder die Knöpfe lenken.':'Wische auf dem Feld oder tippe die Knöpfe.')
+    h.textContent=(snJp.an()?'Wische auf dem Feld oder lenke mit dem Steuerkreuz.':'Pfeiltasten oder W A S D lenken.')   // v16.61: Kreuz nur bei Berührung
       +' Friss Äpfel! Wer anstößt, kommt nach 3 Sekunden zurück.';},
   onRt(from,d){
     if(d.t==='sd'&&isHost){this.wunsch[from]=d.d;return;}
@@ -133,7 +134,8 @@ const gSchlange={
       const p=st[0]?st[0].p:0,f=n=>n+(n===1?' Apfel':' Äpfel'),b=alleinBestmarke('aepfel',p,f);
       setTimeout(()=>{if(game===gSchlange)showOverlay(b.neu&&b.alt>0?'🎉 Neue Bestmarke!':'🐍 '+f(p)+' gefressen!',(b.neu&&b.alt>0?f(p)+'. ':'')+b.text);},700);
       return;}
-    setTimeout(()=>{if(game===gSchlange)showOverlay(st[0]&&st[0].j===myJid?'🏆 Du hast am meisten gefressen!':'✨ '+nameOf(st[0]?st[0].j:'')+' hat am meisten gefressen!',
+    // Codex P0 (16.12.): Gleichstand an der Spitze ist Gleichstand, nie ein Sieger nach der Reihenfolge der Plätze (ergebnisRang, ui.js)
+    setTimeout(()=>{if(game===gSchlange)ergebnisRang(st,'Du hast am meisten gefressen!',n=>n+' hat am meisten gefressen!',
       st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '));},700);
   },
   zeichne(){
@@ -181,16 +183,15 @@ const gSchlange={
 };
 addEventListener('keydown',e=>{
   if(gameId!=='schlange')return;
-  const m={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3}[e.key];
+  const k=String(e.key||''),m={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3}[k.length===1?k.toLowerCase():k];   // v16.61: auch mit Feststelltaste
   if(m!==undefined){gSchlange.richtung(m);e.preventDefault();}
 });
-(function(){                                          // Wischen auf dem Feld, dazu Tipp-Knöpfe
-  const cv=$('sn-cv');let sx=0,sy=0,an=false;
-  cv.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;an=true;e.preventDefault();});
-  cv.addEventListener('pointermove',e=>{if(!an||gameId!=='schlange')return;const dx=e.clientX-sx,dy=e.clientY-sy;
-    if(Math.hypot(dx,dy)>16){an=false;gSchlange.richtung(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));}});
-  cv.addEventListener('pointerup',()=>{an=false;});
-  $('sn-pad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b){gSchlange.richtung(+b.dataset.d);e.preventDefault();}});
+(function(){                                          // v16.61 Joypad: Wischen ohne Abheben, Steuerkreuz statt Knopfreihe
+  const cv=$('sn-cv'),pad=$('sn-pad');
+  if(typeof Joypad==='undefined'||!cv||typeof cv.addEventListener!=='function')return;
+  snJp.wischen(cv,{schwelle:16,aktiv:()=>gameId==='schlange',onDir:d=>gSchlange.richtung(d)});
+  if(pad&&pad.classList&&typeof pad.classList.add==='function')snJp.kreuz(pad,{onDir:d=>{if(gameId==='schlange')gSchlange.richtung(d);}});
+  snJp.beiWechsel(()=>{if(game===gSchlange)gSchlange.hinweis();});
 })();
 
 registerGame('schlange',gSchlange);

@@ -11,9 +11,11 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.re
   $('s-'+id).classList.add('active');}
 function setStatus(el,msg,cls){const e=$(el);if(!e)return;
   e.className='status '+(cls||'info');
-  e.innerHTML=(cls==='info'?'<span class="dot"></span> ':'')+msg;}
+  // v16.60 (Gewerk symbole, Liste U1): bekanntes Emoji-Präfix → Symbol; Text bleibt wie bisher (Namen dort schon esc())
+  const p=typeof Sym!=='undefined'?Sym.praefix(msg):[null,msg];
+  e.innerHTML=(cls==='info'?'<span class="dot"></span> ':'')+(p[0]?Sym.html(p[0])+p[1]:msg);}
 let toastT=null;
-function toast(msg,ms){const t=$('toast');t.textContent=msg;t.style.display='block';
+function toast(msg,ms){const t=$('toast');if(typeof Sym!=='undefined')Sym.text(t,msg);else t.textContent=msg;t.style.display='block';   // v16.60: Präfix → Symbol, Rest Textknoten
   clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms||3200);}
 // v16.54 Versionsabgleich (Zero 16.12.): Gast und Gastgeber tragen APP_VERSION in jeder Meldung.
 // Fremde Angaben gelten nur in der Form „arena-v16.54“ (sie landen auch in innerHTML), sonst als ältere Fassung.

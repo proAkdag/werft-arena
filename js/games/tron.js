@@ -2,6 +2,8 @@
 // v10.1: Startpositionen aus der Feldgröße abgeleitet (vorher hart 320)
 function tronStarts(W,H){const M=30;
   return [{x:M,y:H/2,d:1},{x:W-M,y:H/2,d:3},{x:W/2,y:M,d:2},{x:W/2,y:H-M,d:0}];}
+// v16.61: Joypad über einen Alias, damit Suiten diese Datei auch ohne js/fx/joypad.js laden (stille Attrappe)
+const trJp=typeof Joypad!=='undefined'?Joypad:{an:()=>false,ein(){},aus(){},stick:()=>({reset(){}}),kreuz:()=>({}),wischen(){},beiWechsel(){}};
 const gTron={
   title:'🌀 Lichtspur',
   W:320,H:320,SP:2.3,starts:null,
@@ -46,15 +48,13 @@ const gTron={
   knoepfe(){
     const g=$('g-tron'),cv=$('tron-cv');if(!g||!cv||!g.querySelector)return;
     if(!$('tron-pad')&&document.createElement){
-      const pad=document.createElement('div');pad.className='snpad';pad.id='tron-pad';
-      pad.innerHTML='<button type="button" data-d="3" aria-label="links">◀</button><button type="button" data-d="0" aria-label="hoch">▲</button>'
-        +'<button type="button" data-d="2" aria-label="runter">▼</button><button type="button" data-d="1" aria-label="rechts">▶</button>';
-      pad.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-d]');if(b&&gameId==='tron'){gTron.turn(+b.dataset.d);e.preventDefault();}});
+      const pad=document.createElement('div');pad.className='snpad';pad.id='tron-pad';   // v16.61: Steuerkreuz (Joypad) statt Knopfreihe
+      trJp.kreuz(pad,{onDir:d=>{if(gameId==='tron')gTron.turn(d);}});
+      trJp.beiWechsel(()=>{if(game===gTron)gTron.knoepfe();});
       const h=g.querySelector('.hint');if(h&&h.parentNode===g)g.insertBefore(pad,h);else g.appendChild(pad);
     }
     const h=g.querySelector('.hint');if(!h)return;
-    const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
-    h.textContent=(pc?'Pfeiltasten, W A S D oder die Knöpfe lenken.':'Wische auf dem Feld oder tippe die Knöpfe.')
+    h.textContent=(trJp.an()?'Wische auf dem Feld oder lenke mit dem Steuerkreuz.':'Pfeiltasten oder W A S D lenken.')
       +' Berühre keine Spur! Wer 3 Runden gewinnt, hat gewonnen.';
   },
   knopfLicht(d){
@@ -187,19 +187,13 @@ const gTron={
 };
 addEventListener('keydown',e=>{
   if(gameId!=='tron')return;
-  const m={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3}[e.key];
+  const k=String(e.key||''),m={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3}[k.length===1?k.toLowerCase():k];   // v16.61: auch mit Feststelltaste
   if(m!==undefined){gTron.turn(m);e.preventDefault();}
 });
-(function(){
-  const cv=$('tron-cv');let sx=0,sy=0,armed=false;
-  cv.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;armed=true;e.preventDefault();});
-  cv.addEventListener('pointermove',e=>{
-    if(!armed||gameId!=='tron')return;
-    const dx=e.clientX-sx,dy=e.clientY-sy;
-    if(Math.hypot(dx,dy)>18){armed=false;
-      gTron.turn(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));}
-  });
-  cv.addEventListener('pointerup',()=>{armed=false;});
+(function(){                                          // v16.61 Joypad: Wischen ohne Abheben (der Anker wandert mit)
+  const cv=$('tron-cv');
+  if(typeof Joypad==='undefined'||!cv||typeof cv.addEventListener!=='function')return;
+  trJp.wischen(cv,{schwelle:18,aktiv:()=>gameId==='tron',onDir:d=>gTron.turn(d)});
 })();
 
 registerGame('tron',gTron);

@@ -20,13 +20,15 @@ function wsCall(fn,params){
   const to=ac?setTimeout(()=>ac.abort(),15000):null;
   const t0=Date.now();                               // v16.0: Glossar-Antwortzeit fürs Netz-Protokoll
   const done=()=>{if(to)clearTimeout(to);};
+  let bytes=0;                                       // v16.61 Z59: Antwortgröße für die Messzeile (glossar.js)
   return fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
     body:parts.join('&'),signal:ac?ac.signal:undefined}).then(r=>{done();
       try{const d=r.headers&&r.headers.get&&r.headers.get('date');
         if(d){const p=Date.parse(d);if(p)srvOffset=p-Date.now();}}catch(e){}
-      return r.json();}).then(j=>{
-      if(j&&j.exception)throw new Error(j.message||j.exception);netGl(Date.now()-t0,true);return j;})
-    .catch(e=>{done();netGl(Date.now()-t0,false);throw (ac&&ac.signal.aborted)?new Error('Zeitüberschreitung — Netz prüfen'):e;});
+      // Test-Gerüste kennen oft nur json(): dann ohne Größe
+      return typeof r.text==='function'?r.text().then(t=>{bytes=t.length;return JSON.parse(t);}):r.json();}).then(j=>{
+      if(j&&j.exception)throw new Error(j.message||j.exception);netGl(Date.now()-t0,true);if(typeof glMess==='function')glMess(fn,Date.now()-t0,true,bytes);return j;})
+    .catch(e=>{done();netGl(Date.now()-t0,false);if(typeof glMess==='function')glMess(fn,Date.now()-t0,false,bytes);throw (ac&&ac.signal.aborted)?new Error('Zeitüberschreitung — Netz prüfen'):e;});
 }
 function fetchToken(base,user,pass){
   const body=new URLSearchParams({username:user,password:pass,service:'moodle_mobile_app'});
@@ -51,6 +53,32 @@ function fetchToken(base,user,pass){
 
 // ── Glossar-Kanal (Cross-Schüler) ────────────────────────────
 const MB='WA2_';
+// ── v16.61 Z59 BUCHSTABEN-FÄCHER (Antigravity, glossar_meinung.md §3) ──
+// Moodle filtert mod_glossary_get_entries_by_letter nach dem Anfangsbuchstaben des Begriffs. Darum beginnt
+// jeder Raum-Eintrag mit einem Buchstaben, der fest aus dem Raumcode folgt (G_WA2_12345_all_…), die Lobby mit L.
+// Ein Raum liest dann nur sein Fach statt des ganzen Glossars. Langzeit-Daten (WA2_DATA_…) und Räume älterer
+// Geräte bleiben in der alten Form unter W. Das Gerät filtert weiter selbst nach Präfix: liefert der Server
+// trotz Buchstabe alles, stimmt das Ergebnis trotzdem, nur ohne Ersparnis.
+const GL_FACH='ABCDEFGHIJKMNOPQRSTUVXYZ';           // 24 Fächer: ohne L (Lobby) und W (alte Form, DATA)
+const glAltForm=new Set();                           // Räume in alter Form (von einem älteren Gerät eröffnet)
+// Brücke (Entscheid Orchestrator 16.12.): Ein neuer Host schreibt zusätzlich in alter Form, was ein Gerät vor v16.61
+// braucht, um den Raum in der Lobby zu sehen und beim Beitritt den Fassungshinweis zu bekommen (Lobby-Eintrag, Anker,
+// ein Schnappschuss nur mit Fassung, ohne Spieldaten). Mitspielen kann das alte Gerät nicht; es wird zum Aktualisieren
+// aufgefordert. lobby.js und host.js schreiben die Brücke.
+let glBruecke=true;
+function glBuchstabe(bereich){
+  if(bereich==='LOBBY')return 'L';
+  if(/^\d{5}$/.test(bereich||'')&&!glAltForm.has(bereich))return GL_FACH[parseInt(bereich,10)%GL_FACH.length];
+  return '';
+}
+function glPraefix(bereich){const b=glBuchstabe(bereich);return (b?b+'_':'')+MB+bereich+'_';}
+// Begriff ohne Fach-Buchstaben, wenn er zur Arena gehört (WA2_…), sonst ''.
+function glKern(c){
+  c=c||'';
+  if(c.indexOf(MB)===0)return c;
+  if(c.length>2&&c.charAt(1)==='_'&&c.indexOf(MB,2)===2)return c.slice(2);
+  return '';
+}
 function mbDecode(txt){
   let d=txt||'';const i=d.indexOf('WADATA:');if(i<0)return null;
   d=d.slice(i+7).split('<')[0].replace(/\s/g,'');
@@ -63,16 +91,18 @@ function mbDecode(txt){
 const GL_MAX=5000;   // v13.8 (Codex A8): Lesebudget — die alte 1000er-Decke machte Einträge dahinter unsichtbar
 async function glRead(bereich){
   let all=[];
+  const letter=glBuchstabe(bereich)||'ALL';             // v16.61 Z59: nur das eigene Fach
   for(let from=0;from<GL_MAX;from+=200){
-    const r=await wsCall('mod_glossary_get_entries_by_letter',{id:glId,letter:'ALL',from,limit:200});
+    const r=await wsCall('mod_glossary_get_entries_by_letter',{id:glId,letter,from,limit:200});
     const es=(r&&r.entries)||[];
     all=all.concat(es);
     if(es.length<200||(r&&r.count&&all.length>=r.count))break;
   }
-  glZaehlung(all);
+  if(letter==='ALL')glZaehlung(all);                     // der Füllstand zählt nur volle Lesungen
+  else if(typeof glFachGelesen==='function')glFachGelesen(letter,all);                       // glossar.js: Fachgröße, filtert der Server?
   if(all.length>=GL_MAX)clog('⚠ Glossar über Lesebudget ('+GL_MAX+') — Sweep/Aufräumen nötig, Einträge dahinter sind UNSICHTBAR');
   const out={};
-  const prefix=MB+bereich+'_';
+  const prefix=glPraefix(bereich);
   const es=all.filter(e=>(e.concept||'').indexOf(prefix)===0)
     .sort((a,b)=>a.id-b.id);                     // aufsteigend → letzter gewinnt pro Slot
   for(const e of es){
@@ -103,8 +133,9 @@ function glOwned(map,slotPrefix){
   }
   return out;
 }
-async function glPut(bereich,slot,obj){
-  const prefix=MB+bereich+'_'+slot;
+async function glPut(bereich,slot,obj,alteForm){
+  // v16.61 Z59: mit Fach-Buchstaben · alteForm → WA2_<bereich>_… (Brücke für Geräte vor v16.61, eigene Löschkette)
+  const prefix=(alteForm?MB+bereich+'_':glPraefix(bereich))+slot;
   const concept=prefix+'_'+now();
   const def='WADATA:'+b64enc(JSON.stringify(obj));
   const a=await wsCall('mod_glossary_add_entry',
@@ -122,8 +153,9 @@ async function glSweepMine(nurBereich){
   const pf=nurBereich?MB+nurBereich+'_':null;
   for(const k in glIds){
     if(!glIds[k])continue;
-    if(pf){if(k.indexOf(pf)!==0)continue;}
-    else if(GL_KEEP.some(p=>k.indexOf(p)===0))continue;
+    const kk=glKern(k);                                    // v16.61: Schlüssel tragen den Fach-Buchstaben
+    if(pf){if(kk.indexOf(pf)!==0)continue;}
+    else if(GL_KEEP.some(p=>kk.indexOf(p)===0))continue;
     try{await wsCall('mod_glossary_delete_entry',{entryid:glIds[k]});}catch(e){}
     glIds[k]=null;
   }
@@ -157,8 +189,8 @@ async function glSweepStale(excludeRoom){
   // (die räumt ein Lehrerkonto: ⚙ → Glossar aufräumen).
   let fremdDarf=true;
   for(const e of all){
-    const c=e.concept||'';
-    if(c.indexOf(MB)!==0)continue;
+    const c=glKern(e.concept);                         // v16.61: alte Form und Fächer
+    if(!c)continue;
     if(c.indexOf(MB+'DATA')===0)continue;              // Langzeit-Daten: nie
     if(excludeRoom&&c.indexOf(MB+excludeRoom+'_')===0)continue;
     const ts=e.timemodified||e.timecreated||0;
@@ -176,12 +208,38 @@ async function glSweepStale(excludeRoom){
 }
 // Alter eines Glossar-Werts in ms — Server-Schreibzeit bevorzugt, Client-t als Notnagel.
 function glAge(v){return v&&v._ts?Math.max(0,srvNow()-v._ts):(v&&v.t?Math.max(0,now()-v.t):1e12);}
+// v16.61 Z59 (Codex Punkt 1): Kurs der Seite, in der die Arena läuft. Im Moodle-SCORM-Spieler ist der Rahmen
+// gleicher Herkunft und trägt M.cfg.courseId; in der PWA, der Moodle-App oder fremdem Rahmen gibt es keinen → 0.
+function glKursAusRahmen(){
+  try{
+    let w=window;
+    for(let i=0;i<5&&w;i++){
+      const M=w.M,c=M&&M.cfg&&(M.cfg.courseId||M.cfg.courseid);
+      if(c)return +c;
+      if(w===w.parent)break;w=w.parent;
+    }
+  }catch(e){}                                           // fremde Herkunft: kein Zugriff
+  return 0;
+}
 async function loadGlossaries(){
   try{
     const courses=await wsCall('core_enrol_get_users_courses',{userid:myUserId});
     const cids=(courses||[]).map(c=>c.id);const cp={};cids.forEach((id,i)=>cp['courseids['+i+']']=id);
+    const kname={};(courses||[]).forEach(c=>{kname[c.id]=c.shortname||c.fullname||('Kurs '+c.id);});
     const g=await wsCall('mod_glossary_get_glossaries_by_courses',cp);
-    glList=((g&&g.glossaries)||[]).map(x=>({id:x.id,name:x.name}));
+    let gl=((g&&g.glossaries)||[]).map(x=>({id:x.id,name:x.name,kurs:x.course,kursName:kname[x.course]||''}));
+    // v16.61 Z59: nur der eigene Kurs, wenn die Seite ihn kennt (sonst alle Kurse, mit Kursnamen in der Auswahl) ·
+    // darin nur Glossare mit „Arena“ im Namen, sobald es eins gibt (sonst alle wie bisher)
+    // Die Arena-Kennung zählt nur im erkannten Kurs: ohne Kurs würde ein „Arena“-Glossar eines anderen Kurses das
+    // Klassen-Glossar verdrängen, und die gespeicherte Wahl spränge still um.
+    const kurs=glKursAusRahmen();
+    let arena=[];
+    if(kurs){
+      const nur=gl.filter(x=>x.kurs===kurs);
+      if(nur.length){gl=nur;arena=gl.filter(x=>/arena/i.test(x.name||''));if(arena.length)gl=arena;}
+    }
+    glList=gl;
+    if(kurs)clog('Glossare: Kurs',kurs,'·',gl.length,'zur Wahl',arena.length?'(mit Arena-Kennung)':'');
   }catch(e){glList=[];clog('gloss err',e.message||e);}
   const saved=loadCfg().glId;
   glId=(saved&&glList.some(x=>x.id===saved))?saved:(glList.length?glList[0].id:0);
@@ -189,8 +247,10 @@ async function loadGlossaries(){
 }
 // Server-Auswahl an ZWEI Stellen (Startseite + Einstellungen) — immer synchron
 function syncServerUI(){
+  const mehrKurse=new Set(glList.map(x=>x.kurs)).size>1;   // v16.61: dann den Kurs dazuschreiben
   const opts=glList.length
-    ?glList.map(x=>'<option value="'+x.id+'"'+(x.id===glId?' selected':'')+'>'+esc(x.name)+'</option>').join('')
+    ?glList.map(x=>'<option value="'+x.id+'"'+(x.id===glId?' selected':'')+'>'+esc(x.name)
+      +(mehrKurse&&x.kursName?' · '+esc(x.kursName):'')+'</option>').join('')
     :'<option value="">Kein Server gefunden — Glossar im Kurs anlegen!</option>';
   ['home-glossary','set-glossary'].forEach(id=>{const el=$(id);if(el)el.innerHTML=opts;});
   const h=$('home-glossary');
@@ -205,15 +265,26 @@ function onServerPick(v){
 }
 // Joiner-Auto-Suche: Raum in allen Glossaren finden
 function glName(){const g=glList.find(x=>x.id===glId);return g?g.name:('#'+glId);}
-async function glFindRoom(){
+// v16.61 Z59: mitAlt → findet der Fach-Buchstabe nichts, auch die alte Form lesen (Raum eines älteren Geräts,
+// ein Aufruf mehr je Glossar). Gefunden in alter Form → dieser Raum bleibt für Lesen und Schreiben in alter Form.
+async function glFindRoom(mitAlt){
   const order=[glId,...glList.map(g=>g.id).filter(id=>id&&id!==glId)].filter(Boolean);
+  const echt=m=>m&&m.room&&m.room.room===roomCode;
   for(const gid of order){
     const old=glId;glId=gid;
-    const m=await glReadRoom().catch(()=>null);
+    let m=await glReadRoom().catch(()=>null);
     // v10.7: nur ein ECHTER Raum zählt (room-Anker mit passendem Code) —
     // liegengebliebene sig_/st_-Leichen unter gleichem Code führten Joiner
     // sonst ins falsche Glossar (Host und Spieler sahen sich nie).
-    if(m&&m.room&&m.room.room===roomCode){if(gid!==old)clog('Raum in Glossar #'+gid);return m;}
+    if(!echt(m)&&mitAlt&&glBuchstabe(roomCode)){
+      glAltForm.add(roomCode);
+      m=await glReadRoom().catch(()=>null);
+      // Brücke eines neuen Hosts (Anker mit v) ist kein alter Raum: dann weiter nach der neuen Form suchen
+      if(echt(m)&&m.room.v){clog('Raum',roomCode,'nur als Brücke gefunden, neuer Host');m=null;}
+      if(echt(m))clog('Raum',roomCode,'in alter Form (älteres Gerät)');
+      else glAltForm.delete(roomCode);
+    }
+    if(echt(m)){if(gid!==old)clog('Raum in Glossar #'+gid);return m;}
     glId=old;
   }
   return null;

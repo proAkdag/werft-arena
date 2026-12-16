@@ -95,10 +95,10 @@ $('btn-exit').onclick=()=>{
     exitArm=now();
     b.classList.add('arm');
     b.textContent=isHost?(typeof soloMode!=='undefined'&&soloMode?'Zurück ins Menü?':'Alle ins Menü?'):'Raum verlassen?';
-    setTimeout(()=>{exitArm=0;b.classList.remove('arm');b.textContent='✕';},3000);   // Zustand MIT Optik entschärfen
+    setTimeout(()=>{exitArm=0;b.classList.remove('arm');Sym.text(b,'✕');},3000);   // Zustand MIT Optik entschärfen
     return;
   }
-  exitArm=0;b.classList.remove('arm');b.textContent='✕';
+  exitArm=0;b.classList.remove('arm');Sym.text(b,'✕');
   if(isHost)publishCtrl({c:'menu'});
   else leaveToHome('Du hast den Raum verlassen.');
 };
@@ -128,7 +128,8 @@ tonKnopf();
   if(!geht||!b)return;
   b.style.display='';
   const istVoll=()=>!!(d.fullscreenElement||d.webkitFullscreenElement);
-  const zeigen=()=>{b.textContent=istVoll()?'🗗':'⛶';b.title=istVoll()?'Vollbild verlassen':'Vollbild';};
+  const zeigen=()=>{Sym.text(b,istVoll()?'🗗':'⛶');   // v16.60: Symbol
+   b.title=istVoll()?'Vollbild verlassen':'Vollbild';};
   b.onclick=()=>{try{
     if(istVoll())(d.exitFullscreen||d.webkitExitFullscreen).call(d);
     else (el.requestFullscreen||el.webkitRequestFullscreen).call(el);
@@ -151,13 +152,13 @@ $('btn-netcopy').onclick=async()=>{
 $('btn-glclean').onclick=async function(){
   if(!cfg||!cfg.token||!glId){toast('Erst anmelden.');return;}
   if(!this.dataset.armed){this.dataset.armed='1';this.textContent='Wirklich? Löscht alte Arena-Einträge';
-    setTimeout(()=>{delete this.dataset.armed;this.textContent='🧹 Glossar aufräumen';},4000);return;}
+    setTimeout(()=>{delete this.dataset.armed;Sym.text(this,'🧹 Glossar aufräumen');},4000);return;}
   delete this.dataset.armed;this.disabled=true;this.textContent='Räume auf …';
   try{
     const r=await glAufraeumen((ok,nein,n)=>{this.textContent='Räume auf … '+(ok+nein)+'/'+n;});
     toast(r.ok+' alte Einträge gelöscht'+(r.nein?' · '+r.nein+' nicht erlaubt (nur mit Lehrerkonto)':'')+'.');
   }catch(e){toast('Aufräumen fehlgeschlagen: '+(e.message||e));}
-  this.disabled=false;this.textContent='🧹 Glossar aufräumen';
+  this.disabled=false;Sym.text(this,'🧹 Glossar aufräumen');
   $('set-netz').textContent=netZustand();};
 $('btn-set-close').onclick=()=>{$('settings').style.display='none';};
 $('set-glossary').onchange=function(){onServerPick(this.value);};

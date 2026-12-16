@@ -10,7 +10,13 @@
 // Der Herzschlag läuft IMMER weiter (auch im Raum/Spiel, 1 Write/8 s); nur der
 // Lobby-POLL pausiert im Raum (A2-Lehre: Loops nie doppelt).
 const LB_BEREICH='LOBBY',LB_HB=8000,LB_POLL=4000,LB_STALE=25000;
-let lbHbTimer=null,lbPollTimer=null,lbPollBusy=false;
+// v16.61 Z59 (Antigravity §4): Im Raum und im Spiel kann niemand beitreten — dort schreibt der Herzschlag nur, wenn
+// seit dem letzten Schreiben 20 s vergangen sind (beim 8-s-Takt also alle 24 s statt 8 s). Ändert sich der Status,
+// schreibt der nächste Takt sofort.
+// Wer so selten schreibt, gilt erst nach 60 s als weg (LB_STALE_RUHIG). Ältere Geräte (vor v16.61) lesen die Lobby in
+// alter Form (WA2_LOBBY) und sehen neue Geräte gar nicht, und umgekehrt.
+const LB_HB_RUHIG=20000,LB_STALE_RUHIG=60000;
+let lbHbTimer=null,lbPollTimer=null,lbPollBusy=false,lbHbZuletzt=0,lbHbStatus='';
 let lbLast={};                                         // v13.5 (Codex A7): uid → letzte Lebenszeit (srv-ms) — w.o. prüft echte Presence
 function lbLebt(uid){const s=lbLast[uid];return !!(s&&srvNow()-s<60000);}
 
@@ -27,13 +33,30 @@ function lbPresence(){
 }
 function lbWriteHb(){
   if(!myUserId||!glId)return;
-  glPut(LB_BEREICH,'p_'+myUserId,lbPresence()).catch(()=>{});
+  const p=lbPresence();lbHbZuletzt=now();lbHbStatus=p.s+'|'+(p.room||'')+'|'+(p.n||'');
+  glPut(LB_BEREICH,'p_'+myUserId,p).catch(()=>{});
+  lbBruecke(p);
+}
+function lbHbTakt(){                                   // v16.61: alle 8 s; im Raum/Spiel nur jeder dritte Takt, außer der Status änderte sich
+  if(!myUserId||!glId)return;
+  const p=lbPresence(),st=p.s+'|'+(p.room||'')+'|'+(p.n||'');
+  const takt=(p.s==='spiel'||p.s==='raum')?LB_HB_RUHIG:0;
+  if(st!==lbHbStatus||now()-lbHbZuletzt>=takt)lbWriteHb();
+  else lbBruecke(p);
+}
+// Brücke (moodle.js glBruecke): Wer einen öffentlichen Raum anbietet, steht alle 16 s auch in der alten Lobby
+// (WA2_LOBBY). Ältere Geräte werten Einträge bis 25 s als frisch und sehen so das Raum-Angebot.
+let lbAltZuletzt=0;
+function lbBruecke(p){
+  if(!glBruecke||p.s!=='host'||!p.room||now()-lbAltZuletzt<16000)return;
+  lbAltZuletzt=now();
+  glPut(LB_BEREICH,'p_'+myUserId,p,true).catch(()=>{});
 }
 function startLobby(){
   stopLobbyPoll();
   if(lbHbTimer)clearInterval(lbHbTimer);
   lbWriteHb();
-  lbHbTimer=setInterval(lbWriteHb,LB_HB);
+  lbHbTimer=setInterval(lbHbTakt,LB_HB);
   lbPollTimer=setInterval(lbPoll,LB_POLL);
   lbPoll();
 }
@@ -61,7 +84,7 @@ function renderLobby(pres){
     if(!v||!v.uid)continue;
     lbLast[v.uid]=srvNow()-glAge(v);                   // v13.5: Presence-Gedächtnis (auch eigene/stale)
     if(v.uid===myUserId)continue;
-    if(glAge(v)>=LB_STALE)continue;                    // offline ab 25 s — v13.5 (Codex A9): SERVER-Schreibzeit statt Client-t
+    if(glAge(v)>=((v.s==='spiel'||v.s==='raum')?LB_STALE_RUHIG:LB_STALE))continue;   // offline ab 25 s (im Raum/Spiel 60 s) — v13.5 (Codex A9): SERVER-Schreibzeit statt Client-t
     leute.push(v);
     if(v.s==='host'&&v.room&&(v.n||1)<(v.max||MAXPLAYERS))raeume.push(v);
   }

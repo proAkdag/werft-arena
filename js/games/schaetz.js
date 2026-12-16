@@ -135,10 +135,9 @@ const gSchaetz={
   },
   ende(L){
     const st=roster.map(([j])=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p);
-    const best=st[0];
-    setTimeout(()=>{if(game!==gSchaetz)return;
-      showOverlay(best&&best.j===myJid?'🏆 Du schätzt am besten!':'✨ '+nameOf(best?best.j:'')+' schätzt am besten!',
-        st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '));},400);
+    setTimeout(()=>{if(game!==gSchaetz)return;   // v16.60 (S1): geteilte Spitze = Gleichstand, nie Sieger nach Reihenfolge
+      ergebnisRang(st,'Du schätzt am besten!',n=>n+' schätzt am besten!',
+        st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '),L.gen);},400);
   },
   zeigeWarten(t){$('sch2-frage').textContent=t;$('sch2-runde').textContent='';$('sch2-erg').innerHTML='';
     $('sch2-ein').style.display='none';$('sch2-stopp').style.display='none';$('sch2-cv').style.display='none';},

@@ -194,9 +194,9 @@ const gMalen={
     if(L.phase==='ende'&&!this._ende){
       this._ende=true;clearInterval(this.loop);this.loop=0;
       const st=orderIds().map(j=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p);
-      setTimeout(()=>{if(game!==gMalen)return;
-        showOverlay(st[0]&&st[0].j===myJid?'🏆 Du hast die meisten Punkte!':'✨ '+nameOf(st[0]?st[0].j:'')+' hat die meisten Punkte!',
-          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(' · '));},700);
+      setTimeout(()=>{if(game!==gMalen)return;   // v16.60 (S1): Gleichstand fair
+        ergebnisRang(st,'Du hast die meisten Punkte!',n=>n+' hat die meisten Punkte!',
+          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(' · '),L.gen);},700);
     }
   },
   feedZeichnen(L,m){

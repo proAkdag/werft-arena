@@ -5,16 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Werft-Arena · Mehrspieler</title>
 <!-- GATE-ALLOW: fetch() ruft nur die Schul-Logineo selbst auf (login/token.php + webservice/rest/server.php) — das IST der Schulmodus (Anmeldung, Glossar als Briefkasten fürs Verbinden). Kein Drittanbieter, keine Kinderdaten nach außen; ohne Anmeldung läuft die Arena ganz ohne Netz (Solo, Blick-Beitritt). Bestand seit v2, bewusst (WERFT_MULTIPLAYER.md). -->
-<script src="pwa/frueh.js?v=b375b33508"></script>
-<link rel="stylesheet" href="css/base.css?v=b375b33508">
-<link rel="stylesheet" href="css/games.css?v=b375b33508">
-<link rel="stylesheet" href="css/g_koop.css?v=b375b33508">
-<link rel="stylesheet" href="css/g_stern.css?v=b375b33508">
-<link rel="stylesheet" href="css/g_bojen.css?v=b375b33508">
-<link rel="stylesheet" href="css/g_panzer.css?v=b375b33508">
-<link rel="stylesheet" href="css/chrome.css?v=b375b33508">
-<link rel="stylesheet" href="css/sperre.css?v=b375b33508">
-<link rel="stylesheet" href="pwa/huelle.css?v=b375b33508">
+<script src="pwa/frueh.js?v=5a0d3df2b2"></script>
+<link rel="stylesheet" href="css/base.css?v=5a0d3df2b2">
+<link rel="stylesheet" href="css/games.css?v=5a0d3df2b2">
+<link rel="stylesheet" href="css/g_koop.css?v=5a0d3df2b2">
+<link rel="stylesheet" href="css/g_stern.css?v=5a0d3df2b2">
+<link rel="stylesheet" href="css/g_bojen.css?v=5a0d3df2b2">
+<link rel="stylesheet" href="css/g_panzer.css?v=5a0d3df2b2">
+<link rel="stylesheet" href="css/chrome.css?v=5a0d3df2b2">
+<link rel="stylesheet" href="css/sperre.css?v=5a0d3df2b2">
+<link rel="stylesheet" href="css/joypad.css?v=5a0d3df2b2">
+<link rel="stylesheet" href="pwa/huelle.css?v=5a0d3df2b2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -25,8 +26,8 @@
 </head>
 <body>
 
-<button class="gear" id="btn-gear" title="Einstellungen" aria-label="Einstellungen">⚙</button>
-<button class="gear vollbild" id="btn-voll" title="Vollbild" aria-label="Vollbild an oder aus" style="display:none">⛶</button><!-- v16.6: Moodle-Fenster zu klein --><!-- v13.6 (Codex D2): echtes Control -->
+<button class="gear" id="btn-gear" title="Einstellungen" aria-label="Einstellungen"><i data-sym="einstellungen"></i></button>
+<button class="gear vollbild" id="btn-voll" title="Vollbild" aria-label="Vollbild an oder aus" style="display:none"><i data-sym="vollbild"></i></button><!-- v16.6: Moodle-Fenster zu klein --><!-- v13.6 (Codex D2): echtes Control -->
 <div class="toast" id="toast"></div>
 
 <!-- LOGIN -->
@@ -38,13 +39,13 @@
   <div class="card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:2px">
     <div class="field" style="margin:0"><label>Dein Name</label>
       <input type="text" id="start-name" maxlength="14" placeholder="Wie heißt du?"></div>
-    <button class="btn btn-a" id="btn-blick-host">🎮 Raum eröffnen</button>
-    <button class="btn btn-b" id="btn-blick-join">📷 Beitreten</button>
+    <button class="btn btn-a" id="btn-blick-host"><i data-sym="raum"></i>Raum eröffnen</button>
+    <button class="btn btn-b" id="btn-blick-join"><i data-sym="beitreten"></i>Beitreten</button>
     <div class="hint">Alle im selben WLAN. Wer eröffnet, zeigt einen Code — die anderen scannen ihn.</div>
     <hr class="divider">
     <button class="btn btn-c" id="btn-solo">🤖 Alleine üben</button>
   </div>
-  <button class="btn btn-ghost" id="btn-login-zeigen" style="max-width:420px">🏫 Mit Logineo anmelden</button>
+  <button class="btn btn-ghost" id="btn-login-zeigen" style="max-width:420px"><i data-sym="schule"></i>Mit Logineo anmelden</button>
   <div class="card" id="login-karte" style="display:none">
     <div class="field"><label>Moodle-Adresse</label>
       <input type="text" id="cfg-base" placeholder="https://…logineonrw-lms.de"></div>
@@ -67,18 +68,18 @@
   <div class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="field" style="margin:0"><label>Dein Name</label>
       <input type="text" id="my-name" maxlength="14"></div>
-    <div class="field" style="margin:0" id="server-wrap"><label>🌐 Server</label>
+    <div class="field" style="margin:0" id="server-wrap"><label><i data-sym="server"></i>Server</label>
       <select id="home-glossary" style="width:100%;padding:12px;background:var(--bg);
         border:1px solid var(--border);border-radius:12px;color:var(--text);font:15px system-ui"></select>
       <div class="hint" style="margin-top:5px;text-align:left;color:var(--warn)" id="server-hint">
         ⚠ Alle Mitspieler müssen auf demselben Server sein!</div></div>
     <hr class="divider">
-    <button class="btn btn-a" id="btn-host">🎮 Raum eröffnen</button>
-    <button class="btn btn-b" id="btn-blick-join2">📷 Beitreten mit Kamera</button>
+    <button class="btn btn-a" id="btn-host"><i data-sym="raum"></i>Raum eröffnen</button>
+    <button class="btn btn-b" id="btn-blick-join2"><i data-sym="beitreten"></i>Beitreten mit Kamera</button>
     <label class="hint" style="display:flex;gap:8px;align-items:center;justify-content:center;cursor:pointer;margin:0">
-      <input type="checkbox" id="host-privat" style="width:auto">🔒 Privat — Beitritt nur mit Code</label><!-- v14.0 (Zero) -->
+      <input type="checkbox" id="host-privat" style="width:auto"><i data-sym="schloss"></i>Privat — Beitritt nur mit Code</label><!-- v14.0 (Zero) -->
     <!-- v14.0 (Zero): Code-Eingabe war als Aufklapp-Detail zu versteckt — eigener Knopf -->
-    <button class="btn btn-ghost" id="btn-code-zeigen">🔑 Mit Raum-Code beitreten</button>
+    <button class="btn btn-ghost" id="btn-code-zeigen"><i data-sym="schluessel"></i>Mit Raum-Code beitreten</button>
     <div id="code-reihe" style="display:none">
       <input type="text" id="join-code" placeholder="Code" maxlength="5" inputmode="numeric"
         style="text-align:center;font-size:24px;letter-spacing:10px;font-weight:900;margin-top:8px">
@@ -108,11 +109,11 @@
     <button class="btn btn-a" data-solo="4">🤖 Robo — starker Allrounder</button>
     <button class="btn btn-b" data-solo="5">👑 Omega — gibt alles</button>
     <hr class="divider">
-    <button class="btn btn-ghost" id="btn-allein">🧭 Ganz allein — ohne Bot</button>
-    <button class="btn btn-ghost" id="btn-geist">👻 Geist-Rennen</button>
+    <button class="btn btn-ghost" id="btn-allein"><i data-sym="kompass"></i>Ganz allein — ohne Bot</button>
+    <button class="btn btn-ghost" id="btn-geist"><i data-sym="geist"></i>Geist-Rennen</button>
   </div>
   <div class="hint" id="solo-tafel" style="min-height:0"></div>
-  <span class="hint" style="cursor:pointer" id="btn-solo-back">← Zurück</span>
+  <span class="hint" style="cursor:pointer" id="btn-solo-back"><i data-sym="zurueck"></i>Zurück</span>
 </div>
 
 <!-- GAST-START (Notfall-P2P) -->
@@ -125,14 +126,14 @@
       <input type="text" id="guest-name" maxlength="14"></div>
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;cursor:pointer;color:var(--text)">
       <input type="checkbox" id="guest-boost" style="width:auto;margin-top:3px">
-      <span>🎤 Turbo-Verbindung (einmalige Mikrofon-Freigabe — es wird nichts aufgenommen).
+      <span><i data-sym="mikrofon"></i>Turbo-Verbindung (einmalige Mikrofon-Freigabe — es wird nichts aufgenommen).
       Hilft, wenn die Verbindung nicht zustande kommt.</span></label>
     <hr class="divider">
-    <button class="btn btn-a" id="btn-guest-host">🎮 Raum eröffnen</button>
+    <button class="btn btn-a" id="btn-guest-host"><i data-sym="raum"></i>Raum eröffnen</button>
     <div class="hint">oder</div>
-    <button class="btn btn-b" id="btn-guest-join">🔎 Beitreten (Code scannen / einfügen)</button>
+    <button class="btn btn-b" id="btn-guest-join"><i data-sym="lupe"></i>Beitreten (Code scannen / einfügen)</button>
   </div>
-  <span class="hint" style="cursor:pointer" id="btn-guest-back">← Zurück</span>
+  <span class="hint" style="cursor:pointer" id="btn-guest-back"><i data-sym="zurueck"></i>Zurück</span>
 </div>
 
 <!-- GAST-HANDSHAKE (QR / Teilen / Einfügen) -->
@@ -145,20 +146,20 @@
       border-radius:10px;display:none"></canvas>
     <div class="hint" id="hand-hint"></div>
     <div style="display:flex;gap:8px" id="hand-outbtns">
-      <button class="btn btn-ghost" id="hand-share" style="flex:1">📤 Teilen</button>
-      <button class="btn btn-ghost" id="hand-copy" style="flex:1">📋 Kopieren</button>
+      <button class="btn btn-ghost" id="hand-share" style="flex:1"><i data-sym="teilen"></i>Teilen</button>
+      <button class="btn btn-ghost" id="hand-copy" style="flex:1"><i data-sym="kopieren"></i>Kopieren</button>
     </div>
     <hr class="divider" id="hand-sep">
     <div style="font-weight:800" id="hand-in-title"></div>
-    <button class="btn btn-a" id="hand-scan">📷 Scannen</button>
+    <button class="btn btn-a" id="hand-scan"><i data-sym="beitreten"></i>Scannen</button>
     <textarea id="hand-paste" rows="2" placeholder="… oder Code hier einfügen"
       style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;
       color:var(--text);padding:8px;font-size:12px"></textarea>
     <button class="btn btn-ghost" id="hand-take">Code übernehmen</button>
     <div class="status info" id="hand-status" style="display:none"></div>
   </div>
-  <button class="btn btn-c" id="hand-next" style="max-width:400px;display:none">➕ Nächsten Mitspieler einladen</button>
-  <button class="btn btn-c" id="hand-start" style="max-width:400px;display:none">🚦 Los geht's!</button>
+  <button class="btn btn-c" id="hand-next" style="max-width:400px;display:none"><i data-sym="plus"></i>Nächsten Mitspieler einladen</button>
+  <button class="btn btn-c" id="hand-start" style="max-width:400px;display:none"><i data-sym="los"></i>Los geht's!</button>
   <button class="btn btn-ghost" id="hand-cancel" style="max-width:400px">Abbrechen</button>
 </div>
 
@@ -168,7 +169,7 @@
   <video id="scan-video" playsinline muted style="max-width:94vw;max-height:70vh;border-radius:12px"></video>
   <canvas id="scan-cv" style="display:none"></canvas>
   <div class="hint" style="color:#fff">Richte die Kamera auf den QR-Code des Mitspielers</div>
-  <button class="btn btn-ghost" id="scan-wechsel" style="max-width:300px">🔄 Kamera wechseln</button>
+  <button class="btn btn-ghost" id="scan-wechsel" style="max-width:300px"><i data-sym="kamera-wechsel"></i>Kamera wechseln</button>
   <button class="btn btn-ghost" id="scan-cancel" style="max-width:300px">Abbrechen</button>
 </div>
 
@@ -180,8 +181,8 @@
     <div class="blickschritt">Dreh dein iPad um und halte es vor die Kamera von <strong id="blick-host">dem Host</strong>.</div>
     <canvas id="blick-qr" class="blickqr"></canvas>
     <div id="blick-status" class="status info"></div>
-    <button class="btn btn-ghost" id="btn-antwort-teilen" type="button">📤 Antwort schicken (ohne Kamera)</button>
-    <button class="btn btn-ghost" id="btn-blick-neu">📷 Nochmal scannen</button>
+    <button class="btn btn-ghost" id="btn-antwort-teilen" type="button"><i data-sym="teilen"></i>Antwort schicken (ohne Kamera)</button>
+    <button class="btn btn-ghost" id="btn-blick-neu"><i data-sym="beitreten"></i>Nochmal scannen</button>
   </div>
   <button class="btn btn-ghost" id="btn-blick-abbr" style="max-width:400px">Abbrechen</button>
 </div>
@@ -192,15 +193,15 @@
   <div class="title" id="auf-titel" style="font-size:clamp(26px,6vw,36px)">Wer spielt?</div>
   <div class="card" style="text-align:center;display:flex;flex-direction:column;gap:12px">
     <div style="display:flex;gap:10px">
-      <button class="btn btn-a" id="auf-ich" style="flex:1">🙋 Ich spiele</button>
-      <button class="btn btn-ghost" id="auf-zu" style="flex:1">👀 Ich schaue zu</button>
+      <button class="btn btn-a" id="auf-ich" style="flex:1"><i data-sym="melden"></i>Ich spiele</button>
+      <button class="btn btn-ghost" id="auf-zu" style="flex:1"><i data-sym="auge"></i>Ich schaue zu</button>
     </div>
     <div class="chips" id="auf-chips"></div>
     <div class="hint" id="auf-hint"></div>
     <div id="auf-host" style="display:none;flex-direction:column;gap:8px">
-      <button class="btn btn-c" id="auf-los">🚦 Los geht's!</button>
-      <button class="btn btn-c" id="auf-los2">🎲 Zwei auslosen</button>
-      <button class="btn btn-b" id="auf-turnier">🏆 Turnier mit allen</button>
+      <button class="btn btn-c" id="auf-los"><i data-sym="los"></i>Los geht's!</button>
+      <button class="btn btn-c" id="auf-los2"><i data-sym="wuerfel"></i>Zwei auslosen</button>
+      <button class="btn btn-b" id="auf-turnier"><i data-sym="pokal"></i>Turnier mit allen</button>
     </div>
   </div>
   <button class="btn btn-ghost" id="auf-abbr" style="max-width:400px">Zurück zum Menü</button>
@@ -209,7 +210,7 @@
 <!-- RAUM-TURNIER (v16.9): Baum zwischen den Duellen -->
 <div class="screen" id="s-rt">
   <div class="logo">WERFT-ARENA · TURNIER</div>
-  <div class="title" id="rt-titel" style="font-size:clamp(24px,5.5vw,34px)">🏆 Turnier</div>
+  <div class="title" id="rt-titel" style="font-size:clamp(24px,5.5vw,34px)"><i data-sym="pokal"></i>Turnier</div>
   <div class="rtbaum" id="rt-baum"></div>
   <div class="card" style="text-align:center;display:flex;flex-direction:column;gap:10px">
     <div class="rtnaechst" id="rt-naechst"></div>
@@ -230,14 +231,14 @@
     <div id="blick-wrap" class="blickwrap" style="display:none">
       <div class="blickschritt"><b>1</b> Mitspieler tippen „📷 Beitreten“ und scannen diesen Code</div>
       <canvas id="room-qr" class="blickqr"></canvas>
-      <button class="btn btn-ghost" id="btn-einladen" type="button">📤 Einladen (Link teilen)</button>
-      <button class="btn btn-ghost" id="btn-antwort-einfuegen" type="button">📋 Antwort einfügen (ohne Kamera)</button>
+      <button class="btn btn-ghost" id="btn-einladen" type="button"><i data-sym="teilen"></i>Einladen (Link teilen)</button>
+      <button class="btn btn-ghost" id="btn-antwort-einfuegen" type="button"><i data-sym="kopieren"></i>Antwort einfügen (ohne Kamera)</button>
       <div class="hint" id="blick-voll" style="display:none">Alle Plätze sind belegt.</div>
       <div id="room-cam-wrap" class="blickcam" style="display:none">
         <video id="room-cam" playsinline muted autoplay></video>
-        <button class="btn btn-a" id="room-cam-start" type="button" style="display:none">📷 Kamera starten</button>
+        <button class="btn btn-a" id="room-cam-start" type="button" style="display:none"><i data-sym="beitreten"></i>Kamera starten</button>
         <div class="blickschritt" id="room-cam-text"><b>2</b> Dann halten sie ihren Antwort-Code vor diese Kamera</div>
-        <button class="btn btn-ghost camwechsel" id="room-cam-wechsel" type="button">🔄 Kamera wechseln</button>
+        <button class="btn btn-ghost camwechsel" id="room-cam-wechsel" type="button"><i data-sym="kamera-wechsel"></i>Kamera wechseln</button>
       </div>
       <canvas id="room-cam-cv" style="display:none"></canvas>
     </div>
@@ -245,9 +246,9 @@
     <div id="room-status" class="status info"><span class="dot"></span> Verbinde …</div>
     <div class="hint" id="room-channel"></div>
     <div class="hint" id="room-wege"></div><!-- v16.57: wie viele Mitspieler Blitz, wie viele ruhig -->
-    <button class="btn btn-ghost" id="btn-mik-hilfe" type="button" style="display:none">🎤 Mikrofon gesperrt? So erlaubst du es.</button><!-- v16.58 -->
+    <button class="btn btn-ghost" id="btn-mik-hilfe" type="button" style="display:none"><i data-sym="mikrofon"></i>Mikrofon gesperrt? So erlaubst du es.</button><!-- v16.58 -->
     <button class="btn btn-ghost" id="btn-blitz-link" type="button" style="display:none">⚡ Für schnelle Spiele: Arena über den Link öffnen</button>
-    <button class="btn btn-c" id="btn-start" style="display:none" disabled>🚦 Los geht's!</button>
+    <button class="btn btn-c" id="btn-start" style="display:none" disabled><i data-sym="los"></i>Los geht's!</button>
   </div>
   <button class="btn btn-ghost" id="btn-room-cancel" style="max-width:400px">Abbrechen</button>
 </div>
@@ -258,12 +259,12 @@
   <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
     <div class="chips" id="menu-chips"></div>
     <div class="connbadge fast" id="conn-badge"><span>⚡</span><span id="conn-badge-t">Blitz-Verbindung</span></div>
-    <button class="btn btn-ghost zufallbtn" id="btn-zufall">🎲 Überrasch mich!</button>
+    <button class="btn btn-ghost zufallbtn" id="btn-zufall"><i data-sym="wuerfel"></i>Überrasch mich!</button>
   </div>
   <!-- v13.3 UI-Handoff: Kategorien (.gcat) — neue Spiele als weitere .tile in die passende .gcat -->
   <div class="gamecats">
     <div class="gcat">
-      <div class="gcat-head"><span>⚔ Duell</span><span class="gc-n">genau 2 Spieler</span></div>
+      <div class="gcat-head"><span><i data-sym="duell"></i>Duell</span><span class="gc-n">genau 2 Spieler</span></div>
       <div class="tiles">
         <div class="tile rt" data-g="pong" data-max="2" data-duell="1"><div class="em">🏓</div><div class="nm">Pong</div>
           <div class="ds">Wird immer schneller — erster mit 5!</div></div>
@@ -278,7 +279,7 @@
       </div>
     </div>
     <div class="gcat">
-      <div class="gcat-head"><span>🏁 Alle gegen alle</span><span class="gc-n">2–8 Spieler</span></div>
+      <div class="gcat-head"><span><i data-sym="ziel"></i>Alle gegen alle</span><span class="gc-n">2–8 Spieler</span></div>
       <div class="tiles">
         <div class="tile" data-g="run"><div class="em">🏃</div><div class="nm">Blitzrechnen</div>
           <div class="ds">Wer schafft zuerst 20 Aufgaben?</div></div>
@@ -309,7 +310,7 @@
       </div>
     </div>
     <div class="gcat">
-      <div class="gcat-head"><span>🤝 Team &amp; Gruppe</span><span class="gc-n">zusammen spielen</span></div>
+      <div class="gcat-head"><span><i data-sym="team"></i>Team &amp; Gruppe</span><span class="gc-n">zusammen spielen</span></div>
       <div class="tiles">
         <div class="tile" data-g="team"><div class="em">🤝</div><div class="nm">Team-Race</div>
           <div class="ds">Aufgaben ZUSAMMEN — jedes Level weniger Zeit!</div></div>
@@ -330,7 +331,7 @@
     <div class="chips" id="play-chips" style="justify-content:flex-start"></div>
     <div class="mid" id="ph-mid"></div>
     <button class="leavebtn tonbtn" id="btn-ton" title="Ton an/aus" aria-label="Ton an oder aus">🔊</button><!-- v16.5 -->
-    <button class="leavebtn" id="btn-exit" title="Beenden">✕</button>
+    <button class="leavebtn" id="btn-exit" title="Beenden"><i data-sym="kreuz"></i></button>
   </div>
   <div class="zuschauband" id="zuschauer-band" style="display:none"></div><!-- v16.9 -->
 
@@ -352,7 +353,7 @@
     <div class="wjkopf" id="wj-kopf"></div>
     <div class="hint" id="wj-info" style="text-align:center;min-height:22px"></div>
     <div class="wjfelder" id="wj-felder"></div>
-    <button class="btn btn-a" id="wj-fertig" style="display:none;max-width:320px">✋ Fertig!</button>
+    <button class="btn btn-a" id="wj-fertig" style="display:none;max-width:320px"><i data-sym="hand"></i>Fertig!</button>
     <div id="wj-pruef" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
   </div>
   <div id="g-bombe" style="display:none;width:100%;max-width:440px;flex-direction:column;align-items:center;gap:10px">
@@ -435,7 +436,7 @@
     </div>
     <div class="hint" id="fl-stand"></div>
     <div style="display:flex;gap:10px;width:100%;max-width:420px">
-      <button class="btn btn-ghost" id="fl-neu" style="flex:1">🎲 Neu verteilen</button>
+      <button class="btn btn-ghost" id="fl-neu" style="flex:1"><i data-sym="wuerfel"></i>Neu verteilen</button>
       <button class="btn btn-a" id="fl-ready" style="flex:1">Bereit ✓</button>
     </div>
   </div>
@@ -497,7 +498,7 @@
   <div id="g-panzer" style="display:none;flex-direction:column;align-items:center;gap:8px">
     <div class="chips" id="pz-stand"></div>
     <canvas id="pz-cv" width="480" height="320" class="pzcv"></canvas>
-    <button type="button" class="btn btn-b pzfeuer" id="pz-feuer">💥 Feuer</button>
+    <button type="button" class="btn btn-b pzfeuer" id="pz-feuer"><i data-sym="treffer"></i>Feuer</button>
     <div class="hint">Ein Finger fährt. Tippe mit einem zweiten Finger auf dein Ziel, dann dreht der Turm und schießt. Feuer schießt dorthin, wohin der Turm zeigt.</div>
   </div>
   <div id="g-koop" style="display:none;flex-direction:column;align-items:center;gap:8px">
@@ -532,7 +533,7 @@
     <div class="schboard" id="sch-board"></div>
     <div class="mmsg" id="sch-msg" style="font-size:16px"></div>
     <div id="sch-promo" style="display:none;gap:8px"></div>
-    <button class="btn btn-ghost" id="sch-resign" style="max-width:220px;display:none;padding:9px;font-size:14px">🏳 Aufgeben</button>
+    <button class="btn btn-ghost" id="sch-resign" style="max-width:220px;display:none;padding:9px;font-size:14px"><i data-sym="aufgeben"></i>Aufgeben</button>
   </div>
 
   <!-- Imposter -->
@@ -541,8 +542,8 @@
       <div id="imp-cardtxt"></div>
       <button class="btn btn-a" id="imp-ok" style="margin-top:14px">Verstanden ✓</button>
     </div>
-    <button class="btn btn-ghost imppeek" id="imp-peek" style="max-width:280px;display:none">👁 Gedrückt halten: Karte zeigen</button>
-    <button class="btn btn-c" id="imp-resolve" style="max-width:280px;display:none">🔎 Auflösen</button>
+    <button class="btn btn-ghost imppeek" id="imp-peek" style="max-width:280px;display:none"><i data-sym="auge"></i>Gedrückt halten: Karte zeigen</button>
+    <button class="btn btn-c" id="imp-resolve" style="max-width:280px;display:none"><i data-sym="lupe"></i>Auflösen</button>
     <div class="mmsg" id="imp-msg" style="font-size:16px"></div>
   </div>
 </div>
@@ -556,9 +557,9 @@
     <div class="ovspruch" id="ov-spruch" style="display:none"></div>
     <div class="ovsterne" id="ov-sterne" style="display:none"></div>
     <button class="btn btn-a" id="btn-ov-weiter" style="display:none">▶ Nächstes Level</button>
-    <button class="btn btn-a" id="btn-rematch">🔁 Rückspiel!</button>
-    <button class="btn btn-ghost" id="btn-tomenu">🎮 Anderes Spiel</button>
-    <button class="btn btn-ghost" id="btn-ov-peek">👁 Spielfeld ansehen</button>
+    <button class="btn btn-a" id="btn-rematch"><i data-sym="nochmal"></i>Rückspiel!</button>
+    <button class="btn btn-ghost" id="btn-tomenu"><i data-sym="raum"></i>Anderes Spiel</button>
+    <button class="btn btn-ghost" id="btn-ov-peek"><i data-sym="auge"></i>Spielfeld ansehen</button>
     <div class="hint" id="ov-wait" style="display:none"></div>
     <button class="btn btn-ghost" id="btn-ov-leave" style="display:none">Raum verlassen</button>
   </div>
@@ -567,7 +568,7 @@
 <!-- v16.36 LEVELWAHL (Kampagne): nur Host bzw. Solo sehen sie -->
 <div id="lvwahl" style="display:none">
   <div class="ovcard lv-karte">
-    <div class="lv-kopf"><button class="btn btn-ghost" id="lv-zurueck">← Zurück</button><div class="lv-titel" id="lv-titel"></div></div>
+    <div class="lv-kopf"><button class="btn btn-ghost" id="lv-zurueck"><i data-sym="zurueck"></i>Zurück</button><div class="lv-titel" id="lv-titel"></div></div>
     <div class="lv-liste" id="lv-liste"></div>
   </div>
 </div>
@@ -576,91 +577,94 @@
 <div id="settings" style="position:fixed;inset:0;background:rgba(10,13,19,.88);display:none;
   align-items:center;justify-content:center;z-index:65;padding:20px">
   <div class="ovcard" style="text-align:left;max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch">
-    <div style="font-weight:900;font-size:18px">⚙ Einstellungen</div>
-    <div class="field" style="margin:0"><label>🌐 Server (Glossar im Kurs)</label>
+    <div style="font-weight:900;font-size:18px"><i data-sym="einstellungen"></i>Einstellungen</div>
+    <div class="field" style="margin:0"><label><i data-sym="server"></i>Server (Glossar im Kurs)</label>
       <select id="set-glossary" style="width:100%;padding:11px;background:var(--bg);
         border:1px solid var(--border);border-radius:10px;color:var(--text);font:15px system-ui"></select></div>
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;color:var(--text)">
       <input type="checkbox" id="set-boost" style="width:auto;margin-top:3px">
-      <span>🎤 Blitz-Freigabe beim Beitreten anfragen (Mikrofon-Freigabe — es wird nichts aufgenommen; hilft iPads, sich direkt zu finden).</span></label>
+      <span><i data-sym="mikrofon"></i>Blitz-Freigabe beim Beitreten anfragen (Mikrofon-Freigabe — es wird nichts aufgenommen; hilft iPads, sich direkt zu finden).</span></label>
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;color:var(--text)">
       <input type="checkbox" id="set-klang" style="width:auto;margin-top:3px">
-      <span>🔊 Töne in den Spielen</span></label>
+      <span><i data-sym="ton"></i>Töne in den Spielen</span></label>
     <div class="tonregler"><span aria-hidden="true">🔈</span>
       <input type="range" id="set-lautst" min="0" max="100" step="5" aria-label="Lautstärke">
       <span aria-hidden="true">🔊</span><b id="set-lautst-w">60 %</b></div><!-- v16.5 (Zero): Ton regelbar -->
-    <div class="field" style="margin:0"><label>🩺 Verbindung</label>
+    <div class="field" style="margin:0"><label><i data-sym="verbindung"></i>Verbindung</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-ghost" id="btn-netcheck" style="width:auto;flex:1">Netz-Check</button>
         <button class="btn btn-ghost" id="btn-netcopy" style="width:auto;flex:1">Protokoll kopieren</button>
-        <button class="btn btn-ghost" id="btn-glclean" style="width:auto;flex:1">🧹 Glossar aufräumen</button></div>
+        <button class="btn btn-ghost" id="btn-glclean" style="width:auto;flex:1"><i data-sym="besen"></i>Glossar aufräumen</button></div>
       <pre id="set-netz" style="margin:8px 0 0;max-height:190px;overflow:auto;white-space:pre-wrap;
         font:11px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--border);
         border-radius:10px;padding:8px;color:var(--muted)"></pre></div>
-    <div class="hint" style="text-align:left">🔒 Schulmodus nutzt für die Blitz-Verbindung einen STUN-Dienst
+    <div class="hint" style="text-align:left"><i data-sym="schloss"></i>Schulmodus nutzt für die Blitz-Verbindung einen STUN-Dienst
       (stun.l.google.com): Google sieht dabei Verbindungs-Metadaten (IP/Ports), nie Namen oder
       Spielinhalte. Notfall-P2P per QR bleibt komplett im eigenen WLAN.</div><!-- v13.6 (Codex A11) -->
     <div class="hint" style="text-align:left" id="set-ver"></div>
-    <button class="btn btn-ghost" id="btn-schule-weg" type="button" style="display:none">🏫 Schule vergessen</button><!-- v16.57 -->
+    <button class="btn btn-ghost" id="btn-schule-weg" type="button" style="display:none"><i data-sym="schule"></i>Schule vergessen</button><!-- v16.57 -->
     <button class="btn btn-ghost" id="btn-set-close">Schließen</button>
   </div>
 </div>
 
-<button id="ov-back" class="ovback" style="display:none">📊 Ergebnis</button>
+<button id="ov-back" class="ovback" style="display:none"><i data-sym="ergebnis"></i>Ergebnis</button>
 <div id="bot-ecke" class="botecke" style="display:none" aria-hidden="true"></div>
 <div id="count"></div>
 <div id="dbglog"></div>
 
-<script src="vendor/qrcode.js?v=b375b33508"></script>
-<script src="vendor/jsqr.js?v=b375b33508"></script>
-<script src="js/core/header.js?v=b375b33508"></script>
-<script src="js/core/util.js?v=b375b33508"></script>
-<script src="js/core/state.js?v=b375b33508"></script>
-<script src="js/core/scorm.js?v=b375b33508"></script>
-<script src="js/core/moodle.js?v=b375b33508"></script>
-<script src="js/core/rtc.js?v=b375b33508"></script>
-<script src="js/core/netz.js?v=b375b33508"></script>
-<script src="js/core/host.js?v=b375b33508"></script>
-<script src="js/core/join.js?v=b375b33508"></script>
-<script src="js/core/ui.js?v=b375b33508"></script>
-<script src="js/core/duell.js?v=b375b33508"></script>
-<script src="js/core/raumturnier.js?v=b375b33508"></script>
-<script src="js/fx/klang.js?v=b375b33508"></script>
-<script src="js/fx/saft.js?v=b375b33508"></script>
-<script src="js/fx/bild.js?v=b375b33508"></script>
-<script src="js/fx/rahmen.js?v=b375b33508"></script>
-<script src="js/games/_registry.js?v=b375b33508"></script>
-<script src="js/games/run.js?v=b375b33508"></script>
-<script src="js/games/mu.js?v=b375b33508"></script>
-<script src="js/games/vier.js?v=b375b33508"></script>
-<script src="js/games/schaetz.js?v=b375b33508"></script>
-<script src="js/games/flotte.js?v=b375b33508"></script>
-<script src="js/games/bombe.js?v=b375b33508"></script>
-<script src="js/games/wort.js?v=b375b33508"></script>
-<script src="js/games/malen.js?v=b375b33508"></script>
-<script src="js/games/hockey.js?v=b375b33508"></script>
-<script src="js/games/schlange.js?v=b375b33508"></script>
-<script src="js/games/panzer.js?v=b375b33508"></script>
-<script src="js/games/koop.js?v=b375b33508"></script>
-<script src="js/games/leucht.js?v=b375b33508"></script>
-<script src="js/games/waage.js?v=b375b33508"></script>
-<script src="js/games/bojen.js?v=b375b33508"></script>
-<script src="js/games/team.js?v=b375b33508"></script>
-<script src="js/games/pong.js?v=b375b33508"></script>
-<script src="js/games/tron.js?v=b375b33508"></script>
-<script src="js/games/stern.js?v=b375b33508"></script>
-<script src="js/games/schach.js?v=b375b33508"></script>
-<script src="js/games/imp.js?v=b375b33508"></script>
-<script src="js/core/room.js?v=b375b33508"></script>
-<script src="js/core/lobby.js?v=b375b33508"></script>
-<script src="js/core/solo.js?v=b375b33508"></script>
-<script src="js/core/kampagne.js?v=b375b33508"></script>
-<script src="js/core/blick.js?v=b375b33508"></script>
-<script src="pwa/w1.js?v=b375b33508"></script>
-<script src="js/core/events.js?v=b375b33508"></script>
-<script src="js/core/guest.js?v=b375b33508"></script>
-<script src="js/core/sperre.js?v=b375b33508"></script>
-<script src="js/core/init.js?v=b375b33508"></script>
-<script src="pwa/huelle.js?v=b375b33508"></script>
+<script src="vendor/qrcode.js?v=5a0d3df2b2"></script>
+<script src="vendor/jsqr.js?v=5a0d3df2b2"></script>
+<script src="js/core/header.js?v=5a0d3df2b2"></script>
+<script src="js/fx/symbole.js?v=5a0d3df2b2"></script>
+<script src="js/core/util.js?v=5a0d3df2b2"></script>
+<script src="js/core/state.js?v=5a0d3df2b2"></script>
+<script src="js/core/scorm.js?v=5a0d3df2b2"></script>
+<script src="js/core/moodle.js?v=5a0d3df2b2"></script>
+<script src="js/core/rtc.js?v=5a0d3df2b2"></script>
+<script src="js/core/netz.js?v=5a0d3df2b2"></script>
+<script src="js/core/glossar.js?v=5a0d3df2b2"></script>
+<script src="js/core/host.js?v=5a0d3df2b2"></script>
+<script src="js/core/join.js?v=5a0d3df2b2"></script>
+<script src="js/core/ui.js?v=5a0d3df2b2"></script>
+<script src="js/core/duell.js?v=5a0d3df2b2"></script>
+<script src="js/core/raumturnier.js?v=5a0d3df2b2"></script>
+<script src="js/fx/klang.js?v=5a0d3df2b2"></script>
+<script src="js/fx/saft.js?v=5a0d3df2b2"></script>
+<script src="js/fx/bild.js?v=5a0d3df2b2"></script>
+<script src="js/fx/rahmen.js?v=5a0d3df2b2"></script>
+<script src="js/fx/joypad.js?v=5a0d3df2b2"></script>
+<script src="js/games/_registry.js?v=5a0d3df2b2"></script>
+<script src="js/games/run.js?v=5a0d3df2b2"></script>
+<script src="js/games/mu.js?v=5a0d3df2b2"></script>
+<script src="js/games/vier.js?v=5a0d3df2b2"></script>
+<script src="js/games/schaetz.js?v=5a0d3df2b2"></script>
+<script src="js/games/flotte.js?v=5a0d3df2b2"></script>
+<script src="js/games/bombe.js?v=5a0d3df2b2"></script>
+<script src="js/games/wort.js?v=5a0d3df2b2"></script>
+<script src="js/games/malen.js?v=5a0d3df2b2"></script>
+<script src="js/games/hockey.js?v=5a0d3df2b2"></script>
+<script src="js/games/schlange.js?v=5a0d3df2b2"></script>
+<script src="js/games/panzer.js?v=5a0d3df2b2"></script>
+<script src="js/games/koop.js?v=5a0d3df2b2"></script>
+<script src="js/games/leucht.js?v=5a0d3df2b2"></script>
+<script src="js/games/waage.js?v=5a0d3df2b2"></script>
+<script src="js/games/bojen.js?v=5a0d3df2b2"></script>
+<script src="js/games/team.js?v=5a0d3df2b2"></script>
+<script src="js/games/pong.js?v=5a0d3df2b2"></script>
+<script src="js/games/tron.js?v=5a0d3df2b2"></script>
+<script src="js/games/stern.js?v=5a0d3df2b2"></script>
+<script src="js/games/schach.js?v=5a0d3df2b2"></script>
+<script src="js/games/imp.js?v=5a0d3df2b2"></script>
+<script src="js/core/room.js?v=5a0d3df2b2"></script>
+<script src="js/core/lobby.js?v=5a0d3df2b2"></script>
+<script src="js/core/solo.js?v=5a0d3df2b2"></script>
+<script src="js/core/kampagne.js?v=5a0d3df2b2"></script>
+<script src="js/core/blick.js?v=5a0d3df2b2"></script>
+<script src="pwa/w1.js?v=5a0d3df2b2"></script>
+<script src="js/core/events.js?v=5a0d3df2b2"></script>
+<script src="js/core/guest.js?v=5a0d3df2b2"></script>
+<script src="js/core/sperre.js?v=5a0d3df2b2"></script>
+<script src="js/core/init.js?v=5a0d3df2b2"></script>
+<script src="pwa/huelle.js?v=5a0d3df2b2"></script>
 </body>
 </html>

@@ -51,14 +51,21 @@ function hkSchlaeger(m,zx,zy,links,dt){
   if(d>mx){dx*=mx/d;dy*=mx/d;}
   m[2]=dx/Math.max(dt,0.01);m[3]=dy/Math.max(dt,0.01);m[0]+=dx;m[1]+=dy;
 }
+// v16.61 (Antigravity C13): Tastatur führt den eigenen Schläger. Ziel = 60 vor dem Schläger in Tastenrichtung
+// (hkSchlaeger begrenzt Tempo und Hälfte). spiegel: der zweite Spieler sieht das Feld gespiegelt, ◀ heißt dann +x.
+const HK_TASTE={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
+function hkTastenZiel(m,tasten,spiegel){let x=0,y=0;
+  tasten.forEach(t=>{const v=HK_TASTE[t];if(v){x+=v[0];y+=v[1];}});
+  if(!x&&!y)return [m[0],m[1]];
+  const d=Math.hypot(x,y);if(spiegel)x=-x;return [m[0]+x/d*60,m[1]+y/d*60];}
 const gHockey={
   title:'🏒 Air-Hockey',
-  s:null,ziel:null,gegnerZiel:null,raf:0,lastFrame:0,lastPub:0,over:false,net:null,
+  s:null,ziel:null,gegnerZiel:null,raf:0,lastFrame:0,lastPub:0,over:false,net:null,tasten:new Set(),
   spielt(){return imDuell();},
   links(){return myJid===duellIds()[0];},              // der Chef spielt links
   init(){
     this.s={px:HK_W/2,py:HK_H/2,vx:0,vy:0,a:[60,HK_H/2,0,0],b:[HK_W-60,HK_H/2,0,0],sa:0,sb:0,pause:90};
-    this.ziel=null;this.gegnerZiel=null;this.over=false;this.lastFrame=0;this.fx={t:0};Saft.reset();
+    this.ziel=null;this.gegnerZiel=null;this.over=false;this.lastFrame=0;this.fx={t:0};this.tasten.clear();Saft.reset();
     this.punkte();this.hinweis();
     if(this.raf)cancelAnimationFrame(this.raf);
     const loop=()=>{this.tick();this.raf=requestAnimationFrame(loop);};this.raf=requestAnimationFrame(loop);
@@ -66,12 +73,13 @@ const gHockey={
   // fein B8: Hinweis je Gerät (Muster panzer.hinweis); die Maus führt den Schläger auch ohne Klick
   hinweis(){const g=$('g-hockey'),h=g&&g.querySelector&&g.querySelector('.hint');if(!h)return;
     const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
-    h.textContent=(pc?'Dein Schläger folgt der Maus.':'Zieh deinen Schläger mit dem Finger.')+' Wer zuerst 7 Tore hat, gewinnt.';},
+    h.textContent=(pc?'Dein Schläger folgt der Maus, oder W A S D und die Pfeile.':'Zieh deinen Schläger mit dem Finger.')+' Wer zuerst 7 Tore hat, gewinnt.';},
   // Anzeige-Koordinate ↔ Spielfeld: der zweite Spieler sieht gespiegelt
   spiegel(){return this.spielt()&&!this.links();},
   tick(){
     const t=performance.now(),dt=this.lastFrame?Math.min(3,(t-this.lastFrame)/16.67):1;this.lastFrame=t;
     const s=this.s;
+    if(this.tasten.size&&this.spielt()&&!this.over)this.ziel=hkTastenZiel(istChef()?s.a:s.b,this.tasten,this.spiegel());
     if(istChef()&&!this.over){
       // fein B8 (Betatest 2A): beim Anstoß gleitet der Bot in die Mitte seiner Hälfte (x 0,8 statt 0,75, damit er
       // den Puck nicht berührt, der nach einem Tor gegen ihn bei 0,7 liegt). Menschliche Gegner bleiben frei.
@@ -166,6 +174,13 @@ const gHockey={
     if(gHockey.spiegel())px=HK_W-px;gHockey.ziel=[px,py];e.preventDefault();};
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);setz(e);});
   cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons||e.pressure>0)setz(e);});
+  // v16.61 (C13): Tastatur. Loslassen hält den Schläger an, wo er ist (sonst liefe er noch zum letzten Ziel).
+  const fremd=e=>{const n=e.target&&e.target.tagName;return e.ctrlKey||e.metaKey||e.altKey||n==='INPUT'||n==='TEXTAREA'||n==='SELECT';};
+  const halt=()=>{const s=gHockey.s;if(s&&gHockey.spielt()){const m=istChef()?s.a:s.b;gHockey.ziel=[m[0],m[1]];}};
+  addEventListener('keydown',e=>{if(gameId!=='hockey'||fremd(e))return;const k=String(e.key||'').toLowerCase();
+    if(HK_TASTE[k]){gHockey.tasten.add(k);e.preventDefault();}});
+  addEventListener('keyup',e=>{if(gHockey.tasten.delete(String(e.key||'').toLowerCase())&&!gHockey.tasten.size&&gameId==='hockey')halt();});
+  addEventListener('blur',()=>{if(gHockey.tasten.size){gHockey.tasten.clear();if(gameId==='hockey')halt();}});
 })();
 
 registerGame('hockey',gHockey);

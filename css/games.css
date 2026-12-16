@@ -41,7 +41,13 @@
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 
   /* Mühle */
-  .muboard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:340px}
+  .muboard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:340px;position:relative}
+  /* v16.60 (Liste S8, Antigravity C11): Verbindungslinien zeigen die erlaubten Wege — nur waagerecht und senkrecht
+     (Regel seit v16.54). Rahmen + Mittelkreuz durch die Zellmitten, sichtbar in den Lücken zwischen den Feldern. */
+  .muboard::before{content:'';position:absolute;inset:calc((100% - 20px)/6);border:3px solid var(--border2);border-radius:2px;pointer-events:none;
+    background:linear-gradient(90deg,transparent calc(50% - 1.5px),var(--border2) calc(50% - 1.5px),var(--border2) calc(50% + 1.5px),transparent calc(50% + 1.5px)),
+               linear-gradient(0deg,transparent calc(50% - 1.5px),var(--border2) calc(50% - 1.5px),var(--border2) calc(50% + 1.5px),transparent calc(50% + 1.5px))}
+  .muboard>.mucell{position:relative;z-index:1}
   .mucell{aspect-ratio:1;background:linear-gradient(180deg,var(--surface2),var(--surface));
     border:1.5px solid var(--border);border-radius:14px;
     display:flex;align-items:center;justify-content:center;font-size:clamp(34px,11vw,58px);
@@ -53,7 +59,7 @@
   .mucell.sel{border-color:var(--gold);background:#241f10;box-shadow:0 0 20px -8px var(--glow-gold)}
   .mucell.can{border-color:var(--gold);border-style:dashed}
   .mucell.win{border-color:var(--ok);background:#0c2419;box-shadow:0 0 22px -8px var(--glow-c)}
-  .mucell.dim{opacity:.45}
+  .mucell.dim{filter:brightness(.5) saturate(.6)}   /* v16.60 (S8): gedimmt, aber deckend — sonst schimmern die Verbindungslinien durch das Feld */
   .mutimer{width:100%;max-width:340px;height:10px;background:#0b101c;border:1px solid var(--border);
     border-radius:6px;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
   .mutimer>div{height:100%;width:100%;background:linear-gradient(90deg,#f7c452,var(--gold));
@@ -146,8 +152,12 @@
   .vspalte.kann:hover,.vspalte.kann:active{background:rgba(255,209,102,.10)}
   .vzelle{aspect-ratio:1;border-radius:50%;background:#0a0f1f;box-shadow:inset 0 3px 6px rgba(0,0,0,.7);position:relative;overflow:hidden}
   .vzelle.H::after,.vzelle.J::after{content:'';position:absolute;inset:8%;border-radius:50%}
-  .vzelle.H::after{background:radial-gradient(circle at 35% 30%,#bfe0ff,#5aa7ff 55%,#2f6fc4);box-shadow:0 0 14px -2px var(--glow-a)}
-  .vzelle.J::after{background:radial-gradient(circle at 35% 30%,#ffd7c4,#ff8a5f 55%,#c45a34);box-shadow:0 0 14px -2px var(--glow-b)}
+  /* v16.60 (Liste U5, Antigravity B22): Steine unterscheiden sich auch in der Form, nicht nur in der Farbe —
+     Blau trägt einen Ring, Orange ein Kreuz (erste Hintergrund-Ebene, fällt mit dem Stein). */
+  #vier-brett{--v4-ring:radial-gradient(circle,transparent 0 20%,rgba(255,255,255,.88) 21% 30%,transparent 31%);
+    --v4-kreuz:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7l10 10M17 7L7 17' stroke='white' stroke-opacity='.9' stroke-width='3.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center/52% no-repeat}
+  .vzelle.H::after{background:var(--v4-ring),radial-gradient(circle at 35% 30%,#bfe0ff,#5aa7ff 55%,#2f6fc4);box-shadow:0 0 14px -2px var(--glow-a)}
+  .vzelle.J::after{background:var(--v4-kreuz),radial-gradient(circle at 35% 30%,#ffd7c4,#ff8a5f 55%,#c45a34);box-shadow:0 0 14px -2px var(--glow-b)}
   .vzelle.fall::after{animation:vfall .38s cubic-bezier(.45,0,.55,1.25)}
   @keyframes vfall{from{transform:translateY(calc(var(--fall) * 1.12))}to{transform:translateY(0)}}
   .vzelle.sieg{animation:siegpuls 1s ease-in-out infinite alternate}
@@ -282,8 +292,8 @@
   .zsbild{width:22px;height:22px;vertical-align:middle}
 
   /* v16.21 Bilder: Viererreihe, Flottenjagd, Bombe, Ehrung */
-  #vier-brett.mitbild .vzelle.H::after{background:var(--v4-H) center/100% 100% no-repeat}
-  #vier-brett.mitbild .vzelle.J::after{background:var(--v4-J) center/100% 100% no-repeat}
+  #vier-brett.mitbild .vzelle.H::after{background:var(--v4-ring),var(--v4-H) center/100% 100% no-repeat}   /* v16.60 (U5) Form auch auf dem Bild-Stein */
+  #vier-brett.mitbild .vzelle.J::after{background:var(--v4-kreuz),var(--v4-J) center/100% 100% no-repeat}
   .flbrett.mitbild .fz{background:var(--fl-w) center/cover}
   .flbrett.mitbild .fz.o{box-shadow:inset 0 0 0 3px rgba(255,209,102,.75)}
   .flbrett.mitbild .fz.w::after{inset:4%;border-radius:0;background:var(--fl-p) center/contain no-repeat}

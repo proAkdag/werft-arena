@@ -154,7 +154,6 @@ const gTeam={
   destroy(){if(this.raf)cancelAnimationFrame(this.raf);this.raf=0;this.level=1;this.tg=0;
     $('team-ready').style.display='none';}
 };
-$('team-input').addEventListener('keydown',e=>{if(e.key==='Enter')gTeam.submit();});
 // fein B11 (Betatest 2B): am PC nimmt das Feld nur Ziffern an (Ergebnisse sind nie negativ)
 $('team-input').addEventListener('input',e=>{const i=e.target,v=i.value.replace(/\D/g,'').slice(0,4);if(v!==i.value)i.value=v;});
 bindNumpad('team-pad','team-input',()=>gTeam.submit());   // v13.7: eigenes Pad statt iPad-Tastatur

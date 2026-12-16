@@ -13,7 +13,7 @@ function renderChips(elId){
     if(ohneBot&&jid==='bot')return;
     const d=document.createElement('div');d.className='chip';
     d.innerHTML='<span class="cd" style="background:'+colorOf(jid)+'"></span>'
-      +(jid===myJid?'<b>'+esc(name)+' (du)</b>':esc(name));
+      +(jid===myJid?'<b>'+esc(name)+(name==='Du'?'':' (du)')+'</b>':esc(name));   // v16.60 (Liste U9): nicht „Du (du)“
     el.appendChild(d);
   });
 }
@@ -39,6 +39,17 @@ function refreshBadge(){
     +((wegeZahl&&wegeZahl[1])?' ('+wegeZahl[1]+' ruhig)':'');   // v16.58
   refreshTiles();
 }
+// v16.60 (Liste S9, Antigravity C13): allein steht die eigene Bestmarke auf der Kachel (sonst die Beschreibung).
+// Schlüssel wie in alleinBestmarke()/kampagneRekord() der Spiele; Blitzrechnen aus der Geist-Bestzeit.
+const ALLEIN_KACHEL={bombe:['geloest',n=>n+(n===1?' Aufgabe':' Aufgaben')],leucht:['punkte',n=>n+(n===1?' Punkt':' Punkte')],
+  schlange:['aepfel',n=>n+(n===1?' Apfel':' Äpfel')],waage:['container',n=>n+' Container'],stern:['tore',n=>n+(n===1?' Tor':' Tore')]};
+function alleinKachelBest(g){
+  try{
+    if(g==='run'){const ms=soloMem().best.runMs;return ms?'Deine Bestzeit: '+(ms/1000).toFixed(1)+' s':'';}
+    const a=ALLEIN_KACHEL[g];if(!a||typeof kampagneRekordLesen!=='function')return '';
+    const v=kampagneRekordLesen(a[0],g);return v>0?'Deine Bestmarke: '+a[1](v):'';
+  }catch(e){return '';}
+}
 function refreshTiles(){
   const n=playerCount(),fast=roomTp==='p2p';
   document.querySelectorAll('.tile').forEach(el=>{
@@ -56,14 +67,25 @@ function refreshTiles(){
     else if(needRt&&!fast)lock='Braucht die Blitz-Verbindung.';
     el.classList.toggle('locked',!!lock);
     el.setAttribute('aria-disabled',lock?'true':'false');   // v13.8 (Codex D2): Hilfstechnik sieht die Sperre
-    ds.textContent=lock||(max===2&&n>2&&el.dataset.duell==='1'?'Zu zweit · die anderen schauen zu':ds.dataset.o);
+    ds.textContent=lock||(max===2&&n>2&&el.dataset.duell==='1'?'Zu zweit · die anderen schauen zu':
+      ((typeof soloAllein!=='undefined'&&soloAllein&&alleinKachelBest(el.dataset.g))||ds.dataset.o));
+    if(el.style)el.style.display=soloMode&&lock?'none':'';   // v16.60 (Liste U9): im Solo keine gesperrten Kacheln (Attrappe ohne style: nichts)
+  });
+  // v16.60 (Liste U9, Codex P1): im Solo keine leeren Mehrspieler-Gruppen; die Gruppen-Zeile sagt, mit wem man spielt
+  document.querySelectorAll('.gcat').forEach(c=>{
+    if(!c.style||typeof c.querySelectorAll!=='function')return;   // Regel 8: ohne echtes DOM nichts tun
+    const offen=[...c.querySelectorAll('.tile')].some(t=>!(t.classList&&t.classList.contains('locked')));
+    c.style.display=soloMode&&!offen?'none':'';
+    const gn=c.querySelector('.gc-n');if(!gn||!gn.dataset)return;
+    if(gn.dataset.o==null)gn.dataset.o=gn.textContent;
+    gn.textContent=!soloMode?gn.dataset.o:soloGeist?'gegen deinen Geist':(typeof soloAllein!=='undefined'&&soloAllein)?'allein':'mit '+nameOf('bot');
   });
   $('menu-hint').textContent=isHost?'Du wählst das Spiel für alle.':nameOf('0')+' wählt das Spiel …';
 }
 
 // v13.7: Werkstatt-Numpad (Muster mathe_kompass P1) — die iPad-Tastatur bleibt
-// zu (inputmode="none" am Feld), getippt wird hier; Hardware-Tastatur+Enter
-// funktionieren weiter über die bestehenden keydown-Handler der Spiele.
+// zu (inputmode="none" am Feld), getippt wird hier; Hardware-Tastatur (Ziffern, Rücktaste, Enter)
+// fängt seit v16.60 bindNumpad selbst ab (Liste S7).
 function bindNumpad(padId,inputId,onOk){
   $(padId).addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
@@ -72,6 +94,17 @@ function bindNumpad(padId,inputId,onOk){
     if(d!==undefined){if(i.value.replace(/\D/g,'').length<4)i.value+=d;}
     else if(b.dataset.act==='back')i.value=i.value.slice(0,-1);
     else if(b.dataset.act==='ok')onOk();
+  });
+  // v16.60 (Liste S7, Antigravity A15): Hardware-Tastatur am PC/iPad-Tastatur: Ziffern, Rücktaste, Enter.
+  // Nur wenn dieses Pad sichtbar ist und kein anderes Textfeld den Fokus hat.
+  document.addEventListener('keydown',e=>{
+    const p=$(padId),i=$(inputId);
+    if(!p||!i||i.disabled||e.ctrlKey||e.metaKey||e.altKey||!p.offsetParent)return;
+    const t=e.target;if(t&&t!==i&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+    if(t===i&&e.key!=='Enter')return;                    // Fokus im Feld: Ziffern tippt der Browser selbst
+    if(/^[0-9]$/.test(e.key)){if(i.value.replace(/\D/g,'').length<4)i.value+=e.key;e.preventDefault();}
+    else if(e.key==='Backspace'){i.value=i.value.slice(0,-1);e.preventDefault();}
+    else if(e.key==='Enter'){onOk();e.preventDefault();}
   });
 }
 
@@ -111,7 +144,7 @@ function startGame(g,fromRemote){
   if(soloMode)botMerk={};                              // v16.47 (Betatest A5/A6): Bot-Merkwerte gelten nur für ein Spiel; sonst hängen Team-Race, Wortjagd, Schach beim nächsten Öffnen
   gameId=g;game=G;
   $('overlay').classList.remove('active');
-  $('btn-rematch').textContent='🔁 Rückspiel!';
+  Sym.text($('btn-rematch'),'🔁 Rückspiel!');
   Object.keys(GAMES).forEach(k=>$('g-'+k).style.display='none');   // v11: Registry statt Handliste — neue Spiele brauchen diese Stelle nicht mehr
   $('g-'+g).style.display='flex';
   $('ph-mid').textContent=G.title;
@@ -151,24 +184,55 @@ const BOT_SPRUECHE={
 };
 // v16.41 (Bestellung panzer B5b): Solo, in dem der gewählte Kader-Bot wirklich mitspielt (nicht im Feldzug/allein: G.ohneBot(lv))
 function soloMitBot(){return typeof soloMode!=='undefined'&&soloMode&&!soloGeist&&!(typeof soloAllein!=='undefined'&&soloAllein)&&!(game&&typeof game.ohneBot==='function'&&game.ohneBot(levelNr));}
-function ovSpruch(title){
+// v16.60 (Liste S3, Codex P0): Das Ergebnis ist ein Wert, nicht der Titeltext.
+// erg = {art, gewinner:[jid…], runde}. art: 'sieg' (ich allein vorn) · 'andere' (jemand anders allein vorn) ·
+// 'gleich' (geteilte Spitze, keine Freischaltung) · 'fast' · 'bestmarke' · 'ende'. Fehlt erg, wird es EINMAL aus
+// dem heutigen Titel-Präfix abgeleitet (Übergang für Spiele, die noch kein erg geben). Figur, Spruch, Klang und
+// Solo-Sieg lesen nur noch erg, damit Titel künftig ohne Emoji (Symbole) auskommen.
+function ergebnisAusTitel(title){
+  const t=title||'';
+  const art=/^🏆/.test(t)?'sieg':/^✨/.test(t)?'andere':/^🤝/.test(t)?'gleich':/^(💫|💪)/.test(t)?'fast':
+    (/^(🎉|⭐)/.test(t)||/Rekord|geschafft/i.test(t))?'bestmarke':'ende';
+  const gewinner=art==='sieg'?[myJid]:(art==='andere'&&typeof nameOf==='function'&&t.includes(nameOf('bot')))?['bot']:[];
+  return {art,gewinner,runde:null};
+}
+function ergebnisNorm(title,erg){
+  const e=erg&&erg.art?erg:ergebnisAusTitel(title);
+  return {art:e.art,gewinner:e.gewinner||[],runde:e.runde==null?null:e.runde};
+}
+// Rangliste → Ergebnis mit fairem Gleichstand (Liste S1): geteilte Spitze heißt „gleich“, nie ein Sieger nach Reihenfolge.
+// st: [{j,p}] (Reihenfolge egal) · du: Text für den eigenen Sieg · andere: name→Text · sub: Untertitel · runde: Kennung
+function ergebnisRang(st,du,andere,sub,runde){
+  const max=st.reduce((m,x)=>Math.max(m,x.p),-Infinity);
+  const top=st.filter(x=>x.p===max).map(x=>x.j);
+  if(top.length!==1){
+    const n=top.map(j=>j===myJid?'Du':nameOf(j));
+    const liste=n.length>1?n.slice(0,-1).join(', ')+' und '+n[n.length-1]:(n[0]||'');
+    showOverlay('🤝 Gleichstand'+(st.length>top.length?' an der Spitze':'')+': '+liste+'!',sub,null,{art:'gleich',gewinner:top,runde});return 'gleich';}
+  const w=top[0];
+  showOverlay(w===myJid?'🏆 '+du:'✨ '+andere(nameOf(w)),sub,null,{art:w===myJid?'sieg':'andere',gewinner:[w],runde});
+  return w;
+}
+function ovSpruch(title,erg){
   const sp=$('ov-spruch');if(!sp)return;
+  const e=ergebnisNorm(title,erg);
   const solo=soloMitBot();let art='';
   if(solo){const gem=SIEG_GEMEINSAM[gameId];
-    if(gem)art=/^✨/.test(title)?'gemNein':'gemJa';
-    else if(/^🏆/.test(title))art='kind';
-    else if(/^✨/.test(title)&&title.includes(nameOf('bot')))art='bot';}
+    if(gem)art=(e.art==='andere'||e.art==='fast')?'gemNein':'gemJa';
+    else if(e.art==='sieg')art='kind';
+    else if(e.art==='andere'&&e.gewinner.includes('bot'))art='bot';}
   const liste=art&&(BOT_SPRUECHE[BotFig.name()]||{})[art],k=BOT_KADER[soloStufe];
   sp.textContent=liste&&k?k.emoji+' '+k.name+': „'+liste[Math.floor(Math.random()*liste.length)]+'“':'';
   sp.style.display=sp.textContent?'block':'none';
 }
-function ovFigur(title){
+function ovFigur(title,erg){
   const f=$('ov-figur');if(!f)return;
-  const pokal=/🏆/.test(title)&&Bild.img('ui_pokal_bogen')&&Bild.src('ui_pokal_bogen');
+  const e=ergebnisNorm(title,erg);
+  const pokal=e.art==='sieg'&&Bild.img('ui_pokal_bogen')&&Bild.src('ui_pokal_bogen');
   const solo=soloMitBot();
-  const botjubel=!pokal&&solo&&/^✨/.test(title)&&title.includes(nameOf('bot'))&&Bild.img('bf_'+BotFig.name()+'_jubel')&&BotFig.url(BotFig.name(),'jubel');
+  const botjubel=!pokal&&solo&&e.art==='andere'&&e.gewinner.includes('bot')&&Bild.img('bf_'+BotFig.name()+'_jubel')&&BotFig.url(BotFig.name(),'jubel');
   const pieps=!pokal&&!botjubel&&solo&&soloStufe===1&&Bild.img('bot_pieps_jubel')&&Bild.src('bot_pieps_jubel');
-  const med=!pokal&&!pieps&&!botjubel&&/^✨/.test(title)&&Bild.img('ui_medaille')&&Bild.src('ui_medaille');
+  const med=!pokal&&!pieps&&!botjubel&&e.art==='andere'&&Bild.img('ui_medaille')&&Bild.src('ui_medaille');
   const s=pokal||botjubel||pieps||med;
   f.className='ovfigur'+(pokal?' pokal':botjubel?' botjubel':s?' still':'');f.style.backgroundImage=s?'url('+s+')':'';
   if(solo&&pokal)BotFig.reagiere('staunt',3000);
@@ -176,20 +240,29 @@ function ovFigur(title){
 }
 // v16.26 (Liste A1): Die neuen Spiele meldeten keinen Sieg an soloSieg → Robo/Omega blieben zu.
 // Ein 🏆-Ergebnis im Solo zählt jetzt als Sieg; ausgenommen sind Spiele mit eigener Zählung und gemeinsame Spiele.
-const SIEG_EIGENE_ZAEHLUNG={run:1,mu:1,schach:1,pong:1,tron:1,panzer:1},   // v16.37: panzer zählt über gPanzer.ligaSieg (solo.js), sonst zählten Feldzug-Siege mit
+// v16.60 (Liste S2): bojen bucht seine Liga über gBojen.ligaSieg in soloWatch (solo.js) — hier nicht noch einmal.
+const SIEG_EIGENE_ZAEHLUNG={run:1,mu:1,schach:1,pong:1,tron:1,panzer:1,bojen:1},   // v16.37: panzer zählt über gPanzer.ligaSieg (solo.js), sonst zählten Feldzug-Siege mit
 SIEG_GEMEINSAM={koop:1,team:1,stern:1,waage:1};
-function soloSiegAusErgebnis(title){
-  if(typeof soloMode==='undefined'||!soloMode||soloGeist||!/^🏆/.test(title))return;
-  if(SIEG_EIGENE_ZAEHLUNG[gameId]||SIEG_GEMEINSAM[gameId])return;
-  soloSieg(gameId,true);
+// Buchung genau einmal je Runde (Liste S3, mehrfache Zustellung): Kennung = erg.runde, sonst je Öffnen des Overlays.
+let ovZaehler=0,ovGebucht=null;
+function soloSiegAusErgebnis(title,erg){
+  const e=ergebnisNorm(title,erg);
+  if(typeof soloMode==='undefined'||!soloMode||soloGeist)return false;
+  if(e.art!=='sieg'||e.gewinner.length!==1||e.gewinner[0]!==myJid)return false;   // Gleichstand schaltet nichts frei
+  if(SIEG_EIGENE_ZAEHLUNG[gameId]||SIEG_GEMEINSAM[gameId])return false;
+  const key=e.runde!=null?gameId+':'+e.runde:'ov'+ovZaehler;
+  if(key===ovGebucht)return false;
+  ovGebucht=key;soloSieg(gameId,true);return true;
 }
-function showOverlay(title,sub,btn){
-  if(/🏆|🎉|⭐|Rekord|geschafft/i.test(title))Klang.sieg();else Klang.ende();   // v16.2: Endmoment hörbar (weich, nie beschämend)
+function showOverlay(title,sub,btn,erg){
+  const ov=$('overlay'),cl=ov&&ov.classList;if(!(cl&&typeof cl.contains==='function'&&cl.contains('active')))ovZaehler++;
+  const e=ergebnisNorm(title,erg);
+  if(e.art==='sieg'||e.art==='bestmarke'||/Rekord|geschafft/i.test(title))Klang.sieg();else Klang.ende();   // v16.2: Endmoment hörbar (weich, nie beschämend)
   Scorm.abschluss();                                   // v16.6: ein zu Ende gespieltes Spiel = „abgeschlossen“ im LMS
-  $('ov-title').textContent=title;$('ov-sub').textContent=sub;
-  ovFigur(title);ovSpruch(title);
-  soloSiegAusErgebnis(title);
-  $('btn-rematch').textContent=btn||((typeof soloAllein!=='undefined'&&soloAllein)?'🔁 Noch mal':'🔁 Rückspiel!');   // v16.55: allein gibt es kein Rückspiel
+  Sym.text($('ov-title'),title);$('ov-sub').textContent=sub;   // v16.60 (U1): Präfix-Emoji → Symbol (Logik liest erg, nicht den Titel)
+  ovFigur(title,e);ovSpruch(title,e);
+  soloSiegAusErgebnis(title,e);
+  Sym.text($('btn-rematch'),btn||((typeof soloAllein!=='undefined'&&soloAllein)?'🔁 Noch mal':'🔁 Rückspiel!'));   // v16.55: allein gibt es kein Rückspiel · v16.60: Symbol
   const host=isHost;
   $('btn-rematch').style.display=host?'block':'none';
   $('btn-tomenu').style.display=host?'block':'none';
@@ -237,5 +310,84 @@ function cleanupRoom(){
   $('overlay').classList.remove('active');
   $('lvwahl').style.display='none';kpgRunde=null;levelNr=0;   // v16.36: offene Levelwahl nicht über dem Startbild stehen lassen
   try{if(raum)glSweepMine(raum);}catch(e){}            // v12.4: NUR die eigenen Raum-Slots
+}
+
+// ── v16.60 (Liste U2, Antigravity B19): Dialoge zugänglich ───────────────────
+// Ergebnis, Levelwahl und Einstellungen sind modale Dialoge: role=dialog, aria-modal, Titel als Name,
+// Hintergrund inert (Tab und Vorlesen bleiben im Dialog), Fokus hinein und beim Schließen zurück,
+// Escape schließt, wo es einen Zurück-Weg gibt. Gesteuert über einen MutationObserver auf Klasse/Stil,
+// damit die vielen bestehenden Öffnen/Schließen-Stellen unverändert bleiben. Muster: sperre.js.
+const Dialoge={
+  liste:[['overlay','ov-title',null,['btn-gear','btn-voll','toast']],
+         ['lvwahl','lv-titel','lv-zurueck',['toast']],
+         ['settings','set-titel','btn-set-close',['toast']]],
+  offen:null,traege:[],vorher:null,
+  istOffen(el){return el.id==='overlay'?el.classList.contains('active'):!!el.style.display&&el.style.display!=='none';},
+  auf(el,frei){
+    if(document.body.classList.contains('sperre-an'))return;   // die Sperre führt selbst
+    this.zu(true);this.offen=el;this.vorher=document.activeElement;
+    for(const k of document.body.children){
+      if(k===el||frei.includes(k.id)||k.inert||k.tagName==='SCRIPT')continue;
+      k.inert=true;this.traege.push(k);}
+    setTimeout(()=>{if(this.offen!==el)return;
+      const z=[...el.querySelectorAll('button,input,select,[tabindex]')].find(b=>b.offsetParent&&!b.disabled);
+      try{(z||el).focus({preventScroll:true});}catch(e){}},60);
+  },
+  zu(still){
+    this.traege.forEach(k=>k.inert=false);this.traege=[];
+    const war=this.offen,v=this.vorher;this.offen=null;this.vorher=null;
+    if(!still&&war&&v&&v.isConnected&&v.offsetParent)try{v.focus({preventScroll:true});}catch(e){}
+  },
+  start(){
+    if(typeof MutationObserver==='undefined'||!document.body)return;
+    const st=$('settings');if(st){const t=st.querySelector('.ovcard>div');if(t&&!t.id)t.id='set-titel';}
+    this.liste.forEach(([id,titel,zurueck,frei])=>{
+      const el=$(id);if(!el)return;
+      el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby',titel);
+      if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');
+      let war=this.istOffen(el);
+      new MutationObserver(()=>{const ist=this.istOffen(el);if(ist===war)return;war=ist;
+        if(ist)this.auf(el,frei);else if(this.offen===el)this.zu();}).observe(el,{attributes:true,attributeFilter:['class','style']});
+    });
+    document.addEventListener('keydown',e=>{
+      if(e.key!=='Escape'||!this.offen)return;
+      const d=this.liste.find(x=>$(x[0])===this.offen);if(!d||!d[2])return;
+      const b=$(d[2]);if(b&&b.offsetParent){e.preventDefault();b.click();}
+    });
+  }
+};
+Dialoge.start();
+
+// ── v16.60 (Liste U3, Antigravity B20): Ansagen, Beschriftungen, Gliederung ───
+// Toast und Statuszeilen werden vorgelesen (aria-live), jedes Feld-Label zeigt auf sein Eingabefeld,
+// jeder Bildschirm ist ein Hauptbereich und der große Titel eine Überschrift erster Ebene.
+(function zugang(){
+  if(typeof document==='undefined'||!document.body||typeof document.body.setAttribute!=='function')return;
+  const t=$('toast');if(t){t.setAttribute('role','status');t.setAttribute('aria-live','polite');}
+  document.querySelectorAll('.status,#hand-status,#room-status,#login-status').forEach(s=>{s.setAttribute('aria-live','polite');s.setAttribute('role','status');});
+  let n=0;
+  document.querySelectorAll('.field').forEach(f=>{const l=f.querySelector('label'),i=f.querySelector('input,select,textarea');
+    if(!l||!i||l.htmlFor||l.contains(i))return;if(!i.id)i.id='feld-'+(++n);l.htmlFor=i.id;});
+  document.querySelectorAll('.screen').forEach(s=>s.setAttribute('role','main'));   // nur der sichtbare zählt (display:none fällt aus dem Baum)
+  document.querySelectorAll('.screen .title').forEach(h=>{h.setAttribute('role','heading');h.setAttribute('aria-level','1');});
+})();
+
+// ── v16.60 (Liste U4, Antigravity B21): Brettspiele per Tastatur ─────────────
+// Ein Tab-Halt je Brett (roving tabindex), Pfeiltasten wandern im Raster, Enter/Leertaste tippt das Feld.
+// name(i) liefert die Ansage je Feld. Einmal je Brett (dataset.tast), danach bleiben die Felder bestehen.
+function brettTastatur(bd,spalten,label,name){
+  if(!bd||typeof bd.setAttribute!=='function'||bd.dataset.tast)return;bd.dataset.tast='1';   // Prüfstände ohne DOM: nichts tun
+  const felder=()=>[...bd.children].filter(k=>k.nodeType===1);
+  bd.setAttribute('role','group');bd.setAttribute('aria-label',label);
+  felder().forEach((f,i)=>{f.setAttribute('role','button');f.tabIndex=i===0?0:-1;f.setAttribute('aria-label',name(i));});
+  bd.addEventListener('keydown',e=>{
+    const fs=felder(),i=fs.indexOf(document.activeElement);if(i<0)return;
+    const z=Math.floor(fs.length/spalten),schritt={ArrowRight:1,ArrowLeft:-1,ArrowDown:spalten,ArrowUp:-spalten}[e.key];
+    if(schritt!==undefined){let j=i+schritt;
+      if(Math.abs(schritt)===1&&Math.floor(j/spalten)!==Math.floor(i/spalten))j=i;   // nicht über den Zeilenrand
+      if(j<0||j>=fs.length||z<1)j=i;
+      fs[i].tabIndex=-1;fs[j].tabIndex=0;fs[j].focus();e.preventDefault();}
+    else if(e.key==='Enter'||e.key===' '){fs[i].click();e.preventDefault();}
+  });
 }
 

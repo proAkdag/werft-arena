@@ -22,6 +22,7 @@ const gMu={
     const bd=$('mu-board');
     if(!bd.children.length){for(let i=0;i<9;i++){const c=document.createElement('div');
       c.className='mucell';c.dataset.i=i;c.onclick=()=>this.tap(i);bd.appendChild(c);}}
+    brettTastatur(bd,3,'Mühle-Brett',i=>'Feld '+['oben links','oben Mitte','oben rechts','Mitte links','Mitte','Mitte rechts','unten links','unten Mitte','unten rechts'][i]);   // v16.60 (U4)
     this.gen=spielGen();                               // v16.9: gemeinsame Rundennummer (ctrl-seq), nicht mehr je Gerät gezählt
     this.mu={gen:this.gen,seq:0,board:['','','','','','','','',''],turn:this.nextStarter,
       placed:{H:0,J:0},win:null,line:[]};

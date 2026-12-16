@@ -294,10 +294,19 @@ function pzPuffer(cssB,dpr){
   const k=Math.max(1,(cssB||0)*Math.min(dpr||1,PZ_DPR_MAX)/PZ_W);
   return {w:Math.round(PZ_W*k),h:Math.round(PZ_H*k),k};
 }
+// v16.61: Joypad über einen Alias, damit Suiten diese Datei auch ohne js/fx/joypad.js laden (stille Attrappe)
+const pzJp=typeof Joypad!=='undefined'?Joypad:{an:()=>false,ein(){},aus(){},stick:()=>({reset(){}}),kreuz:()=>({}),wischen(){},beiWechsel(){}};
 const PZ_TASTE={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
-const pzEingabeNeu=()=>({z:null,r:null,w:null,zw:null,f:0,fahrId:null,zielId:null,tasten:new Set()});
+const pzEingabeNeu=()=>({z:null,r:null,w:null,zw:null,f:0,fahrId:null,zielId:null,tasten:new Set(),stickR:null});
 // art 'down' | 'move' | 'up' (auch cancel) · pos = [x,y] im Spielmaß · Rückgabe 'feuer' | 'senden' | 'ziel' (nur Zielpunkt) | null
-function pzZeiger(m,art,id,typ,pos,knopf){
+// stick (v16.61 Joypad): Der Daumenstick fährt, darum fährt kein Finger auf dem Feld. Ein Tipp zielt und schießt,
+// der Finger führt den Turm nach (Z44 bleibt), wie mit der Maus.
+function pzZeiger(m,art,id,typ,pos,knopf,stick){
+  if(stick&&typ!=='mouse'){
+    if(art==='down'){if(m.zielId==null||m.zielId===id){m.zielId=id;m.w=pos;return 'feuer';}return null;}
+    if(art==='move'){if(id===m.zielId){m.w=pos;return 'ziel';}return null;}
+    if(id===m.zielId){m.zielId=null;m.w=null;return 'senden';}
+    return null;}
   if(typ==='mouse'){
     if(art==='move'){m.w=pos;return 'ziel';}
     if(art==='down'&&!knopf){m.w=pos;return 'feuer';}
@@ -318,9 +327,13 @@ function pzZeiger(m,art,id,typ,pos,knopf){
 function pzTaste(m,key,unten){
   const k=String(key||'').toLowerCase();if(!PZ_TASTE[k])return false;
   if(unten)m.tasten.add(k);else m.tasten.delete(k);
-  let x=0,y=0;m.tasten.forEach(t=>{x+=PZ_TASTE[t][0];y+=PZ_TASTE[t][1];});
-  const d=Math.hypot(x,y);m.r=d?[Math.round(x/d*1000)/1000,Math.round(y/d*1000)/1000]:null;
+  pzRichtung(m);
   return true;
+}
+// Fahrtrichtung: Stick hat Vorrang, solange der Daumen liegt, sonst die Tasten
+function pzRichtung(m){
+  let x=0,y=0;m.tasten.forEach(t=>{x+=PZ_TASTE[t][0];y+=PZ_TASTE[t][1];});
+  const d=Math.hypot(x,y);m.r=m.stickR||(d?[Math.round(x/d*1000)/1000,Math.round(y/d*1000)/1000]:null);
 }
 
 /* ── Spielobjekt ─────────────────────────────────────────────────────────────── */
@@ -335,7 +348,7 @@ const gPanzer={
   init(){
     this.L=PZ_LEVEL[levelWahl()]||PZ_ARENA_STANDARD;
     this.siege={};this.bil=pzBilanzNeu();this.ligaSieg=null;this.zeitGast=0;this.schussGast=0;
-    this.over=false;this.mein=pzEingabeNeu();Saft.reset();this.hinweis();   // neues Spiel: keine hängenden Finger oder Tasten aus dem letzten
+    this.over=false;this.mein=pzEingabeNeu();Saft.reset();if(this.stick)this.stick.reset();pzJp.ein('links');this.hinweis();   // neues Spiel: keine hängenden Finger oder Tasten aus dem letzten
     if(this.raf)cancelAnimationFrame(this.raf);
     const loop=()=>{this.zeichne();this.raf=requestAnimationFrame(loop);};this.raf=requestAnimationFrame(loop);
     this.runde();
@@ -343,6 +356,7 @@ const gPanzer={
   // Phase 3 (Z42/Z44): Hinweis je Gerät; Tasten nur, wo Maus und Tastatur sind (hover + feiner Zeiger)
   hinweis(){const g=$('g-panzer'),h=g&&g.querySelector&&g.querySelector('.hint');if(!h)return;
     const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if(pzJp.an()){h.textContent='Links lenkst du. Tippe aufs Feld: Der Turm dreht dorthin und schießt. 💥 schießt, wohin der Turm zeigt.';return;}
     h.textContent=pc?'W A S D oder die Pfeile fahren. Die Maus zielt, ein Klick schießt. Die Leertaste schießt auch. Kugeln prallen an Wänden ab.'
       :'Ein Finger fährt. Tippe mit einem zweiten Finger auf dein Ziel, dann dreht der Turm und schießt. Feuer schießt dorthin, wohin der Turm zeigt.';},
   kinder(){return orderIds().filter(j=>j!=='bot'||this.L.art==='arena');},
@@ -512,15 +526,22 @@ const gPanzer={
     x.restore();
   },
   onLeave(j){if(this.st&&this.st.p[j])this.st.p[j].lebt=false;this.stand();},
-  destroy(){if(this.raf)cancelAnimationFrame(this.raf);this.raf=0;clearInterval(this.takt);this.takt=0;}
+  destroy(){if(this.raf)cancelAnimationFrame(this.raf);this.raf=0;clearInterval(this.takt);this.takt=0;
+    if(this.stick)this.stick.reset();pzJp.aus();}
 };
 (function(){
   const cv=$('pz-cv');
+  // v16.61 Joypad: Stick links fährt, 💥 rechts am Daumen, das Feld bleibt frei zum Zielen (Lage: css/joypad.css)
+  const g=$('g-panzer');
+  if(g&&typeof g.appendChild==='function'&&typeof document.createElement==='function'){
+    const z=document.createElement('div');z.id='pz-stick';g.appendChild(z);
+    gPanzer.stick=pzJp.stick(z,{onVec:v=>{if(gameId!=='panzer')return;const m=gPanzer.mein;m.stickR=v;pzRichtung(m);gPanzer.eingabe();}});
+    pzJp.beiWechsel(()=>{if(game===gPanzer)gPanzer.hinweis();});}
   // Phase 3 (Z44): Rollen je Finger in pzZeiger, hier nur DOM → Spielmaß
   const pos=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)/b.width*PZ_W,(e.clientY-b.top)/b.height*PZ_H];};
   const zeiger=art=>e=>{if(gameId!=='panzer')return;
     if(art==='down'&&e.pointerType!=='mouse')try{cv.setPointerCapture(e.pointerId);}catch(_){}   // nachgebildete Zeiger werfen hier
-    const was=pzZeiger(gPanzer.mein,art,e.pointerId,e.pointerType,pos(e),e.button);
+    const was=pzZeiger(gPanzer.mein,art,e.pointerId,e.pointerType,pos(e),e.button,pzJp.an());
     if(was==='feuer')gPanzer.feuer();else if(was)gPanzer.eingabe(was==='ziel');
     if(was&&e.cancelable)e.preventDefault();};
   cv.addEventListener('pointerdown',zeiger('down'));cv.addEventListener('pointermove',zeiger('move'));

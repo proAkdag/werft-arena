@@ -1,0 +1,68 @@
+  /* ═══ JOYPAD (v16.61) · Lage von Daumenstick und Steuerkreuz (Logik: js/fx/joypad.js) ═══
+     Sichtbar nur bei Berührung (html.jp-touch) und solange keine Spieltaste gedrückt wurde (html.jp-tasten).
+     html.jp-an = Spiel mit Stick links läuft (Panzerduell, Kristallwacht): Pieps weicht aus, quer rückt das Feld.
+     iPad (1080 × 810 / 700): Stick und Kreuz sitzen fest im freien Rand neben dem Feld (Feld ≤ 690 px, Rand ≥ 195 px).
+     Handy hoch: Stick unten links, Feld darüber, Kreuz unter dem Feld. Handy quer: Spalte links für den Stick. */
+  /* #s-play behielt nach screenIn (base.css, fill both) die Einheitsmatrix als transform und wurde damit Bezugsrahmen für
+     position:fixed: War das Spiel höher als der Schirm, hing der Stick an der Unterkante von #s-play (h360 Kristallwacht:
+     Stick bis y 753 bei 740 px). Das letzte Bild der Animation ist transform:none, ohne Nachfüllen sieht es gleich aus. */
+  #s-play.active{animation-fill-mode:backwards}
+  .jpad{display:none}
+  html.jp-touch:not(.jp-tasten) .jpstick{display:block}
+  html.jp-touch:not(.jp-tasten) .jpkreuz{display:grid}
+
+  .jpstick{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));
+    width:150px;height:150px;z-index:30;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .jpring{position:absolute;left:50%;top:50%;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;
+    border:2px solid rgba(125,141,176,.5);background:rgba(11,16,28,.6);pointer-events:none}
+  .jpknauf{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,#8cc4ff,#3f7fd0);box-shadow:0 0 14px rgba(90,167,255,.45)}
+  .jpstick.aktiv .jpring{border-color:rgba(255,209,102,.75)}
+
+  /* Steuerkreuz: 3 × 3, Mitte als Daumen-Ruhepunkt; Knöpfe 48 px (≥ 44) */
+  .jpkreuz{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:2px;touch-action:none;user-select:none;-webkit-user-select:none}
+  .jpkreuz button{width:48px;height:48px;padding:0;border-radius:12px;border:1px solid var(--border);background:#0b101c;color:var(--text);
+    font-size:20px;line-height:1;touch-action:none}
+  .jpkreuz [data-d="0"]{grid-column:2;grid-row:1}
+  .jpkreuz [data-d="3"]{grid-column:1;grid-row:2}
+  .jpkreuz .jpmitte{grid-column:2;grid-row:2;border-radius:50%;background:rgba(125,141,176,.12);margin:6px}
+  .jpkreuz [data-d="1"]{grid-column:3;grid-row:2}
+  .jpkreuz [data-d="2"]{grid-column:2;grid-row:3}
+
+  /* Panzerduell: 💥 rund am rechten Daumen statt des Balkens unter dem Feld */
+  html.jp-an #pz-feuer{display:flex!important;flex-direction:column;align-items:center;justify-content:center;position:fixed;
+    right:max(18px,env(safe-area-inset-right));bottom:max(36px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;
+    max-width:none;padding:0;font-size:15px;line-height:1.15;z-index:30}
+  /* Kristallwacht: Laden und Heldenwahl offen → Stick ruht (wie die Daumen-Knöpfe, g_koop.css) */
+  #g-koop:has(.kpwahl:not([hidden])) #kp-stick{display:none!important}
+  /* Pieps nicht unter dem linken Daumen. iPad: über dem Stick im freien Rand (daneben lag er bei 1080 × 700 auf der
+     Feldecke). Handy: neben dem Stick (darüber lag er auf dem Hinweis, gemessen h360), siehe unten. */
+  html.jp-an .botecke{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 156px)}
+
+  /* breite Schirme (iPad quer, Tablet): Kreuz fest unten rechts im Rand neben dem Feld */
+  @media (min-width:900px) and (min-height:501px){
+    html.jp-touch:not(.jp-tasten) .jpkreuz{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:30}
+  }
+  /* Handy hoch: Stick etwas kleiner; unter dem Spiel Platz lassen, damit der Stick nichts verdeckt */
+  @media (max-width:639px) and (orientation:portrait){
+    .jpstick{width:136px;height:136px;left:max(8px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom))}
+    html.jp-an #g-panzer,html.jp-an #g-koop{padding-bottom:150px}
+    html.jp-an #pz-feuer{width:84px;height:84px;right:max(14px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom))}
+    html.jp-an .botecke{left:150px;bottom:max(6px,env(safe-area-inset-bottom))}
+  }
+  /* Handy quer (Raster aus chrome.css: Feld links, Spalte --seite rechts): links eine Spalte für den Stick,
+     rechte Spalte schmaler. --frei neu, weil es an :root mit der alten --seite ausgerechnet ist. Hinweis aus: kein Platz. */
+  @media (orientation:landscape) and (max-height:500px){
+    .jpstick{width:136px;height:136px;left:max(6px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom))}
+    html.jp-an #s-play>#g-panzer{padding-left:146px;--seite:150px;--frei:calc(100vw - 370px)}
+    /* Kristallwacht: rechts stehen sieben Chips, bei 150 px untereinander zu hoch → 210 px und Feld nach der Breite */
+    html.jp-an #s-play>#g-koop{padding-left:146px;--seite:210px;column-gap:72px}
+    html.jp-an #g-koop .kpbuehne{width:min(calc(100vw - 460px),calc((100dvh - 105px)*1.5))}
+    html.jp-an #g-panzer>.hint,html.jp-an #g-koop>.hint{display:none}
+    html.jp-an #pz-feuer{width:80px;height:80px;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
+    html.jp-an .kpfaeh{left:calc(100% + 8px);right:auto}
+    html.jp-an .kpf-name{left:auto;right:calc(100% + 6px)}
+    html.jp-an .botecke{left:146px;bottom:max(2px,env(safe-area-inset-bottom))}
+    .jpkreuz{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}
+    .jpkreuz button{width:46px;height:46px}
+  }

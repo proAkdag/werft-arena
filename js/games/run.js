@@ -116,7 +116,6 @@ const gRun={
   onLeave(){this.checkRdy();this.renderBars();this.check();},
   destroy(){$('run-ready').style.display='none';}
 };
-$('run-input').addEventListener('keydown',e=>{if(e.key==='Enter')gRun.submit();});
 bindNumpad('run-pad','run-input',()=>gRun.submit());   // v13.7: eigenes Pad statt iPad-Tastatur
 $('run-ready').onclick=()=>gRun.ready();
 

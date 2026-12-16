@@ -372,6 +372,8 @@ const kpReichH=p=>KP_HELDEN[p.held].a.r*(kpHat(p,'fernrohr')?1.2:1);
 const kpKraftQ=st=>1+KP_KRAFT_PLUS*((st.aufw&&st.aufw.kraft)|0);
 const kpSchadenH=(st,p)=>(KP_HELDEN[p.held].a.sch+(kpHat(p,'glut')?2:0))*(1+0.08*(p.stufe-1))*(1+0.1*p.kraft)*(st.buff.leucht>0?1+st.buff.leuchtMehr:1)*kpAntrieb(st,p)*kpKraftQ(st);
 const kpFaehSchaden=(st,p,v)=>v*(1+0.05*(p.stufe-1))*(st.buff.leucht>0?1+st.buff.leuchtMehr:1)*kpKraftQ(st);
+// v16.61: Joypad über einen Alias, damit Suiten diese Datei auch ohne js/fx/joypad.js laden (stille Attrappe)
+const kpJp=typeof Joypad!=='undefined'?Joypad:{an:()=>false,ein(){},aus(){},stick:()=>({reset(){}}),kreuz:()=>({}),wischen(){},beiWechsel(){}};
 const kpAbkl=(p,f)=>Math.round(kpWert(KP_HELDEN[p.held].f[f].cd,p.rang[f])*(kpHat(p,'sanduhr')?0.8:1));
 // Tastatur (Z42): gedrückte Tasten → Laufrichtung (schräg, wenn zwei zugleich). Rückgabe [dx,dy] (Länge 1) oder null.
 const KP_TASTEN_LAUF={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
@@ -799,7 +801,7 @@ const gKoop={
     const frei=soloMode?KP_HELDEN_LISTE.filter(h=>kpHeldFrei(h,i=>kampagneSterne('koop',i))):KP_HELDEN_LISTE;
     this.st=kpNeu(this.kinder(),L,{frei});this.ein={};
     if(!isHost&&!L.wild)this.st.tore=[];                // Gast: die Torlage kommt vom Host (erster Zustand), vorher keine eigene zeigen
-    this.mein={z:null,r:null};this.tasten.clear();this.ladenReiter='held';this.over=false;this.lauf=false;this.zaps=[];this.fx=[];
+    this.mein={z:null,r:null};this.letzteR=null;if(this.stick)this.stick.reset();kpJp.ein('links');this.tasten.clear();this.ladenReiter='held';this.over=false;this.lauf=false;this.zaps=[];this.fx=[];
     this.wahlKey='';this.knopfKey='';this.standKey='';this.ladenZu=!L.torWahl;Saft.reset();
     this.tastatur=this.tastatur||!!(typeof matchMedia==='function'&&matchMedia('(pointer:fine)').matches);
     this.hinweis();
@@ -812,7 +814,7 @@ const gKoop={
   // Hinweiszeile; Tasten nur, wenn eine Tastatur da ist (Z42: feiner Zeiger oder schon eine Taste gedrückt)
   hinweis(){const L=KP_LEVEL[this.lv],el=$('kp-hint');if(!el||!L)return;
     const rek=L.belagerung&&kampagneRekordLesen('welle_'+L.stufe,'koop');
-    const lauf=this.tastatur?'WASD oder Pfeile: laufen. 1 2 3 oder Q E R: Fähigkeiten. Leertaste: bereit. B: Laden.':'Tippe und halte, wohin dein Held läuft.';
+    const lauf=this.tastatur?'WASD oder Pfeile: laufen. 1 2 3 oder Q E R: Fähigkeiten. Leertaste: bereit. B: Laden.':kpJp.an()?'Links lenkst du deinen Helden, rechts zündest du die Fähigkeiten.':'Tippe und halte, wohin dein Held läuft.';
     el.textContent=L.belagerung?(L.stufeDaten.name+', 24 Wellen.'+(rek?' Deine Bestmarke auf diesem Gerät: '+(rek>24?'alle 24 Wellen.':'Welle '+rek+' von 24.'):'')+' '+lauf):
       ((L.lehre||'Gegner kommen von überall.')+' '+lauf);},
   schritt(dt){
@@ -842,11 +844,14 @@ const gKoop={
       to:st.tore,au:st.aufw,ka:st.kasse,ev:zaps.length?zaps:undefined});
     if(schluss)rtSend({t:'ke',ev:fest});
   },
+  // Ziel gerichteter Fähigkeiten (Sprung): hat der Daumen den Stick kurz vor dem Tippen losgelassen, gilt die
+  // zuletzt gelaufene Richtung (v16.61, Entwurf Antigravity 5.2). Nur clientseitig, das Paket bleibt {t:'kf',f,z}.
+  zielEin(){const m=this.mein;return m.z||m.r||!this.letzteR?m:{z:null,r:this.letzteR};},
   // Eigene Wünsche: Host rechnet sofort, Gäste schicken sie (Z13: jede Wahl gilt nur für die eigene Figur)
   tu(art,wert){
     const st=this.st;if(!st)return;
     if(isHost){const ev=[];let ok=false;
-      if(art==='h')ok=kpHeld(st,myJid,wert);else if(art==='f')ok=kpFaehigkeit(st,myJid,wert,ev,kpZielAus(st.w[myJid],this.mein));
+      if(art==='h')ok=kpHeld(st,myJid,wert);else if(art==='f')ok=kpFaehigkeit(st,myJid,wert,ev,kpZielAus(st.w[myJid],this.zielEin()));
       else if(art==='l')ok=kpLernen(st,myJid,wert);else if(art==='k')ok=kpKauf(st,myJid,wert);
       else if(art==='x')ok=kpVerkauf(st,myJid,wert);else if(art==='b')ok=kpBereit(st,myJid);
       else if(art==='t')ok=kpTorOeffnen(st,myJid,wert,ev);else if(art==='a')ok=kpEinzahlen(st,myJid,wert,ev);
@@ -854,7 +859,7 @@ const gKoop={
       if(ok){this.ereignisse(ev);this.senden(ev);this.stand();this.wahlZeigen();this.knoepfe();}
       else if(art==='k'||art==='a'||art==='g'||art==='t')toast('Das geht gerade nicht.');
       return;}
-    rtSend(art==='h'?{t:'kh',h:wert}:art==='f'?{t:'kf',f:wert,z:kpZielAus(st.w[myJid],this.mein)}:art==='l'?{t:'kl',f:wert}:
+    rtSend(art==='h'?{t:'kh',h:wert}:art==='f'?{t:'kf',f:wert,z:kpZielAus(st.w[myJid],this.zielEin())}:art==='l'?{t:'kl',f:wert}:
       art==='k'?{t:'kk',g:wert}:art==='x'?{t:'kx',i:wert}:art==='t'?{t:'kt',i:wert}:art==='a'?{t:'ka',a:wert}:
       art==='g'?{t:'kg',an:wert[0],m:wert[1]}:{t:'kb'});
   },
@@ -1172,11 +1177,21 @@ const gKoop={
   onLeave(j){if(this.st){delete this.st.w[j];delete this.st.bereit[j];}this.stand();},
   destroy(){if(this.raf)cancelAnimationFrame(this.raf);this.raf=0;clearInterval(this.takt);this.takt=0;
     const el=$('kp-wahl');if(el){el.hidden=true;el.innerHTML='';el.className='kpwahl';}
-    const fb=$('kp-faeh');if(fb)fb.hidden=true;this.wahlKey='';this.knopfKey='';}
+    const fb=$('kp-faeh');if(fb)fb.hidden=true;this.wahlKey='';this.knopfKey='';
+    if(this.stick)this.stick.reset();kpJp.aus();}
 };
 (function(){
   const cv=$('kp-cv');
-  const setz=e=>{if(gameId!=='koop')return;const b=cv.getBoundingClientRect();
+  // v16.61 Joypad: Stick links lenkt (derselbe Vektor r wie WASD), die Daumen-Knöpfe 1 2 3 bleiben rechts.
+  // Mit Stick läuft kein Finger mehr auf dem Feld: Er läge sonst auf dem eigenen Helden (Zero 16.12.).
+  const g=$('g-koop');
+  if(g&&typeof g.appendChild==='function'&&typeof document.createElement==='function'){
+    const z=document.createElement('div');z.id='kp-stick';g.appendChild(z);
+    gKoop.stick=kpJp.stick(z,{onVec:v=>{if(gameId!=='koop')return;const m=gKoop.mein,alt=m.r;
+      if(v){m.r=v;m.z=null;gKoop.letzteR=v;}else m.r=kpTastenRichtung(gKoop.tasten);
+      if(String(alt)!==String(m.r))gKoop.eingabe();}});
+    kpJp.beiWechsel(()=>{if(game===gKoop)gKoop.hinweis();});}
+  const setz=e=>{if(gameId!=='koop')return;if(e.pointerType!=='mouse'&&kpJp.an())return;const b=cv.getBoundingClientRect();
     gKoop.mein.z=[(e.clientX-b.left)/b.width*KP_W,(e.clientY-b.top)/b.height*KP_H];gKoop.mein.r=null;gKoop.eingabe();e.preventDefault();};
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);setz(e);});
   // Z42: Die Maus lenkt nur mit gedrückter Taste. Vorher folgte der Held jeder Mausbewegung, auch auf dem Weg zu einem Knopf.
