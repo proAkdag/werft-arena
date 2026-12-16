@@ -102,7 +102,7 @@
      Messung und Gegenprobe: _tests/mobil_probe.py, Befunde in _arbeit/mobil/. */
   /* Tippziele ≥ 44 px auf allen Geräten (Orchestrator 16.12., gemessen bei 1080 × 700: Überrasch mich 33, Lautstärke 28, Uhr-Wahl Schach 41,
      Wortwahl Malen 43, Kästchen 13). Kästchen bleiben klein; die ganze Zeile mit dem Text ist die Trefferfläche. */
-  .zufallbtn,#sch-mode .btn,.malwahl .btn,.tonregler input[type=range],#sch-resign,.ovback{min-height:44px}
+  .zufallbtn,#sch-mode .btn,.malwahl .btn,.tonregler input[type=range],#sch-resign,.ovback,.camwechsel{min-height:44px}
   .malwerkzeug button{width:44px;height:44px}   /* B16: Aufgeben 34, Ergebnis-Knopf 39, Malwerkzeug 38 am iPad */
   label:has(>input[type=checkbox]){min-height:44px;align-items:center!important;text-transform:none;letter-spacing:0;font-family:inherit}   /* C8: keine Großbuchstaben aus der Formular-Label-Regel */
   /* M9 (Antigravity, 16.12.): Einstellungen sind eine Flex-Spalte mit max-height 92vh. Wird es eng, schrumpften die Kinder und das
@@ -128,6 +128,18 @@
     :is(#s-login,#s-home,#s-solo,#s-guest)>.card .divider{display:none}
     #btn-solo,#btn-geist{grid-column:1/-1!important}
     #s-guest .card>.hint{display:none}   /* „oder“ zwischen zwei Knöpfen nebeneinander */
+    /* „Fast drin!“ (Gast zeigt seinen Antwort-Code): QR links, Text und Knöpfe rechts. Gemessen v16.52 bei 844 × 390:
+       „Antwort schicken“ endete bei 405–537, „Abbrechen“ bei 550–682. */
+    #s-blick{justify-content:flex-start;padding-top:8px;gap:6px}
+    #s-blick>.logo{display:none}
+    #s-blick .title{font-size:24px}
+    #s-blick .title::after{display:none}
+    #s-blick>.card{display:grid!important;grid-template-columns:auto minmax(200px,260px);column-gap:18px;row-gap:8px;align-items:center;
+      max-width:640px;padding:12px 16px}
+    #s-blick>.card>*{grid-column:2}
+    #s-blick>.card>#blick-qr{grid-column:1;grid-row:1/span 4;width:calc(100dvh - 150px)}
+    #s-blick>.card .btn{font-size:15px;padding:10px;min-height:44px}
+    #btn-blick-abbr{padding:10px;min-height:44px}
   }
   @media (max-width:639px),(orientation:landscape) and (max-height:500px){
     /* Lesetext mindestens 14 px (gemessen: Hinweise 13, Chips 12, Kachel-Text 11,5, Kapitel 13, Kopf der Gruppen 10,5–12).

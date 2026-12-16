@@ -218,4 +218,7 @@
     #s-room{padding-top:8px;padding-bottom:8px;gap:8px}
     #s-room .card:has(.blickwrap[style*="flex"]){gap:8px;padding-top:16px;padding-bottom:16px}
     #s-room .card:has(.blickwrap[style*="flex"]) .btn{padding-top:12px;padding-bottom:12px;min-height:44px}
+    /* „Fast drin!“ (Gast): bei 1080 × 700 endete „Abbrechen“ bei 723 px — gleiche Straffung wie der Raum */
+    #s-blick{padding-top:8px;padding-bottom:8px;gap:8px}
+    #s-blick>.card{gap:8px!important;padding-top:16px;padding-bottom:16px}
   }
