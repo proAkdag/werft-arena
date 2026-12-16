@@ -27,6 +27,7 @@ async function afterLogin(){
   show('home');
   myName=$('my-name').value.trim()||'Spieler';
   startLobby();                                        // v12.1: Home IST die Lobby
+  blickWartRaumBetreten();                             // v16.56: gescannter Raum wartete auf die Anmeldung
 }
 $('btn-logout').onclick=()=>{
   stopLobbyAll();glSweepMine().catch(()=>{});          // v12.1: Presence aufräumen

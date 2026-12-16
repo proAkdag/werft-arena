@@ -133,8 +133,9 @@ async function hostAnswer(jid,o){
   pc.oniceconnectionstatechange=()=>{
     nlog('Blitz',jid,'ICE',pc.iceConnectionState);
     if(pc.iceConnectionState!=='failed'||P.pc!==pc)return;
+    const zeile=pc.__zeile?Promise.resolve():netScheitern(pc,'Blitz zu '+jid,o.sdp);pc.__zeile=1;   // v16.56: vor dem Schließen
     if(P.mode==='connecting')P.mode='dead';            // nie ruhig dabei gewesen → Reaper räumt
-    else{try{pc.close()}catch(e){}P.pc=null;}          // ruhig dabei → bleibt ruhig
+    else{P.pc=null;zeile.finally(()=>{try{pc.close()}catch(e){}});}   // ruhig dabei → bleibt ruhig; erst Zeile, dann zu
   };
   pc.ondatachannel=e=>{
     const dc=e.channel;
@@ -155,6 +156,12 @@ async function hostAnswer(jid,o){
   nlog('Blitz-Antwort an',jid,'·',candSummary(pc.localDescription.sdp));
   await glWrite('sig_a_'+jid,{oid:o.oid,sdp:pc.localDescription.sdp,room:roomCode,name:myName});
   rebuildRoster();
+  // v16.56: ICE erreicht „failed“ oft nicht, bevor das nächste Angebot den Versuch schließt; Chrome verwirft
+  // gescheiterte Adresspaare nach ~30 s aus den Stats. Darum 10 s nach der Antwort lesen (gemessen 16.12.: Paare bis ~14 s, danach „disconnected“ und leer).
+  setTimeout(()=>{
+    if(P.pc!==pc||pc.__zeile||P.mode==='p2p'||['connected','completed'].includes(pc.iceConnectionState))return;
+    pc.__zeile=1;netScheitern(pc,'Blitz zu '+jid,o.sdp);
+  },10000);
 }
 // v16.0 (B4): Blitz eines Mitspielers riss ab → er bleibt auf dem ruhigen Weg im
 // Raum (Reap erst, wenn auch sein Glossar-Herzschlag 35 s schweigt).
@@ -254,7 +261,8 @@ function rebuildRoster(){
     const n=roster.length-1;
     const conn=Object.keys(peers).filter(j=>peers[j].mode==='connecting').length;
     let txt,cls='ok';
-    if(n>0)txt=n+' Mitspieler da — du kannst starten!'+(conn>0?' ('+conn+' verbindet noch …)':'');
+    if(n>0){raumHinweis='';txt=n+' Mitspieler da — du kannst starten!'+(conn>0?' ('+conn+' verbindet noch …)':'');}   // v16.56: Hinweis erledigt
+    else if(raumHinweis){txt=raumHinweis;cls='warn';}  // v16.56: Weg nennen statt still „Warte auf Mitspieler …“
     else if(conn>0){txt='Mitspieler verbindet … einen Moment.';cls='info';}
     else txt='Warte auf Mitspieler …';
     $('room-status').className='status '+cls;

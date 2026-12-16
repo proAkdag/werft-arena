@@ -49,6 +49,41 @@ async function pairInfo(pc){
       (pair.currentRoundTripTime?' · '+Math.round(pair.currentRoundTripTime*1000)+' ms':'');
   }catch(e){return 'Paar ? ('+(e.message||e)+')';}
 }
+// v16.56 (Feldbefund 16.12.: QR-Weg hing bei vielen, Ursache ungemessen): EINE Zeile beim Scheitern, die die drei
+// Verdachtsfälle trennt. (1) Gegenseite nie gehört: Prüfanfragen gingen raus, nichts kam zurück → WLAN trennt die
+// Geräte (Client-Isolation, verschiedene Zugangspunkte). (2) Adressarten: keine Adresspaare und nur .local beim
+// Gegenüber → Name nicht auflösbar (mDNS/Multicast gesperrt). (3) ICE-Endzustand nach Kontakt. Fehlende Werte
+// (manche Browser liefern Felder nicht) erscheinen als „?“, die Zeile wirft nie. Ziel: Foto aus ⚙ genügt.
+// fremdSdp=null: die Gegenseite schickt keine Adressen (Blick-Host); sie zeigt sich nur durch eigene Prüfanfragen.
+// vorbehalt: wenn „nie gehört“ auf diesem Gerät nicht eindeutig ist (Blick-Kind: der Host antwortet erst nach dem Scan).
+async function netScheitern(pc,wo,fremdSdp,vorbehalt){
+  let ice='?',eigen='?',paare=0,raus=null,rein=null,antw=null,prflx=0;
+  try{ice=pc.iceConnectionState||'?';}catch(e){}
+  try{eigen=candSummary(pc.localDescription&&pc.localDescription.sdp);}catch(e){}
+  const add=(a,x)=>typeof x==='number'?(a||0)+x:a;
+  try{
+    const st=await pc.getStats();
+    st.forEach(r=>{
+      if(r.type==='candidate-pair'){paare++;raus=add(raus,r.requestsSent);rein=add(rein,r.requestsReceived);antw=add(antw,r.responsesReceived);}
+      if(r.type==='remote-candidate'&&r.candidateType==='prflx')prflx++;
+    });
+  }catch(e){paare=-1;}
+  const z=x=>x===null?'?':x;
+  const nurDurchKontakt=fremdSdp===null;
+  const gehoert=(rein>0||antw>0||prflx>0)?'ja':((nurDurchKontakt&&paare===0)?'nein':((raus===null&&rein===null)||paare<0?'?':'nein'));
+  const fremd=nurDurchKontakt?'Adressen[nur über Kontakt]':(fremdSdp?candSummary(fremdSdp):'Adressen[unbekannt]');
+  const nurLocal=/ip 0 /.test(fremd)&&/\.local [1-9]/.test(fremd);
+  let v;
+  if(paare===0&&nurDurchKontakt)v='Gegenseite nie gehört, keine Prüfanfrage kam an (WLAN trennt die Geräte?)';
+  else if(paare===0&&/^(checking|disconnected|failed)$/.test(ice))v='Prüfungen liefen ohne Erfolg, Paare schon verworfen (zu spät gelesen)';
+  else if(paare===0)v=nurLocal?'keine Adresspaare, Gegenseite nur .local (mDNS gesperrt?)':'keine Adresspaare';
+  else if(gehoert==='nein')v='Gegenseite nie gehört ('+(vorbehalt||'WLAN trennt die Geräte?')+')';
+  else if(gehoert==='ja')v='Kontakt da, ICE endet „'+ice+'“';
+  else v='unklar';
+  nlog('✗ Scheitern '+wo+' · Gegenseite gehört: '+gehoert+' (Anfragen raus '+z(raus)+' · rein '+z(rein)+' · Antworten '+z(antw)+
+    ') · Gegenseite '+fremd+' · eigene '+eigen+' · Paare '+(paare<0?'?':paare)+' · ICE '+ice+' → '+v);
+  return v;
+}
 // Glossar-Füllstand (jede volle Lesung zählt mit): Ein nie aufgeräumtes Glossar
 // macht JEDE Raum-Lesung langsamer (200 Einträge je Seite, Seite für Seite).
 let glStand=null;

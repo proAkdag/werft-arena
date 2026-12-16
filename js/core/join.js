@@ -70,7 +70,7 @@ async function joinAttempt(att,run){
   nlog('Blitz',att,'Angebot ·',candSummary(pc.localDescription.sdp),'· Sammlung',pc.iceGatheringState);
   await glWrite('sig_o_'+myJid,{oid,att,sdp:pc.localDescription.sdp,name:myName,room:roomCode});
   const deadline=now()+20000;
-  let answered=false;
+  let answered=false,fremdSdp='';
   while(now()<deadline&&run===p2pRun){
     if(p2pUp)return true;
     if(iceFailed)break;
@@ -85,7 +85,7 @@ async function joinAttempt(att,run){
       const a=room&&room['sig_a_'+myJid];
       if(a&&a.oid===oid&&a.room===roomCode){
         if(a.full){setStatus('room-status','Der Raum ist voll (max. '+MAXPLAYERS+' Spieler).','err');return 'full';}
-        answered=true;
+        answered=true;fremdSdp=a.sdp;
         nlog('Blitz',att,'Antwort ·',candSummary(a.sdp));
         await pc.setRemoteDescription({type:'answer',sdp:a.sdp});
       }
@@ -94,6 +94,7 @@ async function joinAttempt(att,run){
   }
   if(p2pUp)return true;
   nlog('Blitz',att,iceFailed?'ICE gescheitert':(answered?'Antwort da, ICE kam nicht zustande':'keine Antwort vom Host'));
+  if(answered)await netScheitern(pc,'Blitz '+att,fremdSdp);   // v16.56: ohne Antwort gab es keinen Verbindungsversuch
   if(hostDC===dc){try{pc.close()}catch(e){}hostPC=null;hostDC=null;hostDCs=null;}
   return false;
 }

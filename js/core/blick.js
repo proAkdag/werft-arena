@@ -10,13 +10,30 @@
    3. Der Host steht im Dauer-Scan (Frontkamera) — Kind hält das iPad kurz davor,
       die Verbindung geht direkt im WLAN auf (Stern wie gehabt). Die Adresse des
       Kindes lernt der Host beim ersten Kontakt selbst (peer-reflexiv).
-   Der Moodle-Weg bleibt daneben bestehen (angemeldeter Host: beide Wege, ein Raum). */
+   Der Moodle-Weg bleibt daneben bestehen (angemeldeter Host: beide Wege, ein Raum).
+   v16.56 (Feldbefund Zero 16.12.: „der QR weg funktionierte bei einem kleinen Teil · bei vielen ging es nicht“):
+   Der Raum-Code eines angemeldeten Hosts trägt den 5-stelligen Raum-Code mit. Ein angemeldetes Kind tritt
+   damit sofort über das Glossar bei (Blitz läuft dort nebenher); ein nicht angemeldetes bekommt im Moodle-Bau
+   die Anmeldung angeboten und tritt danach bei. Nur ohne Raum-Code (Host nicht angemeldet, PWA) bleibt es beim
+   reinen Direktweg, dann mit Hinweis nach höchstens 10 s auf beiden Geräten. */
 const BR='WB',BA='WA',BLICK_SLOTS=7;
 let blick=null;            // Host: {run,cert,slots:{k:{pc,dc,u,p,fp,cands,n,state,jid,t}},cam,camBusy}
 let blickMode=false;       // Raum lief ohne Moodle über den Blick-Beitritt
 let blickJoin=null;        // Joiner: {run,host,k}
 let blickLauf=0;           // Lauf-Token: alte Slots/Kameraschleifen erkennen, dass sie überholt sind
 const blickRtc=()=>({iceServers:[]});   // nur WLAN — null Drittkontakt
+// v16.56: PWA-Bau = Bau ohne Schul-Logineo (baue_pwa.py leert SCHUL_LOGINEO). Dort gibt es keine Anmeldung.
+// Eine Bau-Tatsache, kein Raten über die Adresse (localhost gilt sonst immer als Moodle). In Proben überschreibbar.
+function istPwa(){return !SCHUL_LOGINEO;}
+const BLICK_HINWEIS_MS=10000,BLICK_HOST_HINWEIS_MS=8000;
+let blickWartRaum=null;    // v16.56: gescannter Raum, der auf die Anmeldung wartet ({code,host})
+let raumHinweis='';        // v16.56: Host-Warteraum zeigt diesen Hinweis statt „Warte auf Mitspieler …“
+const SCHUL_WLAN='Im Schul-WLAN klappt das oft nicht.';
+function blickHinweisText(){
+  if(istPwa())return SCHUL_WLAN+' Öffne die Arena im Moodle-Kurs.';
+  if(myUserId)return SCHUL_WLAN+' Wer den Raum eröffnet, meldet sich mit Logineo an. Dann geht es über Moodle.';
+  return SCHUL_WLAN+' Meldet euch mit Logineo an. Dann eröffnet den Raum neu.';
+}
 
 function fpAusSdp(sdp){
   const m=/a=fingerprint:sha-256 ([0-9A-F:]+)/i.exec(sdp||'');if(!m)return '';
@@ -48,13 +65,16 @@ function sdpBau(rolle,u,p,fpb64,cands){
 // ── Raum-Code: WB|1|Host|fp|adr1,adr2|k~u~p~n~ai:port.ai:port[~fp];… ──
 function blickRaumCode(){
   const frei=Object.keys(blick.slots).filter(k=>blick.slots[k].state==='frei').map(Number).sort((a,b)=>a-b);
-  if(!frei.length)return '';
+  const raum=(!blickMode&&/^\d{5}$/.test(roomCode||''))?roomCode:'';   // v16.56: angemeldeter Host → Raum-Code mit
+  if(!frei.length&&!raum)return '';
   const fps=frei.map(k=>blick.slots[k].fp);
-  const einFp=fps.every(f=>f===fps[0]);
+  const einFp=frei.length>0&&fps.every(f=>f===fps[0]);
   const adr=[];const ai=a=>{let i=adr.indexOf(a);if(i<0){adr.push(a);i=adr.length-1;}return i;};
   const sl=frei.map(k=>{const S=blick.slots[k];
     return [k,S.u,S.p,S.n,S.cands.map(c=>ai(c.a)+':'+c.port).join('.')].concat(einFp?[]:[S.fp]).join('~');});
-  return [BR,'1',encodeURIComponent(myName||''),einFp?fps[0]:'',adr.join(','),sl.join(';')].join('|');
+  const teile=[BR,'1',encodeURIComponent(myName||''),einFp?fps[0]:'',adr.join(','),sl.join(';')];
+  if(raum)teile.push(raum);                              // ältere Fassungen lesen nur Feld 1–6
+  return teile.join('|');
 }
 function blickRaumLesen(txt){
   const p=(txt||'').trim().split('|');
@@ -65,7 +85,8 @@ function blickRaumLesen(txt){
     return {k:+f[0],u:f[1],p:f[2],n:f[3],fp:f[5]||p[3],
       cands:(f[4]||'').split('.').filter(Boolean).map(x=>{const q=x.split(':');return {a:adr[+q[0]],port:q[1]};}).filter(c=>c.a)};})
     .filter(s=>s.k&&s.u&&s.p&&s.fp);
-  return slots.length?{host,slots}:null;
+  const room=/^\d{5}$/.test(p[6]||'')?p[6]:'';
+  return (slots.length||room)?{host,slots,room}:null;
 }
 
 // ═══ HOST ═══
@@ -135,17 +156,34 @@ async function blickAntwort(txt){
   nlog('Blick: Antwort für Platz',k,'übernommen');
   rebuildRoster();blickZeigen();
   const run=blick.run;
+  // v16.56: Nach 8 s ohne Verbindung sagt der Host, welcher Weg trägt (Feldbefund: „blieb bei warte auf Mitspieler
+  // stecken“). Der Platz bleibt bis 25 s reserviert, damit eine langsame Verbindung noch aufgehen kann.
+  setTimeout(()=>{
+    if(!blick||blick.run!==run||blick.slots[k]!==S||S.state!=='belegt')return;
+    netScheitern(S.pc,'Blick Platz '+k,null);   // null: Adresse des Kindes nur über dessen Prüfanfragen
+    raumHinweis=blickHostHinweis(P.name);
+    toast(raumHinweis,9000);rebuildRoster();
+  },BLICK_HOST_HINWEIS_MS);
   setTimeout(()=>{                                     // kam nicht durch → Platz wieder frei
     if(!blick||blick.run!==run||blick.slots[k]!==S||S.state!=='belegt')return;
-    nlog('Blick: Platz',k,'kam nicht zustande');
-    toast((P.name||'Ein Mitspieler')+' kam nicht durch — bitte nochmal scannen.');
+    nlog('Blick: Platz',k,'kam nicht zustande · Platz wieder frei');
     delete peers[S.jid];rebuildRoster();
     blickSlotNeu(k,run).then(blickZeigen);
   },25000);
 }
+function blickHostHinweis(name){
+  const wer=name||'Ein Mitspieler';
+  if(!blickMode&&roomCode&&!istPwa())                 // angemeldeter Host: der Raum-Code trägt über das Glossar
+    return wer+' kommt nicht direkt rein. '+SCHUL_WLAN+' '+wer+' soll sich im Moodle-Kurs anmelden und den Code '+roomCode+' eingeben.';
+  return wer+' kommt nicht direkt rein. '+blickHinweisText();
+}
 function blickZeigen(){
   if(!blick)return;
   $('blick-wrap').style.display='flex';
+  const ein=$('btn-einladen');                         // v16.56: im Moodle-Bau nie ein Link in die PWA
+  if(ein){const text=!istPwa()&&!blickMode&&!!roomCode;
+    ein.style.display=(text||blickLinkBasis())?'':'none';
+    ein.textContent=text?'📤 Einladen (Code teilen)':'📤 Einladen (Link teilen)';}
   const code=blickRaumCode();
   if(!code){$('room-qr').style.display='none';$('blick-voll').style.display='block';return;}
   $('blick-voll').style.display='none';
@@ -235,6 +273,10 @@ async function blickRaumGescannt(txt){
   if(txt===null){toast('Der Einladungs-Link ist beschädigt — bitte neu schicken lassen.');return;}
   const R=blickRaumLesen(txt);
   if(!R){toast('Das war kein Raum-Code.');return;}
+  // v16.56: Trägt der Code einen Raum, geht der Beitritt über das Glossar (Zero 16.12.: „Der Logineo weg war stabiler“).
+  if(R.room&&myUserId&&glId){blickNachGlossar(R.room);return;}
+  if(R.room&&!myUserId&&!istPwa()){blickAnmeldungAnbieten(R);return;}   // angemeldet ohne Glossar → Direktweg
+  if(!R.slots.length){toast('Alle Plätze sind belegt.');return;}
   const S=R.slots[Math.floor(Math.random()*R.slots.length)];
   if(hostPC){try{hostPC.close()}catch(e){}}
   blickMode=true;guestMode=true;isHost=false;started=false;roster=[];players={};joinAck=false;
@@ -269,12 +311,38 @@ async function blickRaumGescannt(txt){
   $('blick-host').textContent=R.host||'dem Host';
   setStatus('blick-status','Halte dein iPad mit dem Bildschirm vor die Kamera von '+esc(R.host||'dem Host')+'.','info');
   show('blick');zeichneQR('blick-qr',antwort,440);
+  // v16.56: früh und klar (≤ 10 s ab dem Antwort-Code). Das Kind sieht nicht, wann der Host scannt;
+  // darum bleibt der Antwort-Code stehen und der Hinweis sagt nur, welcher Weg sicher trägt.
+  const offerSdp=sdpBau('o',S.u,S.p,S.fp,S.cands);
   setTimeout(()=>{
     if(!blickJoin||blickJoin.run!==run||joinConnected)return;
-    setStatus('blick-status','Hat noch nicht geklappt. Tippe auf „Nochmal scannen“ und scanne den Raum-Code neu.','warn');
-  },25000);
+    netScheitern(pc,'Blick-Beitritt Platz '+S.k,offerSdp,'Host hat noch nicht gescannt oder WLAN trennt die Geräte; die Zeile am Host entscheidet');
+    setStatus('blick-status','Noch nicht drin? '+blickHinweisText(),'warn');
+  },BLICK_HINWEIS_MS);
 }
 function blickJoinStop(){blickJoin=null;}
+// v16.56: Angemeldetes Kind hat einen Raum-Code mit Raum gescannt → ruhig über das Glossar hinein, Blitz nebenher (joinFlow).
+function blickNachGlossar(code){
+  nlog('QR-Raum',code,'· angemeldet · Beitritt über das Glossar');
+  cleanupRoom();blickMode=false;guestMode=false;
+  myName=$('my-name').value.trim()||myName||'Spieler';
+  joinerJoinRoom(code);
+}
+// v16.56: Nicht angemeldet im Moodle-Bau → Anmeldung anbieten; nach der Anmeldung tritt afterLogin() bei.
+function blickAnmeldungAnbieten(R){
+  nlog('QR-Raum',R.room,'· nicht angemeldet · Anmeldung angeboten');
+  cleanupRoom();blickMode=false;guestMode=false;
+  blickWartRaum={code:R.room,host:R.host||''};
+  show('login');$('login-karte').style.display='block';
+  setStatus('login-status','Melde dich mit deinem Logineo-Zugang an. Dann kommst du in den Raum von '+esc(R.host||'deinem Mitspieler')+'.','info');
+  try{$('cfg-user').focus();}catch(e){}
+}
+function blickWartRaumBetreten(){                       // aus afterLogin()
+  if(!blickWartRaum)return false;
+  const c=blickWartRaum.code;blickWartRaum=null;
+  if(!glId)return false;
+  blickNachGlossar(c);return true;
+}
 
 // ═══ EINLADEN PER LINK (v16.45 · Zero 15.12.: „wenn man drauf klickt, dass die passende Teilen-Oberfläche kommt“) ═══
 // Muster aus dem Stundenverlauf (`austausch.mjs`: Link teilen, Empfang über location.hash, danach Hash löschen).
@@ -285,7 +353,8 @@ function linkPruef(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCode
   return (h>>>0).toString(36).slice(-4).padStart(4,'0');}   // FNV-1a, 4 Zeichen: Tippfehler und abgeschnittene Links
 function blickLinkBasis(){
   let oben=false;try{oben=window.top===window;}catch(e){}
-  return (oben&&/^https?:$/.test(location.protocol))?location.origin+location.pathname:ARENA_PWA;
+  if(oben&&/^https?:$/.test(location.protocol))return location.origin+location.pathname;
+  return istPwa()?ARENA_PWA:'';                         // v16.56: im Moodle-Rahmen kein Link nach draußen
 }
 // v16.46 (Befund Antigravity A1): Code als Base64url (nur A–Z a–z 0–9 - _), damit kein Teilen-Weg „|“, „~“ oder „%20“
 // im Namen umschreibt (teilweise Kodierung brach die Prüfsumme). Alte Links mit rohem „|“ bleiben lesbar.
@@ -308,8 +377,13 @@ async function teilenOderKopieren(daten,kopiert){
   try{await navigator.clipboard.writeText(t);toast(kopiert);return 'kopiert';}catch(e){prompt('Markieren und kopieren:',t);return 'angezeigt';}
 }
 function blickEinladen(){
-  if(!blick)return;const code=blickRaumCode();
+  if(!blick)return;
+  if(!istPwa()&&!blickMode&&roomCode)                  // v16.56: im Kurs bleibt alles in Moodle, nur der Code reist
+    return teilenOderKopieren({title:'Werft-Arena',text:'Komm in den Raum von '+(myName||'mir')+'. Öffne die Werft-Arena im Moodle-Kurs. Gib den Code '+roomCode+' ein.'},
+      'Einladung kopiert! Per Nachricht schicken.');
+  const code=blickRaumCode();
   if(!code){toast('Alle Plätze sind belegt.');return;}
+  if(!blickLinkBasis()){toast('Zeig den Code zum Scannen.');return;}
   return teilenOderKopieren({title:'Werft-Arena',text:'Komm in den Raum von '+(myName||'mir')+':',url:blickLink(code)},
     'Link kopiert! Per AirDrop oder Nachricht schicken.');
 }

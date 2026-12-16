@@ -219,6 +219,7 @@ function cleanupRoom(){
   if(game&&game.destroy)game.destroy();game=null;gameId='';
   joinConnected=false;started=false;roomTp='p2p';roster=[];players={};joinAck=false;deadSeen={};
   roomCode='';roomPrivat=false;                        // v12.1: sonst meldet die Presence weiter 'raum' · v14.0
+  raumHinweis='';                                      // v16.56
   ctrlSeq=0;ctrlSeen=0;lastCtrl=null;snapSeq=0;snapSeen=0;myG=null;myDirty=false;snapDirty=false;
   $('overlay').classList.remove('active');
   $('lvwahl').style.display='none';kpgRunde=null;levelNr=0;   // v16.36: offene Levelwahl nicht über dem Startbild stehen lassen
