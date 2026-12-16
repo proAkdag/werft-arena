@@ -12,6 +12,7 @@
      optional: G.ohneBot(lv) → true, wenn im Solo der Bot in diesem Level nicht mitspielt (kein Bot-Chip)
                v16.55: im Allein-Modus (soloAllein, ohne Bot) sind nur Level mit ohneBot(lv) offen
      optional: G.alleinLevel(lv) → true/false, geht im Allein-Modus vor ohneBot (feinere Wahl)
+     optional: L.teamStern = true → dieses Level vergibt bis zu 4 Sterne (3 + Teamaufgabe, Z64); alte Stände 0–3 bleiben
      optional: L.kapitelSterne = n am ERSTEN Level eines Kapitels → Kapitelkopf zeigt „🔒 ab n ★“ (nur Anzeige;
                die Sperre selbst setzt G.levelFrei)
    Solo: Level 1 offen, jedes weitere ab 1 Stern im vorigen; Sterne bleiben auf
@@ -39,6 +40,7 @@ function kampagneRekordLesen(schluessel,g){const m=soloMem(),r=m.kpgRekord||{};g
 // Liegt unter der Kennung noch nichts, gilt der alte Stand an derselben Position (bisherige Geräte verlieren nichts);
 // L.altIndex = andere frühere Position, L.altIndex = -1: neues Level ohne alte Sterne.
 function kpgLevel(g,i){const G=GAMES[g];return G&&Array.isArray(G.level)?G.level[i]:null;}
+const kpgMax=(g,i)=>{const L=kpgLevel(g,i);return L&&L.teamStern?4:3;};   // Z64: Level mit Teamaufgabe bis 4 Sterne
 function kampagneSterne(g,i){
   const m=soloMem(),L=kpgLevel(g,i);
   if(L&&L.id!=null){const o=(m.kpgId||{})[g]||{};if(o[L.id]!=null)return o[L.id]|0;
@@ -59,7 +61,7 @@ function kampagneFrei(g,i){
   return i===0||kampagneSterne(g,i-1)>=1;
 }
 function kampagneErgebnis(sterne){
-  const g=gameId,i=levelNr,s=Math.max(0,Math.min(3,sterne|0));
+  const g=gameId,i=levelNr,s=Math.max(0,Math.min(kpgMax(g,i),sterne|0));
   kpgRunde={g,i,s};
   if(!soloMode||soloGeist||!kampagneHat(g))return kpgRunde;
   const vorher=kampagneSterne(g,i),warFrei=kampagneFrei(g,i+1);
@@ -68,7 +70,7 @@ function kampagneErgebnis(sterne){
   if(!warFrei&&i+1<G.level.length&&kampagneFrei(g,i+1))toast('🔓 Neues Level: '+G.level[i+1].name);
   return kpgRunde;
 }
-const kpgSternHtml=s=>'<span class="voll">'+'★'.repeat(s)+'</span><span class="leer">'+'☆'.repeat(3-s)+'</span>';   // leer gedämpft (Sichtbefund 15.12.: Gold auf Gold unlesbar)
+const kpgSternHtml=(s,max)=>'<span class="voll">'+'★'.repeat(s)+'</span><span class="leer">'+'☆'.repeat(Math.max(0,(max||3)-s))+'</span>';   // leer gedämpft (Sichtbefund 15.12.: Gold auf Gold unlesbar)
 // Levelwahl (nur Host bzw. Solo): Kacheln nach Kapitel, gesperrte im Solo mit Schloss
 function kampagneWahl(g){
   const G=GAMES[g],box=$('lv-liste');
@@ -85,7 +87,7 @@ function kampagneWahl(g){
     const b=document.createElement('button');
     b.className='lv-btn'+(frei?'':' zu');b.dataset.i=i;
     b.innerHTML='<span class="lv-nr">'+(frei?(i+1):'🔒')+'</span><span class="lv-nm">'+esc(L.name)+'</span>'+
-      (soloMode&&!L.ohneSterne?'<span class="lv-st" aria-label="'+s+' von 3 Sternen">'+kpgSternHtml(s)+'</span>':'')+   // v16.39: L.ohneSterne (z. B. freies Spiel)
+      (soloMode&&!L.ohneSterne?'<span class="lv-st" aria-label="'+s+' von '+kpgMax(g,i)+' Sternen">'+kpgSternHtml(s,kpgMax(g,i))+'</span>':'')+   // v16.39: L.ohneSterne (z. B. freies Spiel)
       // v16.42 (Bestellung kristall K2): Bestmarke in der Kachel, wenn das Level einen Rekord-Schlüssel nennt
       (soloMode&&L.rekord&&kampagneRekordLesen(L.rekord,g)?'<span class="lv-st">🏁 '+esc(typeof L.rekordText==='function'?L.rekordText(kampagneRekordLesen(L.rekord,g)):String(kampagneRekordLesen(L.rekord,g)))+'</span>':'');
     b.onclick=()=>{
@@ -104,7 +106,7 @@ function kampagneOverlay(){
   if(!r||r.g!==gameId||!kampagneHat(gameId))return;
   if(/Rückspiel/.test($('btn-rematch').textContent))$('btn-rematch').textContent='🔁 Noch mal';   // v16.37 (Bestellung stern 6, bojen 3): dasselbe Level neu
   const L=kpgLevel(gameId,r.i);                        // v16.42 (Bestellung kristall K1): Level ohne Sterne zeigen keine
-  if(!(L&&L.ohneSterne)){st.innerHTML=kpgSternHtml(r.s);st.setAttribute('aria-label',r.s+' von 3 Sternen');st.style.display='block';}
+  if(!(L&&L.ohneSterne)){const mx=kpgMax(gameId,r.i);st.innerHTML=kpgSternHtml(r.s,mx);st.setAttribute('aria-label',r.s+' von '+mx+' Sternen');st.style.display='block';}
   const n=r.i+1;
   if(isHost&&n<GAMES[gameId].level.length&&kampagneFrei(gameId,n)){
     w.textContent='▶ Nächstes Level: '+GAMES[gameId].level[n].name;w.style.display='block';
