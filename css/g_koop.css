@@ -53,7 +53,7 @@
   .kpf-zeit{position:absolute;bottom:-4px;right:-4px;min-width:20px;height:18px;border-radius:9px;background:#0b101c;font-size:11px;line-height:18px;font-weight:700}
   /* Phase 3 (15.12.): Laden mit Reitern (Held · Kristall · Tore · Geben), Tor-Karte, Tastenschilder an den Daumen-Knöpfen */
   .kpl-reiter{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
-  .kpl-tab{min-height:36px;padding:4px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
+  .kpl-tab{min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
   .kpl-tab.an{background:rgba(180,147,255,.28);border-color:#b493ff;font-weight:800}
   .kpt-karte{position:relative;width:min(100% - 44px,250px);margin:22px 0;aspect-ratio:3/2;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.05);flex:none}
   .kpt-kristall{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px}
@@ -80,7 +80,7 @@
     .kpfaeh{position:static;flex-direction:row;justify-content:center;gap:18px;margin-top:26px}
     .kpfaeh .kpf{width:64px;height:64px}
     .kpf-name{right:auto;left:50%;top:auto;bottom:calc(100% + 4px);transform:translateX(-50%)}
-    .kpwahl.laden{position:fixed;inset:56px 8px 8px;z-index:20}   /* Laden nicht im 250 px hohen Feld, sondern über den Schirm */
+    .kpwahl.laden{position:fixed;inset:56px 8px 8px;z-index:20;padding-bottom:0}   /* Laden nicht im 250 px hohen Feld, sondern über den Schirm */
     .kpwahl.laden .kpl-bereit{position:sticky;bottom:0;flex:none;box-shadow:0 -6px 14px rgba(7,11,24,.9)}
   }
   /* Antigravity 4B (16.12.): Steht die Wahl-Ebene offen (Laden, Heldenwahl), ruhen die Daumen-Knöpfe; sonst ragt ihr Namensschild über die Waren */
@@ -89,9 +89,15 @@
      Laden als feste Ebene über fast den ganzen Schirm (sonst im kleinen Feld zerquetscht). iPad/PC: Höhe > 460 px, unberührt. */
   @media (max-height:460px) and (orientation:landscape){
     .kpbuehne{width:min(80vw,690px,calc((100vh - 105px)*1.5));width:min(80vw,690px,calc((100dvh - 105px)*1.5))}
-    .kpfaeh{left:auto;right:calc(100% + 8px);bottom:0;gap:6px}   /* links: rechts steht im Querformat die Statusleiste */
+    .kpfaeh{left:auto;right:calc(100% + 8px);top:50%;bottom:auto;transform:translateY(-50%);gap:6px}   /* links: rechts steht im Querformat die Statusleiste */
     .kpf-name{right:auto;left:calc(100% + 6px)}
     .kpfaeh .kpf{width:54px;height:54px}.kpf-em{font-size:22px}
-    .kpwahl.laden{position:fixed;inset:64px 12px 8px;z-index:20}   /* oben frei für die Kopfzeile (.playhead bis y 58 bei 844×390) */
+    .kpwahl.laden{position:fixed;inset:64px 12px 8px;z-index:20;padding-bottom:0}   /* oben frei für die Kopfzeile (.playhead bis y 58 bei 844×390) */
+    /* B18 (Antigravity Runde 9): Laden ohne Bodenpolster, damit unter dem angehefteten Bereit kein Scrolltext herausschaut;
+       ein deckender Streifen über die ganze Breite (Pseudo hinter Bereit, ebenfalls angeheftet) verdeckt Text links und rechts vom Knopf.
+       Knöpfe oben senkrecht mittig, sonst sitzt der unterste links unten in der Bot-Ecke (.botecke) */
+    .kpwahl.laden .kpl-bereit{z-index:1}
+    .kpwahl.laden::after{content:'';position:sticky;bottom:0;z-index:0;flex:none;align-self:stretch;height:50px;margin:-50px -10px 0;
+      background:#070b18;box-shadow:0 -6px 14px rgba(7,11,24,.9)}
     .kpwahl.laden .kpl-bereit{position:sticky;bottom:0;flex:none;box-shadow:0 -6px 14px rgba(7,11,24,.9)}   /* Bereit immer erreichbar */
   }

@@ -102,12 +102,13 @@
      Messung und Gegenprobe: _tests/mobil_probe.py, Befunde in _arbeit/mobil/. */
   /* Tippziele ≥ 44 px auf allen Geräten (Orchestrator 16.12., gemessen bei 1080 × 700: Überrasch mich 33, Lautstärke 28, Uhr-Wahl Schach 41,
      Wortwahl Malen 43, Kästchen 13). Kästchen bleiben klein; die ganze Zeile mit dem Text ist die Trefferfläche. */
-  .zufallbtn,#sch-mode .btn,.malwahl .btn,.tonregler input[type=range]{min-height:44px}
-  label:has(>input[type=checkbox]){min-height:44px;align-items:center!important}
+  .zufallbtn,#sch-mode .btn,.malwahl .btn,.tonregler input[type=range],#sch-resign,.ovback{min-height:44px}
+  .malwerkzeug button{width:44px;height:44px}   /* B16: Aufgeben 34, Ergebnis-Knopf 39, Malwerkzeug 38 am iPad */
+  label:has(>input[type=checkbox]){min-height:44px;align-items:center!important;text-transform:none;letter-spacing:0;font-family:inherit}   /* C8: keine Großbuchstaben aus der Formular-Label-Regel */
   /* M9 (Antigravity, 16.12.): Einstellungen sind eine Flex-Spalte mit max-height 92vh. Wird es eng, schrumpften die Kinder und das
      Kästchen-Label lag 14 px über der Server-Auswahl. Jetzt scrollt die Karte, nichts schrumpft; „Schließen“ bleibt unten im Blick. */
   #settings .ovcard>*{flex-shrink:0}
-  #btn-set-close{position:sticky;bottom:0;z-index:2;background:var(--surface);box-shadow:0 -12px 14px var(--surface)}
+  #btn-set-close{position:sticky;bottom:0;z-index:2;background:var(--surface);box-shadow:0 -12px 14px var(--surface),0 30px 0 var(--surface)}   /* B15: deckt auch das untere Polster der Karte */
   @media (orientation:landscape) and (max-height:500px){
     /* M10: Ergebnis im flachen Querformat zweispaltig — links Figur, Titel, Sterne, Spruch; rechts die Knöpfe */
     #overlay .ovcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,250px);grid-auto-flow:row dense;column-gap:22px;row-gap:8px;
@@ -115,6 +116,18 @@
     #overlay .ovcard>*{grid-column:1}
     #overlay .ovcard>:is(.btn,#ov-wait){grid-column:2}
     #overlay .ovtitle{font-size:26px}
+    /* Einstieg im flachen Querformat (Orchestrator 16.12.: „Alleine üben“ endete bei 844 × 390 bei y 469): Schriftzug aus, Titel kleiner,
+       Karte zweispaltig — Knöpfe paarweise nebeneinander, Eingaben und Hinweise über die ganze Breite */
+    :is(#s-login,#s-home,#s-solo,#s-guest){justify-content:flex-start;padding-top:10px;gap:6px}
+    :is(#s-login,#s-home,#s-solo,#s-guest)>.logo{display:none}
+    :is(#s-login,#s-home,#s-solo,#s-guest) .title{font-size:26px}
+    :is(#s-login,#s-home,#s-solo,#s-guest)>.card:not(#login-karte){display:grid!important;grid-template-columns:1fr 1fr;gap:8px 10px;
+      max-width:600px;padding:12px 16px}
+    :is(#s-login,#s-home,#s-solo,#s-guest)>.card:not(#login-karte)>*{grid-column:1/-1}
+    :is(#s-login,#s-home,#s-solo,#s-guest)>.card:not(#login-karte)>.btn{grid-column:auto}
+    :is(#s-login,#s-home,#s-solo,#s-guest)>.card .divider{display:none}
+    #btn-solo,#btn-geist{grid-column:1/-1!important}
+    #s-guest .card>.hint{display:none}   /* „oder“ zwischen zwei Knöpfen nebeneinander */
   }
   @media (max-width:639px),(orientation:landscape) and (max-height:500px){
     /* Lesetext mindestens 14 px (gemessen: Hinweise 13, Chips 12, Kachel-Text 11,5, Kapitel 13, Kopf der Gruppen 10,5–12).
@@ -128,7 +141,7 @@
     .malwerkzeug button{width:44px;height:44px}
     #sch-resign,.mathin{min-height:44px}
     input[type=checkbox]{width:24px!important;height:24px;flex-shrink:0}
-    label:has(>input[type=checkbox]){min-height:44px;align-items:center!important}
+    label:has(>input[type=checkbox]){min-height:44px;align-items:center!important;text-transform:none;letter-spacing:0;font-family:inherit}   /* C8: keine Großbuchstaben aus der Formular-Label-Regel */
     .botecke .botfig{width:56px;height:56px}
     /* Notch und Statusleiste (PWA „black-translucent“): wirkt erst mit viewport-fit=cover, sonst ist env() 0 */
     .gear{top:max(4px,env(safe-area-inset-top,0px));right:max(6px,env(safe-area-inset-right,0px))}
@@ -167,7 +180,8 @@
     .title::after{margin-top:6px}
     .ovcard{padding:20px 20px 18px;gap:10px}
     .ovfigur,.ovfigur.botjubel{width:84px;height:84px}
-    .botecke .botfig{width:48px;height:48px}
+    .botecke .botfig{width:32px;height:32px}
+    .botecke{left:max(4px,env(safe-area-inset-left));bottom:max(2px,env(safe-area-inset-bottom))}   /* C9: quer nicht über der Feldecke */
     /* Spiel: Kopf schmal, Feld links in voller Höhe, Text und Knöpfe rechts in Daumennähe */
     #s-play{padding:6px 10px;gap:6px}
     .playhead{max-width:none;padding:3px 8px;width:calc(100% - 100px);align-self:flex-start}   /* rechts 100 px frei für ⛶ und ⚙ */
