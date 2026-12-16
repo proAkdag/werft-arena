@@ -166,8 +166,28 @@ async function blickAntwort(txt){
   const k=+f[1],S=blick&&blick.slots[k];
   if(!S||S.u===undefined)return;
   if(S.state!=='frei'){
-    if(S.antwort!==txt){S.antwortFremd=(S.antwortFremd||0)+1;
-      if(S.antwortFremd===1)toast('Platz '+k+' ist schon vergeben — bitte den Raum-Code nochmal scannen.');}
+    // v16.59 (Befund Codex 16.12.: zufällige Platzwahl, 5 Gäste auf 7 Plätzen → 85 % mindestens eine Doppelwahl):
+    // Platzkonflikt eindeutig melden, je fremder Antwort einmal (die Kamera liest denselben Code mehrmals je Sekunde),
+    // mit dem Namen des Kindes, und im Protokoll getrennt von WLAN-Fehlern. Der Raum-Code zeigt den belegten Platz
+    // schon nicht mehr; neu scannen führt auf einen freien Platz.
+    if(S.antwort!==txt){S.konflikt=S.konflikt||{};
+      if(!S.konflikt[txt]){S.konflikt[txt]=1;
+        let wer='';try{wer=safeName(decodeURIComponent(f[5]||''));}catch(e){}
+        wer=wer||'Ein Mitspieler';
+        // Gemessen 16.12. (Probe k_mess): Scannt ein zweites Kind denselben Platz, kommt auch das erste nicht durch
+        // (ICE beim Kind „connected“, Kanal öffnet nie). Darum: Ist das erste noch nicht verbunden, den Platz neu
+        // bauen und BEIDE neu scannen lassen; ist es schon drin, nur das zweite.
+        const P0=peers[S.jid],erster=(P0&&P0.name)||'';
+        if(S.state==='belegt'){
+          nlog('Platzkonflikt: Platz',k,'doppelt gewählt · Platz neu, beide scannen neu (kein WLAN-Fehler)');
+          delete peers[S.jid];
+          raumHinweis=(erster?erster+' und ':'')+wer+' haben denselben Platz erwischt. Scannt den Raum-Code neu.';
+          blickSlotNeu(k,blick.run).then(blickZeigen);
+        }else{
+          nlog('Platzkonflikt: Platz',k,'war schon verbunden · zweite Antwort abgewiesen (kein WLAN-Fehler)');
+          raumHinweis=wer+' hat einen besetzten Platz erwischt. '+wer+' soll den Raum-Code neu scannen.';
+        }
+        toast(raumHinweis,9000);rebuildRoster();}}
     return;
   }
   if(activePeerCount()>=MAXPLAYERS-1){toast('Der Raum ist voll.');return;}
@@ -342,7 +362,7 @@ async function blickRaumGescannt(txt){
   setTimeout(()=>{
     if(!blickJoin||blickJoin.run!==run||joinConnected)return;
     netScheitern(pc,'Blick-Beitritt Platz '+S.k,offerSdp,'Host hat noch nicht gescannt oder WLAN trennt die Geräte; die Zeile am Host entscheidet');
-    setStatus('blick-status','Noch nicht drin? '+blickHinweisText(),'warn');
+    setStatus('blick-status','Noch nicht drin? Scanne den Raum-Code neu. Vielleicht war dein Platz schon besetzt. '+blickHinweisText(),'warn');   // v16.59
   },BLICK_HINWEIS_MS);
 }
 function blickJoinStop(){blickJoin=null;}

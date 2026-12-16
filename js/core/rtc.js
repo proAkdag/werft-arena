@@ -6,10 +6,14 @@ async function ensureBoost(explain){
   const t0B=now();
   try{
     if(explain)toast('Gleich fragt das Gerät nach dem Mikrofon — es wird nichts aufgenommen!');
-    const s=await Promise.race([
-      navigator.mediaDevices.getUserMedia({audio:true}),
-      new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),9000))]);
-    s.getTracks().forEach(t=>t.stop());
+    // v16.59 (Befund Codex 16.12.): Jeder Stream wird am ursprünglichen getUserMedia-Versprechen beendet, auch wenn
+    // er erst nach dem 9-s-Timeout oder nach einem Raumwechsel kommt (sonst blieb das Mikrofon offen, iPad zeigt den Punkt).
+    // Ein spätes Ergebnis setzt nichts mehr (kein boostDone, keine Anzeige); es steht nur im Protokoll.
+    const st={zuSpaet:false};
+    const gum=navigator.mediaDevices.getUserMedia({audio:true});
+    gum.then(s=>{try{s.getTracks().forEach(t=>t.stop());}catch(x){}
+      if(st.zuSpaet)nlog('Blitz-Freigabe kam spät, nach',(now()-t0B)+' ms','· Mikrofon sofort wieder aus');},()=>{});
+    await Promise.race([gum,new Promise((_,rej)=>setTimeout(()=>{st.zuSpaet=true;rej(new Error('timeout'));},9000))]);
     boostDone=true;saveCfg({...loadCfg(),boost:true});
     clog('Boost aktiv');
   }catch(e){
