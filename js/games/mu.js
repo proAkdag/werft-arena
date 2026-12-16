@@ -44,9 +44,9 @@ const gMu={
   },
   myTurn(){return this.startedMu&&!this.over&&this.mu.turn===this.role();},
   phase(){return (this.mu.placed.H<3||this.mu.placed.J<3)?'place':'move';},
-  // Nachbarschaft auf dem 3×3-Brett (orthogonal + diagonal angrenzend):
-  // Verlegen nur auf ein ANGRENZENDES freies Feld — kein Teleportieren.
-  ADJ:[[1,3,4],[0,2,3,4,5],[1,4,5],[0,1,4,6,7],[0,1,2,3,5,6,7,8],[1,2,4,7,8],[3,4,7],[3,4,5,6,8],[4,5,7]],
+  // Nachbarschaft auf dem 3×3-Brett: nur waagerecht und senkrecht (Zero 16.12.: kein schräges Ziehen).
+  // Verlegen nur auf ein ANGRENZENDES freies Feld — kein Teleportieren. Schräge Dreierreihen gewinnen weiter.
+  ADJ:[[1,3],[0,2,4],[1,5],[0,4,6],[1,3,5,7],[2,4,8],[3,7],[4,6,8],[5,7]],
   adj(a,b){return this.ADJ[a].includes(b);},
   tap(i){
     if(!this.myTurn())return;
@@ -55,7 +55,7 @@ const gMu={
     else{
       if(b[i]===me){this.sel=(this.sel===i?-1:i);this.render();return;}
       if(!b[i]&&this.sel>=0){
-        if(!this.adj(this.sel,i)){toast('Nur auf ein angrenzendes Feld!');return;}
+        if(!this.adj(this.sel,i)){toast('Nur waagerecht oder senkrecht auf ein Nachbarfeld!');return;}
         this.doMove({from:this.sel,to:i});
       }
     }
@@ -161,7 +161,7 @@ const gMu={
     $('mu-hint').textContent=this.phase()==='place'
       ?(rest>0?'Noch '+rest+(rest===1?' Stein':' Steine')+' setzen. 3 in einer Reihe gewinnt.'
         :rest===0?'Alle deine Steine liegen. 3 in einer Reihe gewinnt.':'Jeder legt 3 Steine — 3 in einer Reihe gewinnt.')
-      :'Antippen: eigener Stein → angrenzendes freies Feld. ⚡ '
+      :'Antippen: eigener Stein → freies Nachbarfeld, nur waagerecht oder senkrecht. ⚡ '
         +String(this.zugMs()/1000).replace('.',',')+' s pro Zug — es wird schneller!';
   },
   finish(){

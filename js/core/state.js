@@ -21,6 +21,7 @@ let pollTimer=null,sigTimer=null,snapTimer=null,countT=null;
 let lastAnchorW=0;
 let myG=null,myDirty=false,snapSeq=0,snapSeen=0;
 let joinAck=false;                  // v10.3: Host hat mich nachweislich im Roster
+let verGemeldet=null;               // v16.54: Raum-Code, für den der Fassungs-Hinweis schon kam
 // Host: Peers · Joiner: hostDC
 let peers={};                       // Host: jid → {pc,dc,name,mode:'p2p'|'poll',lastSeen,oid}
 // v10.7: Geister-Sperre — liegengebliebene sig_o-/st_o-Einträge (Tab zugewischt =

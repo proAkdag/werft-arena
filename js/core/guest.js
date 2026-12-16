@@ -258,7 +258,8 @@ async function guestJoinTakeOffer(txt){
     hostDC=e.channel;
     hostDC.onopen=()=>{joinConnected=true;clog('Gast-DC zum Host offen');
       if(hostPC===pc)hostDCs=schnellKanal(pc,joinOnMsg);   // v16.44: schneller Kanal
-      handStatus('✓ Verbunden! Warte, bis der Raum startet …','ok');startRtt();};
+      handStatus('✓ Verbunden! Warte, bis der Raum startet …','ok');startRtt();
+      publishG(myG);};                                  // v16.54: erste Meldung trägt die Fassung (wie der Blick-Beitritt)
     hostDC.onclose=()=>{if(joinConnected)onHostLost();};
     hostDC.onmessage=ev=>{try{joinOnMsg(JSON.parse(ev.data));}catch(err){}};
   };

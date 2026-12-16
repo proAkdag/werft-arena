@@ -131,7 +131,7 @@ function joinPollMode(wieder){
     try{
       if(myDirty||now()-lastHello>4000){                // Heartbeat: deutlich unter der Reap-Schwelle (35 s)
         myDirty=false;lastHello=now();
-        await glWrite('st_o_'+myJid,{n:myName,g:myG});}
+        await glWrite('st_o_'+myJid,{n:myName,g:myG,v:APP_VERSION});}
       const room=await glReadRoom();
       lastRoomMap=room;
       if(!joinAck&&room){
@@ -191,6 +191,12 @@ function applySnap(s){
     joinAck=false;myDirty=true;
     if(!started)setStatus('room-status','<span class="dot"></span> Verbindung stockte — melde mich neu an …','warn');
   }
+  if(!isHost&&verGemeldet!==roomCode&&s.v!==APP_VERSION){   // v16.54: einmal je Raum
+    verGemeldet=roomCode;
+    const t=verHinweis('Der Raum hat',s.v);
+    nlog(t);toast(t,9000);
+    if(!started)setStatus('room-status',t,'warn');
+  }
   if(s.tp&&s.tp!==roomTp){roomTp=s.tp;refreshBadge();}
   renderChips('room-chips');renderChips('menu-chips');renderChips('play-chips');
   if(s.started&&!started){started=true;enterMenu();}
@@ -202,7 +208,7 @@ function applySnap(s){
 function publishG(g){
   myG=g;
   if(isHost){players['0']=g;snapDirty=true;if(game&&game.onSnap)game.onSnap();}
-  else if(hostDC&&hostDC.readyState==='open')hostDC.send(JSON.stringify({type:'up',g}));
+  else if(hostDC&&hostDC.readyState==='open')hostDC.send(JSON.stringify({type:'up',g,v:APP_VERSION}));
   else myDirty=true;
 }
 function rtSend(d){                                    // zuverlässig + geordnet: Ereignisse, Eingaben bei Änderung

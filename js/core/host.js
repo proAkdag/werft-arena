@@ -98,6 +98,7 @@ function hostStartSignaling(){
             // liegengebliebener alter st_o hielt ein verschwundenes Gerät sonst ewig im Raum.
             if(v._id!==peers[jid]._stId){peers[jid].lastSeen=now();peers[jid]._stId=v._id;}
             if(v.n)peers[jid].name=safeName(v.n);
+            hostVersionPruefen(jid,v.v);
             // v10.6 MESSBEFUND „Bereit kommt nie an": Poll-Zustände wurden nur in
             // players[] gelegt, game.onSnap() lief NIE → checkRdy sah das letzte
             // „Bereit" eines Poll-Spielers erst beim nächsten fremden Ereignis.
@@ -172,10 +173,21 @@ function hostDcLost(jid,P){
   }
   if(pollPeerCount()>0){lastSnapWrite=0;hostWriteSnap();}
 }
+// v16.54: Ab v16.54 trägt jede Gast-Meldung (up, st_o_) die Fassung; fehlt sie, ist der Gast älter.
+// Einmal je Mitspieler melden. Bots haben keinen peers-Eintrag und bleiben still.
+function hostVersionPruefen(jid,v){
+  const P=peers[jid];
+  if(!P||P._verGeprueft)return;
+  P._verGeprueft=1;
+  if(v===APP_VERSION)return;
+  const t=verHinweis((P.name||'Ein Mitspieler')+' hat',v);
+  nlog(t);toast(t,9000);
+}
 function hostOnMsg(jid,m){
   const P=peers[jid];if(P)P.lastSeen=now();
   if(m.type==='bye'){nlog('Abmeldung von',jid);onPeerLost(jid);return;}   // v16.0: bewusst gegangen → sofort raus (kein 35-s-Warten)
   if(m.type==='up'){
+    hostVersionPruefen(jid,m.v);
     if(!gueltigesG(m.g))return;                        // v13.4/13.8 (Codex A2): Basis-Schema, EIN Helfer für beide Wege
     players[jid]=m.g;snapDirty=true;
     if(game&&game.onSnap)game.onSnap();return;}
@@ -204,7 +216,7 @@ function hostBroadcastRt(d,schnell){                    // eigenes rt vom Host a
 let snapDirty=false,lastSnapWrite=0;
 function buildSnap(){
   return {seq:++snapSeq,roster,tp:roomTp,started,
-    ctrl:lastCtrl,pl:players};
+    ctrl:lastCtrl,pl:players,v:APP_VERSION};           // v16.54: Gast vergleicht die Fassung
 }
 function sendSnap(){
   if(!isHost)return;
