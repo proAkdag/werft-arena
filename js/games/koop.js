@@ -20,7 +20,14 @@
    von `_tests/koop_sim.js` und den Suiten `_tests/koop_*` direkt geladen. */
 const KP_W=480,KP_H=320,KP_KR=22,KP_WR=11,KP_REICH=60,KP_COOL=22,KP_V=2.2,KP_WELLEN=5,KP_KRISTALL=10,KP_PAUSE=150,
   KP_WAHLZEIT=1200,KP_MAXGEGNER=40,KP_TREFF=KP_KR+6,KP_STUFE_MAX=15,KP_PLAETZE=4,KP_ZIEL=150,
-  KP_AUSZEIT=1200,KP_JAGD=170,KP_TOR_MAX=8,KP_TOR_BONUS=0.1,KP_ZELLE=16,KP_START_R=110,KP_MAXGEGNER_B=240,KP_JAGD_WACHS=0.8,KP_UEBER=400,KP_KRAFT_PREIS=150,KP_KRAFT_PLUS=0.15,KP_TOR_ZOLL=10,KP_UNM_HP=0.87,KP_HART_HP=0.92,KP_NORM_HP=0.35,KP_HART_K=23,KP_LEBEN_VIER=1.36,KP_BOSS_VIER=1.8,KP_TEILBOSS_K=3,KP_TEIL_TEMPO=1.3,KP_W18_N=24,KP_W18_HP=0.5,KP_LEBEN_SOLO=0.95,KP_BOSS_SOLO=0.5;   // allein (nur Simulation, Meister-Bot Z47)
+  KP_AUSZEIT=1200,KP_JAGD=170,KP_TOR_MAX=8,KP_TOR_BONUS=0.1,KP_ZELLE=16,KP_START_R=110,KP_MAXGEGNER_B=240,KP_JAGD_WACHS=0.8,KP_UEBER=400,KP_KRAFT_PREIS=150,KP_KRAFT_PLUS=0.15,KP_TOR_ZOLL=10,KP_UNM_HP=0.85,KP_HART_HP=0.89,KP_NORM_HP=0.35,KP_HART_K=23,KP_LEBEN_VIER=1.36,KP_BOSS_VIER=1.8,KP_TEILBOSS_K=3,KP_TEIL_TEMPO=1.3,KP_W18_N=24,KP_W18_HP=0.5,KP_LEBEN_SOLO=0.95,KP_BOSS_SOLO=0.5;   // allein (nur Simulation, Meister-Bot Z47)
+// Z67 (Zero 16.12. abends, „Helden sollen Schaden erleiden … Spacing … hart, damit sich Leben-Upgrades lohnen“):
+//   KP_HIEB_K Kraft-Faktor der Hiebe · KP_HIEB_T Takt-Faktor · KP_HIEB_WACHS Hiebkraft wächst mit dem Wellenleben hoch diesem Wert
+//   KP_UNV Schonzeit nach einem Hieb (Frames) · KP_RUECK Rückstoß (px) · KP_KONTAKT Rest des Berührungsschadens
+//   KP_WEICH_CD Abklingzeit des Ausweichers (Frames) · KP_WEICH_WEIT Sprungweite (px)
+const KP_HIEB_K=2.5,KP_HIEB_T=1,KP_HIEB_WACHS=0.5,KP_UNV=36,KP_RUECK=14,KP_KONTAKT=0.35,KP_WEICH_CD=150,KP_WEICH_WEIT=40,KP_BOT_WEICH=0.85;
+// Heiltrank (Zero zum Zielband Z67: „Trank schwächer“): Preis, Ladungen, Leben je Schluck
+const KP_TRANK_PREIS=40,KP_TRANK_LADUNG=3,KP_TRANK_HEIL=50;
 const KP_GW=KP_W/KP_ZELLE,KP_GH=KP_H/KP_ZELLE;          // Gitter 30 × 20 Zellen
 // ── Helden (ENTWURF_HELDEN (b)). Zeiten in Schritten (60 je Sekunde). a = Grundangriff, f = drei Fähigkeiten.
 //    Fähigkeit 3 („groß“) erst ab Stufe 6. Werte je Rang als Liste [Rang 1, Rang 2, Rang 3].
@@ -58,7 +65,7 @@ const kpXpFuer=n=>Math.round(40*Math.pow(n,1.5));   // Gesamterfahrung für Stuf
 const kpWert=(v,r)=>Array.isArray(v)?v[Math.max(0,Math.min(v.length-1,r-1))]:v;
 // ── Laden (ENTWURF_HELDEN (d)): je Held höchstens 4 Plätze, Verkauf zum halben Preis, alles nur in der Partie (Z15)
 const KP_ITEMS={
-  trank:   {em:'🧪',name:'Heiltrank',     txt:'+60 Leben, wenn es knapp wird (3×)',preis:40,ladung:3},
+  trank:   {em:'🧪',name:'Heiltrank',     txt:'+'+KP_TRANK_HEIL+' Leben, wenn es knapp wird ('+KP_TRANK_LADUNG+'×)',preis:KP_TRANK_PREIS,ladung:KP_TRANK_LADUNG},
   stiefel: {em:'👢',name:'Flinke Stiefel',txt:'Tempo +25 %',preis:80},
   fernrohr:{em:'🔭',name:'Fernrohr',      txt:'Reichweite +20 %',preis:90},
   glut:    {em:'🔥',name:'Glutstein',     txt:'Grundschaden +2',preis:110},
@@ -79,6 +86,7 @@ const KP_AUFW={
   quelle: {em:'💧',name:'Heilquelle', txt:'Helden nah am Kristall heilen',preis:[150,300,500],r:110,wert:[4,7,11]},
   blitz:  {em:'🔮',name:'Kristallblitz',txt:'Kristall trifft Gegner in der Nähe',preis:[200,450,800],r:110,wert:[5,10,16],takt:60},
   antrieb:{em:'⚡',name:'Antrieb',    txt:'Helden nah am Kristall schneller und stärker',preis:[200,400,700],r:120,wert:[0.2,0.35,0.5]},
+  leben:  {em:'💗',name:'Heldenleben',txt:'alle Helden mehr Leben',preis:[60,150,280],wert:[60,120,180]},   // Z67: Leben-Kauf lohnt
   haut:   {em:'💎',name:'Kristallhaut',txt:'Kristall +3 Leben (immer wieder)',preis:n=>120+60*n,wieder:12},
   // Gold ohne Deckel (Z37 „alle Mechaniken an die Spitze treiben“): jedes Tor mehr bringt Gold, das hier zu Schaden wird
   kraft:  {em:'🔥',name:'Kraftquelle',txt:'alle Helden mehr Schaden (immer wieder)',preis:()=>KP_KRAFT_PREIS,wieder:40},
@@ -102,15 +110,21 @@ const KP_HTYPEN={
   p: {hp:24,xp:10,gold:5,dps:8, k:2,r:11,v:0.7,ruest:1},        // Panzerschale: jeder Grundangriff −1 Schaden
   t: {hp:10,xp:8, gold:4,dps:5, k:1,r:10,teil:'s1'},            // Teiler: zerfällt in zwei Schleimis
   h: {hp:16,xp:12,gold:6,dps:6, k:2,r:10,v:0.85,schutz:40},     // Schildträger: Nachbarn nehmen halben Schaden
-  j: {hp:20,xp:9, gold:5,dps:12,k:1,r:9, v:2.0,jagd:1},         // Jäger (Z43): jagt den nächsten Helden in KP_JAGD px;
+  j: {hp:20,xp:9, gold:5,dps:12,k:1,r:9, v:2.0,jagd:1},
+  a: {hp:9, xp:10,gold:5,dps:4, k:1,r:9, v:1.15,weich:1},       // Ausweicher (Z67): springt zurück, wenn ein Held in Angriffsweite kommt         // Jäger (Z43): jagt den nächsten Helden in KP_JAGD px;
                                                                 // Schaden wächst mit den Wellen (× Wellenleben^KP_JAGD_WACHS)
   g: {hp:120,xp:15,gold:8,dps:10,k:1,r:10,glied:1},             // Glied des Eiswurms (Phase 3: k 2 → 1, 8 Glieder × 2 = 16 ≥ Kristall 15 war eine Wand)
   b: {hp:400,xp:120,gold:60,dps:12,k:5,r:26},                   // Boss (Leben aus der Welle)
 };
 // Absicht je Art (Z43): jagd = Jäger, sonst Kristall-Läufer. Jäger schalten um: nächster lebender Held in KP_JAGD px,
 // sonst zum Kristall. Läufer schaden Helden nur im Vorbeigehen (Berührung), Jäger bleiben am Helden und greifen an.
-const KP_TYP_LISTE=['s','f','b','p','t','h','g','j'];
-const KP_MIX_LISTE=['s1','s2','s3','f','p','t','h','j'];
+const KP_TYP_LISTE=['s','f','b','p','t','h','g','j','a'];
+const KP_MIX_LISTE=['s1','s2','s3','f','p','t','h','j','a'];
+// Hiebe (Z67, Swingtimer): r = Reichweite über die Berührung hinaus (px), k = Kraft, t = Takt bis zum Hieb (Frames).
+//   Klein kurz, schwach, schnell · Panzerschale kurz, stark, langsam · Jäger mittel · Boss weit, stark, deutliches Ausholen.
+//   Die Reichweite kleiner Gegner bleibt unter dem Grundangriff der Helden (Schildträgerin 40 px): wer klug steht, trifft und wird nicht getroffen.
+const KP_HIEB={s1:{r:5,k:7,t:100},s2:{r:6,k:9,t:100},s3:{r:7,k:12,t:110},f:{r:4,k:5,t:70},p:{r:8,k:22,t:160},t:{r:6,k:10,t:110},
+  h:{r:9,k:12,t:120},j:{r:14,k:14,t:90},g:{r:10,k:12,t:120},b:{r:34,k:28,t:190},a:{r:6,k:9,t:100}};
 // Allein (Zero 16.12., Solo ohne Bot): eigene Stellschrauben für ein Kind allein, gemessen mit `_tests/koop_sim.js` (Team allein).
 //   KP_SKALA_SOLO Gegnerzahl der Lernkarten · KP_LEBEN_LK_SOLO Gegnerleben in Lernkarten und Wilder Wache · KP_WILD_SOLO Gegnerzahl
 //   der Wilden Wache · Belagerung: KP_LEBEN_SOLO × Stufe.solo (Unmöglich bleibt bei KP_LEBEN_SOLO, Z47 Meister allein).
@@ -142,9 +156,9 @@ const KP_FELS_BELAGERUNG=[[160,96,32,32],[288,96,32,32],[160,192,32,32],[288,192
 const KP_BELAGERUNG={
   abschnitte:[
     {von:1, bis:5, n:[14,22],mix:w=>({s1:Math.max(.2,.7-.1*w),s2:.3,s3:w>=4?.1:0,f:w>=3?.2:0,j:w>=3?.1:0}),tempo:1},
-    {von:7, bis:11,n:[24,32],mix:()=>({s1:.15,s2:.3,s3:.15,f:.12,p:.12,t:.13,j:.1}),tempo:1.04},
-    {von:13,bis:17,n:[32,40],mix:()=>({s1:.1,s2:.25,s3:.2,f:.1,p:.12,t:.11,h:.1,j:.12}),tempo:1.08,nacht:1},
-    {von:19,bis:23,n:[40,40],mix:()=>({s2:.2,s3:.25,f:.12,p:.15,t:.12,h:.13,j:.14}),tempo:1.15}],
+    {von:7, bis:11,n:[24,32],mix:()=>({s1:.15,s2:.24,s3:.15,f:.12,p:.12,t:.13,j:.1,a:.06}),tempo:1.04},
+    {von:13,bis:17,n:[32,40],mix:()=>({s1:.1,s2:.19,s3:.2,f:.1,p:.12,t:.11,h:.1,j:.12,a:.06}),tempo:1.08,nacht:1},
+    {von:19,bis:23,n:[40,40],mix:()=>({s2:.14,s3:.25,f:.12,p:.15,t:.12,h:.13,j:.14,a:.06}),tempo:1.15}],
   // Boss-Leben hier als Grundwert; im Spiel × Wachstum^(Welle−1) × Stufe × Spielerzahl (kpBossSkala)
   bosse:{
     6: {n:16,name:'Großglibber',boss:{hp:180,v:0.22,wurf:300,tor:0}},
@@ -198,7 +212,7 @@ const KP_LEVEL=[
    wellen:[{n:16,mix:{s1:.3,s2:.4,f:.3}},{n:20,mix:{s1:.2,s2:.4,s3:.1,f:.3}},{n:24,mix:{s1:.1,s2:.4,s3:.2,f:.3}},
            {n:28,mix:{s2:.4,s3:.3,f:.3}},{n:32,mix:{s2:.3,s3:.4,f:.3}}],
    ziel:{allein:[0.8,1],solo:[0.8,1],still:[0,0.10],dauer:[120,300],drei:[0,0.6]}},
-  {id:'I-4',name:'König Glibber',kapitel:'Ⅰ: Kristallgarten',farbe:'#2e6b3a',helden:1,laden:1,tempo:0.52,takt:45,trupp:3,spawnDauer:28,hpF:0.8,pause:600,
+  {id:'I-4',name:'König Glibber',kapitel:'Ⅰ: Kristallgarten',farbe:'#2e6b3a',helden:1,laden:1,hiebF:0.6,tempo:0.52,takt:45,trupp:3,spawnDauer:28,hpF:0.8,pause:600,
    lehre:'Der Boss kommt. Zünde deine Fähigkeit.',
    tore:KP_TORE_LK,
    wellen:[{n:18,mix:{s1:.6,s2:.4}},{n:20,mix:{s1:.5,s2:.5}},{n:22,mix:{s1:.4,s2:.4,s3:.2}},
@@ -225,8 +239,8 @@ const KP_LEVEL=[
   {id:'II-4',name:'Eiswurm',kapitel:'Ⅱ: Kristallhöhle',farbe:'#24476b',helden:1,laden:1,tempo:0.45,takt:36,trupp:3,spawnDauer:30,hpF:0.6,xpF:3,pause:900,
    lehre:'Der Eiswurm kommt in Gliedern. Spar dir die große Fähigkeit. Mehr Tore bringen mehr Beute.',aufw:1,torWahl:1,   // Zero 16.12.: „Ein Tor mehr“ schon hier
    tore:KP_TORE_LK,
-   wellen:[{n:22,mix:{s1:.3,s2:.4,s3:.2,f:.1}},{n:24,mix:{s2:.4,s3:.3,p:.2,f:.1,j:.1}},{n:26,mix:{s2:.3,s3:.3,p:.2,t:.2,j:.1}},
-           {n:28,mix:{s2:.3,s3:.3,p:.2,t:.2,j:.12}},{n:12,mix:{s2:.5,s3:.5},boss:{name:'Eiswurm',glieder:6,hp:60,v:0.28,tor:1}}],
+   wellen:[{n:22,mix:{s1:.3,s2:.4,s3:.2,f:.1}},{n:24,mix:{s2:.3,s3:.3,p:.2,f:.1,j:.1,a:.1}},{n:26,mix:{s2:.2,s3:.3,p:.2,t:.2,j:.1,a:.1}},
+           {n:28,mix:{s2:.2,s3:.3,p:.2,t:.2,j:.12,a:.1}},{n:12,mix:{s2:.5,s3:.5},boss:{name:'Eiswurm',glieder:6,hp:60,v:0.28,tor:1}}],
    ziel:{allein:[0.5,0.9],solo:[0.5,0.9],stark:[0.9,1],still:[0,0.10],dauer:[150,300]}},
   // allein (Zero 16.12.): Normal für ein Kind allein schaffbar; Hart allein nur sehr gut gespielt (Omega allein etwa jede dritte Partie)
   kpBelagerung('normal', {allein:[0.4,0.85],solo:[0.4,0.85],mittel2:[0.7,1],dauer:[900,1500]}),
@@ -353,7 +367,7 @@ function kpNeu(ids,L,opt){
 }
 function kpHeldNeu(st,x,y){
   return {x,y,held:null,lp:100,stufe:1,xp:0,fp:1,rang:[0,0,0],cd:[0,0,0],acool:0,gold:0,items:[],trank:0,
-    kraft:0,tot:0,pkt:0,angr:0,glueh:0,gew:0,gewT:0,schutzW:0};
+    kraft:0,tot:0,pkt:0,angr:0,glueh:0,gew:0,gewT:0,schutzW:0,unv:0,lpPlus:st&&st.aufw?kpAufwWert(st,'leben'):0};
 }
 function kpHeldSetzen(st,j,h){const p=st.w[j];p.held=h;p.lp=kpLpMax(p);}
 function kpWaechterNeu(st,j){   // Nachzügler: Held mit dem ersten freien Helden (Wahl ist dann vorbei), steht am Kristall
@@ -367,7 +381,7 @@ function kpRueckkehr(st,p){const a=Math.atan2(p.y-KP_H/2,p.x-KP_W/2)||0,r=KP_TRE
 const kpHat=(p,id)=>p.items.includes(id);
 const kpNahK=(p,r)=>Math.hypot(p.x-KP_W/2,p.y-KP_H/2)<r;
 const kpAntrieb=(st,p)=>{const w=kpAufwWert(st,'antrieb');return w&&kpNahK(p,KP_AUFW.antrieb.r)?1+w:1;};
-const kpLpMax=p=>100+8*(p.stufe-1)+(kpHat(p,'mantel')?80:0);
+const kpLpMax=p=>100+8*(p.stufe-1)+(kpHat(p,'mantel')?80:0)+(p.lpPlus||0);   // lpPlus: Aufwertung Heldenleben (Z67)
 const kpTempo=(st,p)=>KP_V*(kpHat(p,'stiefel')?1.25:1)*kpAntrieb(st,p);
 const kpReichH=p=>KP_HELDEN[p.held].a.r*(kpHat(p,'fernrohr')?1.2:1);
 const kpKraftQ=st=>1+KP_KRAFT_PLUS*((st.aufw&&st.aufw.kraft)|0);
@@ -375,7 +389,10 @@ const kpSchadenH=(st,p)=>(KP_HELDEN[p.held].a.sch+(kpHat(p,'glut')?2:0))*(1+0.08
 const kpFaehSchaden=(st,p,v)=>v*(1+0.05*(p.stufe-1))*(st.buff.leucht>0?1+st.buff.leuchtMehr:1)*kpKraftQ(st);
 // v16.61: Joypad über einen Alias, damit Suiten diese Datei auch ohne js/fx/joypad.js laden (stille Attrappe)
 const kpJp=typeof Joypad!=='undefined'?Joypad:{an:()=>false,ein(){},aus(){},stick:()=>({reset(){}}),kreuz:()=>({}),wischen(){},beiWechsel(){}};
-const kpSym=(n,g)=>typeof Sym!=='undefined'?Sym.html(n,g):'';   // v16.62: Werft-Symbol als SVG-Text (ohne symbole.js leer)
+const kpSym=(n,g)=>typeof Sym!=='undefined'?Sym.html(n,g):'';
+// Z66: eigenes Kristallwacht-Symbol (Gruppe held|faehigkeit|laden|aufw, Spiel-ID), sonst das alte Emoji
+const kpKwName=(g,id)=>typeof SYM_GRUPPEN!=='undefined'&&SYM_GRUPPEN.kristallwacht&&SYM_GRUPPEN.kristallwacht[g]&&SYM_GRUPPEN.kristallwacht[g][id];
+const kpKw=(g,id,em)=>{const n=kpKwName(g,id);return n&&typeof Sym!=='undefined'&&Sym.da(n)?Sym.html(n):em;};   // v16.62: Werft-Symbol als SVG-Text (ohne symbole.js leer)
 const kpAbkl=(p,f)=>Math.round(kpWert(KP_HELDEN[p.held].f[f].cd,p.rang[f])*(kpHat(p,'sanduhr')?0.8:1));
 // Tastatur (Z42): gedrückte Tasten → Laufrichtung (schräg, wenn zwei zugleich). Rückgabe [dx,dy] (Länge 1) oder null.
 const KP_TASTEN_LAUF={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
@@ -412,7 +429,8 @@ function kpEinzahlen(st,j,id,ev){const p=st.w[j],A=KP_AUFW_LISTE.includes(id)&&K
   p.gold-=m;st.kasse[id]=(st.kasse[id]|0)+m;
   const au=st.auf&&st.auf.art==='kasse'?st.auf:null;
   if(au){au.von[j]=1;au.wohin=id;if(Object.keys(st.w).filter(i=>st.w[i].held).every(i=>au.von[i]))kpAufgabeGeschafft(st,ev||[]);}
-  if(st.kasse[id]>=preis){st.kasse[id]=0;st.aufw[id]=n+1;if(id==='haut'){st.k+=3;st.kMax+=3;}(ev||[]).push(['aufw',id,n+1,j]);}
+  if(st.kasse[id]>=preis){st.kasse[id]=0;st.aufw[id]=n+1;if(id==='haut'){st.k+=3;st.kMax+=3;}
+    if(id==='leben')for(const i in st.w){const q=st.w[i],alt=kpLpMax(q);q.lpPlus=KP_AUFW.leben.wert[n];q.lp=Math.max(0,q.lp)+kpLpMax(q)-alt;}(ev||[]).push(['aufw',id,n+1,j]);}
   return true;}
 // Gold geben (Z43): nur in der Pause, nur eigenes Gold, nicht an sich selbst
 function kpGeben(st,j,an,m,ev){m=Math.floor(+m);const p=st.w[j],q=st.w[an];
@@ -442,7 +460,7 @@ function kpGegner(st,rnd,tor,i){
 }
 function kpGegnerTyp(st,k,x,y,tor,v,hpW){
   const T=KP_HTYPEN[k],typ=k[0]==='s'?'s':k,hp=Math.max(1,Math.round(T.hp*(st.L.hpF||1)*(hpW||1)*kpLebenSkala(st.nSp,st.L)));
-  return {x,y,hp,max:hp,v,typ,k,tor,frost:0,eis:0,dps:T.dps*(T.jagd?Math.pow(hpW||1,KP_JAGD_WACHS):1)};
+  return {x,y,hp,max:hp,v,typ,k,tor,frost:0,eis:0,dps:T.dps*(T.jagd?Math.pow(hpW||1,KP_JAGD_WACHS):1),hw:hpW||1,sw:0,wcd:0};
 }
 function kpBossNeu(st,d,hpW){
   const SD=st.L.stufeDaten,sf=(d.stufeF&&SD&&SD[d.stufeF])||1;   // Phase 3: Spaltermutter auf Hart × KP_W18_HP (Wand Welle 18 zu viert)
@@ -604,6 +622,36 @@ function kpSchrittAlt(st,ein,dt,rnd){
     else{st.welle++;st.rest=kpWelleRest(st,st.welle);st.pause=KP_PAUSE;ev.push(['geschafft',st.welle-1]);}}
   return ev;
 }
+// ── Hiebe (Z67, Swingtimer): Ist ein Held nah, füllt sich der Ring des Gegners (s.sw von 0 bis Takt). Am Ende trifft
+//    der Hieb jeden Helden in Reichweite, der nicht gerade geschont ist, und stößt ihn zurück. Eis und Halt stoppen den Ring,
+//    Frost bremst ihn. Berührung kostet nur noch wenig (KP_KONTAKT), damit das Ausholen die Gefahr ist, die man liest.
+const kpHiebDaten=s=>KP_HIEB[s.typ==='b'?'b':s.typ==='g'?'g':s.k]||KP_HIEB.s1;
+const kpHiebTyp=s=>KP_HTYPEN[s.typ==='b'?'b':s.typ==='g'?'g':s.k]||KP_HTYPEN.s1;
+const kpHiebWeite=s=>KP_WR+kpHiebTyp(s).r+kpHiebDaten(s).r;
+// Füllstand 0…1 (Host aus s.sw, Gast aus der Netzstufe s.swq)
+const kpSwingQ=s=>s.swq!=null?s.swq:s.sw>0?Math.min(1,s.sw/(kpHiebDaten(s).t*KP_HIEB_T)):0;
+function kpHieb(st,s,T,f,dt,ev,lebt){
+  const H=kpHiebDaten(s),weite=KP_WR+T.r+H.r,takt=H.t*KP_HIEB_T;let nah=false;
+  for(const j in st.w){const p=st.w[j];if(!lebt(p))continue;const d=Math.hypot(p.x-s.x,p.y-s.y);
+    if(d<KP_WR+T.r&&!(p.unv>0))p.lp-=(s.dps||T.dps)*KP_KONTAKT/60*dt*(f>0?1:0.5);
+    if(d<weite+24)nah=true;}
+  if(!nah){s.sw=Math.max(0,(s.sw||0)-2*dt);return;}
+  s.sw=(s.sw||0)+dt*f;if(s.sw<takt)return;
+  s.sw=0;const k=H.k*KP_HIEB_K*Math.pow(s.hw||1,KP_HIEB_WACHS)*(st.L.hiebF||1);   // hiebF: Level-Faktor (I-4: Lernkarte, Boss milder)
+  for(const j in st.w){const p=st.w[j];if(!lebt(p)||p.unv>0)continue;const dx=p.x-s.x,dy=p.y-s.y,d=Math.hypot(dx,dy);if(d>=weite)continue;
+    p.lp-=k;p.unv=KP_UNV;const l=d||1;kpBeweg(st,p,dx/l*KP_RUECK,dy/l*KP_RUECK,KP_WR);ev.push(['hieb',j,Math.round(s.x),Math.round(s.y),Math.round(k)]);}
+}
+// Ausweicher (Z67): kommt ein Held in seine Angriffsweite, springt er zurück (nicht durch Felsen, nicht aus dem Feld),
+//   danach Abklingzeit, in der man ihn fängt. Flächen (Frost, Kettenblitz, Funkenwurf) treffen ihn wie jeden.
+function kpWeichen(st,s,ev,lebt){
+  if(s.wcd>0)return;
+  for(const j in st.w){const p=st.w[j];if(!lebt(p))continue;const dx=s.x-p.x,dy=s.y-p.y,d=Math.hypot(dx,dy);if(d>=kpReichH(p)+4)continue;
+    const l=d||1,kx=KP_W/2,ky=KP_H/2;let ux=dx/l,uy=dy/l;
+    if(Math.hypot(s.x+ux*KP_WEICH_WEIT-kx,s.y+uy*KP_WEICH_WEIT-ky)<Math.hypot(s.x-kx,s.y-ky)){   // nicht zum Kristall hin: quer, weg vom Kristall
+      const qx=-uy,qy=ux,seite=(qx*(s.x-kx)+qy*(s.y-ky))>=0?1:-1;ux=qx*seite;uy=qy*seite;}
+    const [nx,ny]=kpFreiPunkt(st,Math.max(12,Math.min(KP_W-12,s.x+ux*KP_WEICH_WEIT)),Math.max(12,Math.min(KP_H-12,s.y+uy*KP_WEICH_WEIT)));
+    ev.push(['weicht',Math.round(s.x),Math.round(s.y),Math.round(nx),Math.round(ny)]);s.x=nx;s.y=ny;s.wcd=KP_WEICH_CD;s.sw=0;return;}
+}
 function kpSchrittHeld(st,ein,dt,rnd){
   const ev=[],L=st.L;st.n++;
   const lebt=p=>p.held&&p.tot<=0;
@@ -624,7 +672,7 @@ function kpSchrittHeld(st,ein,dt,rnd){
     return ev;
   }
   // Abklingzeiten laufen immer (auch in der Pause)
-  for(const j in st.w){const p=st.w[j];for(let f=0;f<3;f++)if(p.cd[f]>0)p.cd[f]=Math.max(0,p.cd[f]-dt);if(p.acool>0)p.acool-=dt;if(p.glueh>0)p.glueh-=dt;}
+  for(const j in st.w){const p=st.w[j];for(let f=0;f<3;f++)if(p.cd[f]>0)p.cd[f]=Math.max(0,p.cd[f]-dt);if(p.acool>0)p.acool-=dt;if(p.unv>0)p.unv-=dt;if(p.glueh>0)p.glueh-=dt;}
   for(const k in st.buff)if(typeof st.buff[k]==='number'&&!/Mehr$/.test(k)&&st.buff[k]>0)st.buff[k]=Math.max(0,st.buff[k]-dt);
   // Heilquelle wirkt immer (auch in der Pause)
   const qw=kpAufwWert(st,'quelle');
@@ -661,6 +709,8 @@ function kpSchrittHeld(st,ein,dt,rnd){
     for(const z of st.zonen)if(Math.hypot(s.x-z[1],s.y-z[2])<z[3]){if(z[0]==='halt'&&s.typ!=='b')f=0;else if(z[0]==='eis')f=Math.min(f,0.4);}
     if(kaW&&Math.hypot(s.x-KP_W/2,s.y-KP_H/2)<kaR)f*=1-kaW;
     const T=KP_HTYPEN[s.k]||KP_HTYPEN.s1;
+    if(s.wcd>0)s.wcd-=dt;
+    if(T.weich&&f>0)kpWeichen(st,s,ev,lebt);
     let jz=null;
     if(T.jagd&&!st.ohneJagd){let bd=KP_JAGD;for(const j in st.w){const p=st.w[j];if(!lebt(p))continue;const d=Math.hypot(p.x-s.x,p.y-s.y);if(d<bd){bd=d;jz=j;}}}
     s.ziel=jz;
@@ -670,8 +720,7 @@ function kpSchrittHeld(st,ein,dt,rnd){
       const sch=s.klein?KP_TEILBOSS_K:T.k;     // Teilbosse (Spaltermutter, Schattenschleim) kosten weniger als der ganze Boss
       if(!(st.buff.kschild>0)){st.k-=sch;if(st.auf&&st.auf.art==='ganz')st.auf.weg=1;ev.push(['kristall',s.x,s.y,sch]);}else ev.push(['schild',s.x,s.y]);
       continue;}
-    for(const j in st.w){const p=st.w[j];if(!lebt(p))continue;
-      if(Math.hypot(p.x-s.x,p.y-s.y)<KP_WR+T.r){p.lp-=(s.dps||T.dps)/60*dt*(f>0?1:0.5);}}
+    kpHieb(st,s,s.typ==='b'||s.typ==='g'?kpHiebTyp(s):T,f,dt,ev,lebt);
     if(s.wurf){s.wurfT-=dt;if(s.wurfT<=0){s.wurfT=s.wurf;
       for(let i=0;i<2;i++){const c=kpGegnerTyp(st,s.wurfTyp||'s1',s.x+(i?6:-6),s.y,s.tor,L.tempo+0.1,(L.wellen&&L.wellen[st.welle-1]&&L.wellen[st.welle-1].hpW)||1);st.neu.push(c);}ev.push(['wurf',s.x,s.y]);}}
     bleiben.push(s);}
@@ -680,7 +729,7 @@ function kpSchrittHeld(st,ein,dt,rnd){
   if((st.goldT+=dt)>=180){st.goldT-=180;for(const j in st.w)if(st.w[j].held)st.w[j].gold+=1;}
   // Helden: Trank, Fallen (Auszeit fest 20 s, Z43), Grundangriff, Gewitter
   for(const j in st.w){const p=st.w[j];if(!lebt(p))continue;
-    if(p.lp<kpLpMax(p)*0.3&&p.trank>0){p.trank--;p.lp=Math.min(kpLpMax(p),p.lp+60);ev.push(['trank',j]);
+    if(p.lp<kpLpMax(p)*0.3&&p.trank>0){p.trank--;p.lp=Math.min(kpLpMax(p),p.lp+KP_TRANK_HEIL);ev.push(['trank',j]);
       if(!p.trank){const i=p.items.indexOf('trank');if(i>=0)p.items.splice(i,1);}}
     if(p.lp<=0){
       if(kpHat(p,'laterne2')&&p.schutzW!==st.welle){p.schutzW=st.welle;p.lp=kpLpMax(p)*0.5;ev.push(['schutz',j,p.x,p.y]);}
@@ -728,6 +777,10 @@ function kpBotZiel(st,j,klug){
   const leb=st.s.filter(s=>s.hp>0);
   if(!leb.length){                                   // Wartepunkt: im eigenen Sektor nah am Kristall
     const a=(k+0.5)/n*Math.PI*2;return kpFreiPunkt(st,mx+Math.cos(a)*60,my+Math.sin(a)*60);}
+  if(klug&&st.held&&p&&p.held&&p.tot<=0){let bed=null,bq=KP_BOT_WEICH;
+    for(const s of leb){const q=kpSwingQ(s);if(q<=bq)continue;if(Math.hypot(p.x-s.x,p.y-s.y)<kpHiebWeite(s)+6){bed=s;bq=q;}}
+    if(bed){const w=kpHiebWeite(bed)+12,dx=p.x-bed.x,dy=p.y-bed.y,d=Math.hypot(dx,dy)||1;
+      return kpFreiPunkt(st,Math.max(KP_WR,Math.min(KP_W-KP_WR,bed.x+dx/d*w)),Math.max(KP_WR,Math.min(KP_H-KP_WR,bed.y+dy/d*w)));}}
   let pool=leb;
   if(klug){
     const jagt=leb.filter(s=>s.ziel===j);
@@ -746,13 +799,14 @@ function kpBotZiel(st,j,klug){
 function kpBotHeld(st,j){const da=Object.keys(st.w).filter(i=>i!==j).map(i=>st.w[i].held);
   const vor=['schmied','eis','kette','schild','laterne'].filter(h=>st.frei.includes(h));return vor.find(h=>!da.includes(h))||vor[0];}
 const KP_BOT_KAUF=['trank','glut','sanduhr','mantel','ring','klinge','fernrohr'];
-const KP_BOT_AUFW=['quelle','kaelte','blitz','antrieb','kraft','haut'];   // wohin ein Bot einzahlt, wenn seine Plätze voll sind
+const KP_BOT_AUFW=['quelle','kaelte','blitz','antrieb','kraft','haut','leben'];   // Z67: Heldenleben zuletzt (vorn kostete es die Kristall-Abwehr: B-hart 2 × Omega 35 → 2 %)   // wohin ein Bot einzahlt, wenn seine Plätze voll sind
 // Tor-Politik (Z37): 'min' bleibt bei der Mindestzahl; 'meister' öffnet ein Tor mehr, wenn die letzte Welle den Kristall
 // nicht traf, der schwächste Held die Stufe KP_MEISTER_STUFE + 2 je Zusatz-Tor hat und der Kristall mindestens 60 % hält.
 // Im Team entscheidet nur der Erste, damit nicht alle zugleich öffnen.
 const KP_MEISTER_STUFE=4,KP_MEISTER_VERLUST=0;   // Verlust: so viel Kristall darf die letzte Welle gekostet haben (16.12., verdeckte Tore)
 // Kaufpolitik des Meisters: die billigste offene Aufwertung (Haut, Kälte, Quelle, Kraft … abwechselnd statt eine nach der anderen)
-function kpBilligsteAufw(st){let b=null,bp=1e9;KP_AUFW_LISTE.forEach(a=>{const n=st.aufw[a]|0;if(n>=kpAufwMax(a))return;const pr=kpAufwPreis(a,n)-(st.kasse[a]|0);if(pr<bp){bp=pr;b=a;}});return b;}
+// Z67: der Meister lässt Heldenleben aus (schützt Helden, nicht den Kristall)
+function kpBilligsteAufw(st){let b=null,bp=1e9;KP_AUFW_LISTE.forEach(a=>{if(a==='leben')return;const n=st.aufw[a]|0;if(n>=kpAufwMax(a))return;const pr=kpAufwPreis(a,n)-(st.kasse[a]|0);if(pr<bp){bp=pr;b=a;}});return b;}
 function kpBotTor(st,j,stil,cap){   // cap: höchstens so viele Tore (Z47: Meister bis 4)
   if(stil!=='meister'||!kpTorWahlOffen(st)||st.tore.length>=Math.min(KP_TOR_MAX,cap||KP_TOR_MAX)||Object.keys(st.w)[0]!==j||st.welle<2||st.torWelle===st.welle)return -1;   // höchstens ein Tor je Pause
   const extra=st.tore.length-st.torMin,stufe=Math.min(...Object.values(st.w).filter(p=>p.held).map(p=>p.stufe));
@@ -795,7 +849,7 @@ function kpBotAnwenden(st,j,akt,ev,z){
 }
 
 // Netz-Kürzel: Gegnerart als Zahl
-const KP_ART=['s1','s2','s3','f','p','t','h','g','b','j'];
+const KP_ART=['s1','s2','s3','f','p','t','h','g','b','j','a'];
 const kpArt=s=>s.typ==='b'?'b':s.typ==='g'?'g':s.k||('s'+Math.min(3,s.max||1));
 // Gegner verdichtet (Antigravity T2, 16.12.): Der Zustand reist ungesichert über den schnellen Kanal; über ~1200 B zerlegt
 // SCTP ihn, und ein verlorenes Stück kostet den ganzen Schnappschuss. Je normalem Gegner 4 Zeichen aus einem JSON-sicheren
@@ -808,15 +862,22 @@ function kpGegnerPacken(liste){let out='';
     const x=Math.max(0,Math.min(511,Math.round(s.x)+16)),y=Math.max(0,Math.min(351,Math.round(s.y)+16));
     const a=Math.max(0,KP_ART.indexOf(kpArt(s))),z=s.eis>0?2:s.frost>0?1:0;
     const hq=s.hp<=0?0:Math.max(1,Math.min(5,Math.round(s.hp/(s.max||1)*5))),gross=s.max>4?1:0;
-    let v=((((y*512+x)*30+a*3+z)*6+hq)*2+gross);
+    let v=((((y*512+x)*33+a*3+z)*6+hq)*2+gross);   // Z67: 11 Arten (33 = 11 × 3); Höchstwert 71,4 Mio < 93^4
     for(let i=0;i<4;i++){out+=KP_Z93[v%93];v=Math.floor(v/93);}}
   return out;}
+// Ringe (Z67): nur ausholende normale Gegner, je 2 Zeichen: Platz in der Packfolge (Rest 93) und Hunderter × 10 + Stufe 1…9
+function kpSwingPacken(liste){let out='',i=0;for(const s of liste){if(kpGegnerBoss(s))continue;const q=kpSwingQ(s);
+  if(q>0&&i<279)out+=KP_Z93[i%93]+KP_Z93[Math.floor(i/93)*10+Math.max(1,Math.min(9,Math.round(q*9)))];i++;}return out;}
+function kpSwingEntpacken(liste,t){for(let i=0;i+1<(t||'').length;i+=2){const c=KP_Z93.indexOf(t[i+1]),n=Math.floor(c/10)*93+KP_Z93.indexOf(t[i]);
+  if(liste[n])liste[n].swq=(c%10)/9;}}
 function kpGegnerEntpacken(t){const out=[];
   for(let i=0;i+3<t.length;i+=4){let v=0;for(let k=3;k>=0;k--)v=v*93+KP_Z93.indexOf(t[i+k]);
-    const gross=v%2;v=Math.floor(v/2);const hq=v%6;v=Math.floor(v/6);const az=v%30;v=Math.floor(v/30);
+    const gross=v%2;v=Math.floor(v/2);const hq=v%6;v=Math.floor(v/6);const az=v%33;v=Math.floor(v/33);
     const x=v%512-16,y=Math.floor(v/512)-16,k=KP_ART[Math.floor(az/3)]||'s1',z=az%3;
     out.push({x,y,hp:gross?hq:1,max:gross?5:1,k,typ:k[0]==='s'?'s':k,eis:z===2?1:0,frost:z===1?1:0,boss:false});}
   return out;}
+// flüchtige Ereignisse: reisen mit dem schnellen Zustand (Kommentar vor der Zeile: die Sim schneidet vor gKoop ab)
+const kpFlink=e=>e[0]==='zap'||e[0]==='hieb'||e[0]==='weicht';
 const gKoop={
   title:'💎 Kristallwacht',
   level:KP_LEVEL,
@@ -859,7 +920,9 @@ const gKoop={
     this.kinder().forEach(j=>{if(!this.st.w[j])kpWaechterNeu(this.st,j);});
     const ev=kpSchritt(this.st,this.ein,dt);this.ereignisse(ev);
     const t=performance.now();
-    if(t-this.lastPub>45||ev.some(e=>e[0]!=='zap'))this.senden(ev);
+    // Z67: flinke Ereignisse aus Schritten ohne Versand puffern, sonst sieht der Gast die meisten Treffer nicht (höchstens 40)
+    this.flink=(this.flink||[]).concat(ev.filter(kpFlink)).slice(-40);
+    if(t-this.lastPub>45||ev.some(e=>!kpFlink(e))){this.senden(ev.filter(e=>!kpFlink(e)).concat(this.flink));this.flink=[];}
     if(ev.some(e=>e[0]==='gewonnen'||e[0]==='verloren'))this.ende(ev.some(e=>e[0]==='gewonnen'));
   },
   // Zustand an alle: Helden mit allem, was Knöpfe und Laden des Gastes brauchen (Gold, Punkte, Ränge, Abklingzeiten, Sachen)
@@ -869,12 +932,12 @@ const gKoop={
       w[j]=[Math.round(p.x),Math.round(p.y),p.held?KP_HELDEN_LISTE.indexOf(p.held):-1,Math.ceil(p.lp),kpLpMax(p),p.stufe,Math.ceil(p.tot/60),p.pkt,
         Math.floor(p.xp),p.fp,Math.floor(p.gold),p.rang.join(''),p.cd.map(c=>Math.ceil(c/6)).join(','),p.items.map(id=>String.fromCharCode(97+KP_ITEM_LISTE.indexOf(id))).join(''),p.trank,p.kraft,p.glueh>0?1:0,p.schutzW===st.welle?1:0];}
     const b=st.buff;
-    const fest=ev?ev.filter(e=>e[0]!=='zap'):[],zaps=ev?ev.filter(e=>e[0]==='zap'):[];
+    const fest=ev?ev.filter(e=>!kpFlink(e)):[],zaps=ev?ev.filter(kpFlink):[];
     // v16.44: Ereignisse zuverlässig (Treffer, Welle, gewonnen/verloren …), Zustand schnell. Beim Schluss
     // reist der Zustand zuverlässig VOR dem Ereignis: der Gast rechnet ende() mit dem letzten Stand.
     const schluss=fest.some(e=>e[0]==='gewonnen'||e[0]==='verloren');
     if(fest.length&&!schluss)rtSend({t:'ke',ev:fest});
-    (schluss?rtSend:rtSendSchnell)({t:'ks',lv:this.lv,w,s:kpGegnerPacken(st.s),sb:st.s.filter(kpGegnerBoss).map(s=>[Math.round(s.x),Math.round(s.y),Math.ceil(s.hp),s.max,KP_ART.indexOf(kpArt(s)),s.eis>0?2:s.frost>0?1:0]),
+    (schluss?rtSend:rtSendSchnell)({t:'ks',lv:this.lv,w,s:kpGegnerPacken(st.s),sb:st.s.filter(kpGegnerBoss).map(s=>[Math.round(s.x),Math.round(s.y),Math.ceil(s.hp),s.max,KP_ART.indexOf(kpArt(s)),s.eis>0?2:s.frost>0?1:0,Math.round(kpSwingQ(s)*9)]),sw:kpSwingPacken(st.s)||undefined,
       k:st.k,km:st.kMax,welle:st.welle,p:Math.ceil(st.pause/60),ph:st.phase==='held'?1:0,ber:Object.keys(st.bereit),
       z:st.zonen.map(z=>[z[0],Math.round(z[1]),Math.round(z[2]),z[3]]),bf:[b.kschild>0?1:0,b.gold>0?1:0,b.leucht>0?1:0],
       to:st.tore,au:st.aufw,ka:st.kasse,af:st.auf?(st.auf.ok?2:1):0,ev:zaps.length?zaps:undefined});
@@ -924,8 +987,8 @@ const gKoop={
         q.held=h>=0?KP_HELDEN_LISTE[h]:null;q.rang=String(r).split('').map(Number);q.cd=String(cd).split(',').map(c=>(+c||0)*6);
         q.items=it?(String(it).includes(',')||String(it).length>KP_PLAETZE?String(it).split(','):String(it).split('').map(c=>KP_ITEM_LISTE[c.charCodeAt(0)-97]).filter(Boolean)):[];q.tot=q.totS*60;if(q.x==null||!q.x){q.x=q.zx;q.y=q.zy;}}
       for(const j in st.w)if(!d.w[j])delete st.w[j];
-      const genau=([x,y,hp,max,a,z])=>{const k=KP_ART[a]||'s1';return {x,y,hp,max,k,typ:k[0]==='s'?'s':k,eis:z===2?1:0,frost:z===1?1:0,boss:k==='b'||k==='g'};};   // Bosse, Glieder (und Hosts vor 16.12.: alles)
-      st.s=typeof d.s==='string'?kpGegnerEntpacken(d.s).concat((d.sb||[]).map(genau)):(d.s||[]).map(genau);
+      const genau=([x,y,hp,max,a,z,q])=>{const k=KP_ART[a]||'s1';return {x,y,hp,max,k,typ:k[0]==='s'?'s':k,eis:z===2?1:0,frost:z===1?1:0,boss:k==='b'||k==='g',swq:(q|0)/9};};   // Bosse, Glieder (und Hosts vor 16.12.: alles)
+      if(typeof d.s==='string'){const nor=kpGegnerEntpacken(d.s);kpSwingEntpacken(nor,d.sw);st.s=nor.concat((d.sb||[]).map(genau));}else st.s=(d.s||[]).map(genau);
       st.k=d.k;st.kMax=d.km;st.welle=d.welle;if(d.to)st.tore=d.to;st.aufw=d.au||{};st.kasse=d.ka||{};st.pause=d.p*60;st.phase=d.ph?'held':'spiel';
       st.bereit={};(d.ber||[]).forEach(j=>st.bereit[j]=1);
       const A=KP_AUFGABE[st.L.id];st.auf=d.af&&A?{id:st.L.id,art:A.art,ok:d.af===2?1:0,weg:0,n:0,von:{}}:null;   // Teamaufgabe: an (1) oder geschafft (2)
@@ -960,7 +1023,7 @@ const gKoop={
       b.className='kpf'+(lern?' lern':'')+(r===0?' leer':'')+(rest>0||p.tot>0?' kuehl':'');
       b.style.setProperty('--cd',(p.tot>0?1:rest).toFixed(3));
       b.setAttribute('aria-label',F.name+(lern?' lernen':'')+', Rang '+r+' von 3');b.title=F.name+': '+F.txt;   // C2: Name am PC
-      b.innerHTML='<span class="kpf-em">'+F.em+'</span><span class="kpf-rang">'+'●'.repeat(r)+'○'.repeat(3-r)+'</span>'+
+      b.innerHTML='<span class="kpf-em">'+kpKw('faehigkeit',F.id,F.em)+'</span><span class="kpf-rang">'+'●'.repeat(r)+'○'.repeat(3-r)+'</span>'+
         (lern?'<span class="kpf-plus">＋</span>':rest>0?'<span class="kpf-zeit">'+Math.ceil(p.cd[f]/60)+'</span>':'')+
         (this.tastatur?'<span class="kpf-taste">'+(f+1)+'</span>':'')+
         (lern?'<span class="kpf-name">'+F.name+'</span>':'');});   // C2: beim Lernen steht der Name daneben
@@ -974,9 +1037,9 @@ const gKoop={
       key='h'+da.join()+st.frei.join();
       html='<div class="kpw-kopf">Wähle deinen Helden</div><div class="kpw-reihe">'+
         KP_HELDEN_LISTE.map(h=>{const H=KP_HELDEN[h],frei=st.frei.includes(h);
-          return '<button type="button" class="kpw-karte kph'+(frei?'':' zu')+'" data-h="'+h+'"'+(frei?'':' aria-disabled="true"')+'><span class="kpw-em">'+(frei?H.em:'🔒')+'</span><b>'+H.name+'</b><small>'+
-            (frei?H.rolle+'<br>'+H.f.map(F=>F.em).join(' '):H.frei.sterne+' ★ in Kapitel '+(H.frei.kap==='I'?'Ⅰ':'Ⅱ'))+'</small></button>';}).join('')+'</div>'+
-        (da.length&&fehlt?'<div class="kpw-hinweis">Noch keiner nimmt '+KP_HELDEN[fehlt].em+' '+KP_HELDEN[fehlt].name+'</div>':'');
+          return '<button type="button" class="kpw-karte kph'+(frei?'':' zu')+'" data-h="'+h+'"'+(frei?'':' aria-disabled="true"')+'><span class="kpw-em">'+(frei?kpKw('held',h,H.em):'🔒')+'</span><b>'+H.name+'</b><small>'+
+            (frei?H.rolle+'<br>'+H.f.map(F=>kpKw('faehigkeit',F.id,F.em)).join(' '):H.frei.sterne+' ★ in Kapitel '+(H.frei.kap==='I'?'Ⅰ':'Ⅱ'))+'</small></button>';}).join('')+'</div>'+
+        (da.length&&fehlt?'<div class="kpw-hinweis">Noch keiner nimmt '+kpKw('held',fehlt,KP_HELDEN[fehlt].em)+' '+KP_HELDEN[fehlt].name+'</div>':'');
     }else if(this.lauf&&!this.over&&st.phase==='held'){key='w';html='<div class="kpw-warte">Die anderen wählen noch …</div>';}
     else if(this.lauf&&!this.over&&ich&&ich.held&&kpLadenOffen(st)&&!this.ladenZu){
       const N=kpWellenZahl(st.L),voll=ich.items.length>=KP_PLAETZE,gold=Math.floor(ich.gold);
@@ -990,13 +1053,13 @@ const gKoop={
       let inhalt='';
       if(R==='held')inhalt='<div class="kpl-gitter">'+KP_ITEM_LISTE.map(id=>{const I=KP_ITEMS[id],hat=id!=='trank'&&ich.items.includes(id);
           const geht=!hat&&gold>=I.preis&&!voll;
-          return '<button type="button" class="kpl-ware'+(geht?'':' aus')+'" data-k="'+id+'"'+(geht?'':' aria-disabled="true"')+'><span class="kpl-em">'+I.em+'</span><span class="kpl-txt"><b>'+I.name+'</b><small>'+I.txt+'</small></span><span class="kpl-preis">'+(hat?'✓':I.preis)+'</span></button>';}).join('')+'</div>'+
-        '<div class="kpl-meine"><span>Deine Sachen ('+ich.items.length+'/'+KP_PLAETZE+'):</span>'+(ich.items.length?ich.items.map((id,i)=>'<button type="button" class="kpl-mein" data-x="'+i+'" title="verkaufen für '+Math.floor(KP_ITEMS[id].preis/2)+'">'+KP_ITEMS[id].em+'</button>').join(''):'<i>noch nichts</i>')+
+          return '<button type="button" class="kpl-ware'+(geht?'':' aus')+'" data-k="'+id+'"'+(geht?'':' aria-disabled="true"')+'><span class="kpl-em">'+kpKw('laden',id,I.em)+'</span><span class="kpl-txt"><b>'+I.name+'</b><small>'+I.txt+'</small></span><span class="kpl-preis">'+(hat?'✓':I.preis)+'</span></button>';}).join('')+'</div>'+
+        '<div class="kpl-meine"><span>Deine Sachen ('+ich.items.length+'/'+KP_PLAETZE+'):</span>'+(ich.items.length?ich.items.map((id,i)=>'<button type="button" class="kpl-mein" data-x="'+i+'" title="verkaufen für '+Math.floor(KP_ITEMS[id].preis/2)+'">'+kpKw('laden',id,KP_ITEMS[id].em)+'</button>').join(''):'<i>noch nichts</i>')+
         (ich.items.length?'<small>tippen = verkaufen (halber Preis)</small>':'')+'</div>';
       else if(R==='kristall')inhalt='<div class="kpw-unter">Alle zahlen in eine Kasse. Ein Tipp zahlt dein Gold ein, bis die Stufe bezahlt ist.</div><div class="kpl-gitter">'+
         KP_AUFW_LISTE.map(id=>{const A=KP_AUFW[id],n=st.aufw[id]|0,max=kpAufwMax(id),fertig=n>=max,preis=fertig?0:kpAufwPreis(id,n),drin=st.kasse[id]|0;
           const geht=!fertig&&gold>0;
-          return '<button type="button" class="kpl-ware'+(geht?'':' aus')+'" data-a="'+id+'"'+(geht?'':' aria-disabled="true"')+'><span class="kpl-em">'+A.em+'</span><span class="kpl-txt"><b>'+A.name+': '+(A.wieder?'Stufe '+n:'●'.repeat(n)+'○'.repeat(max-n))+'</b><small>'+A.txt+'</small></span><span class="kpl-preis">'+(fertig?'✓':drin+' / '+preis)+'</span></button>';}).join('')+'</div>';
+          return '<button type="button" class="kpl-ware'+(geht?'':' aus')+'" data-a="'+id+'"'+(geht?'':' aria-disabled="true"')+'><span class="kpl-em">'+kpKw('aufw',id,A.em)+'</span><span class="kpl-txt"><b>'+A.name+': '+(A.wieder?'Stufe '+n:'●'.repeat(n)+'○'.repeat(max-n))+'</b><small>'+A.txt+'</small></span><span class="kpl-preis">'+(fertig?'✓':drin+' / '+preis)+'</span></button>';}).join('')+'</div>';
       else if(R==='tore'){const extra=Math.max(0,st.tore.length-st.torMin),geht=st.tore.length<KP_TOR_MAX;
         // Zero 16.12.: die Spieler wählen die Anzahl, die Lage würfelt sich jede Welle neu (Karte zeigt die Lage dieser Welle)
         // Zero 16.12.: wo die Tore liegen, sieht niemand; gewählt wird nur die Anzahl
@@ -1005,7 +1068,7 @@ const gKoop={
           '<button type="button" class="kpt-mehr'+(geht?'':' aus')+'" data-t="1"'+(geht?'':' aria-disabled="true"')+'>🚪 Ein Tor mehr</button>'+
           '<div class="kpw-unter">Offen: <b>'+st.tore.length+'</b> von '+KP_TOR_MAX+'. Beute +'+Math.round(KP_TOR_BONUS*100*extra)+' %</div>';}
       else if(R==='geben')inhalt='<div class="kpw-unter">Gold geben geht nur jetzt in der Pause</div><div class="kpg-liste">'+andere.map(j=>{const q=st.w[j],H=KP_HELDEN[q.held];
-          return '<div class="kpg-zeile"><span class="cd" style="background:'+colorOf(j)+'"></span><b>'+H.em+' '+esc(nameOf(j))+'</b><span class="kpl-gold">🪙 '+Math.floor(q.gold)+'</span>'+
+          return '<div class="kpg-zeile"><span class="cd" style="background:'+colorOf(j)+'"></span><b>'+kpKw('held',q.held,H.em)+' '+esc(nameOf(j))+'</b><span class="kpl-gold">🪙 '+Math.floor(q.gold)+'</span>'+
             [25,100].map(m=>'<button type="button" class="kpg-gib'+(gold>=m?'':' aus')+'" data-g="'+j+'" data-m="'+m+'"'+(gold>=m?'':' aria-disabled="true"')+'>+'+m+'</button>').join('')+'</div>';}).join('')+'</div>';
       html='<div class="kpw-kopf">🛒 Laden: <span class="kpl-gold">🪙 '+gold+'</span></div>'+
         '<div class="kpl-reiter">'+reiter.map(([id,t])=>'<button type="button" class="kpl-tab'+(id===R?' an':'')+'" data-r="'+id+'">'+t+'</button>').join('')+'</div>'+
@@ -1030,6 +1093,9 @@ const gKoop={
   ereignisse(ev){
     let neu=false;const st=this.st;
     ev.forEach(e=>{
+      if(e[0]==='hieb'){(this.hiebe=this.hiebe||[]).push({j:e[1],t:performance.now()});const p=st&&st.w[e[1]];
+        if(p&&p.x!=null)Saft.funken(p.x,p.y,'#fff2c0',8,1.6,14);if(e[1]===myJid)Klang.probe('hieb')||Klang.tipp();}
+      if(e[0]==='weicht')this.fx.push({e,t:performance.now()});
       if(e[0]==='zap'){this.zaps.push({j:e[1],x:e[2],y:e[3],t:performance.now()});if(e[1]===myJid&&Math.random()<0.4)Klang.tipp();}
       if(e[0]==='weg'){const b=e[4]==='b';Saft.funken(e[2],e[3],b?'#ffd84a':'#3ddc97',b?30:8,b?3:1.6,16);neu=true;
         if(b){Klang.punkt();Saft.schuettel(6);}}
@@ -1063,7 +1129,7 @@ const gKoop={
       +(st.held&&st.L.laden&&kpLadenOffen(st)&&this.ladenZu&&(st.welle>1||st.L.torWahl)?'<button type="button" class="chip kp-laden-auf">'+kpSym('laden')+'Laden</button>':'')
       // Helden-Chips in eigener Hülle: sonst display:contents (wie vorher), Handy quer eine Spalte über dem Stick (joypad.css, v16.65)
       +'<div class="kp-helden">'+this.kinder().map(j=>{const p=st.w[j],H=p&&p.held&&KP_HELDEN[p.held];
-        return '<div class="chip"><span class="cd" style="background:'+colorOf(j)+'"></span><span class="kp-txt">'+(H?H.em+' ':'')+'<span class="kp-nm">'+(j===myJid?'Du':esc(nameOf(j)))+'</span>'+
+        return '<div class="chip"><span class="cd" style="background:'+colorOf(j)+'"></span><span class="kp-txt">'+(H?kpKw('held',p.held,H.em)+' ':'')+'<span class="kp-nm">'+(j===myJid?'Du':esc(nameOf(j)))+'</span>'+
           (H?': St. '+p.stufe+(p.tot>0?' '+kpSym('pause'):''):' '+((p&&p.pkt)||0))+'</span></div>';}).join('')+'</div>';
     const A=st.auf&&KP_AUFGABE[st.auf.id];
     if(A)html+='<div class="chip kp-aufgabe'+(st.auf.ok?' ok':'')+'" title="'+esc(A.text)+'" aria-label="Teamaufgabe: '+esc(A.text)+(st.auf.ok?' Geschafft.':'')+'">'+kpSym(A.sym)+esc(A.kurz)+(st.auf.ok?kpSym('stern'):'')+'</div>';
@@ -1127,26 +1193,30 @@ const gKoop={
     Saft.leucht(x,'#b493ff',24,()=>{x.fillStyle='#b493ff';x.beginPath();
       x.moveTo(KP_W/2,KP_H/2-kr);x.lineTo(KP_W/2+kr*0.7,KP_H/2);x.lineTo(KP_W/2,KP_H/2+kr);x.lineTo(KP_W/2-kr*0.7,KP_H/2);x.closePath();x.fill();});
     if(st.buff&&st.buff.kschild>0){x.strokeStyle='rgba(150,230,255,.85)';x.lineWidth=3;x.beginPath();x.arc(KP_W/2,KP_H/2,KP_TREFF+4+Math.sin(jetzt/120)*2,0,7);x.stroke();}
-    st.s.forEach(s=>this.zeichneGegner(x,s));
+    st.s.forEach(s=>{this.zeichneGegner(x,s);this.zeichneRing(x,s);});
     this.zaps=this.zaps.filter(z=>jetzt-z.t<140);
     this.zaps.forEach(z=>{const p=st.w[z.j];if(!p)return;const H=p.held&&KP_HELDEN[p.held];x.strokeStyle=H?H.farbe:colorOf(z.j);x.lineWidth=2.5;x.globalAlpha=1-(jetzt-z.t)/140;
       x.beginPath();x.moveTo(p.x,p.y);x.lineTo(z.x,z.y);x.stroke();Bild.zeichne(x,'kp_zap',z.x,z.y,20,20);x.globalAlpha=1;});
     this.zeichneFx(x,jetzt);
-    for(const j in st.w){const p=st.w[j];if(p.x==null)continue;const f=colorOf(j),H=p.held&&KP_HELDEN[p.held];
+    for(const j in st.w){x.globalAlpha=1;const p=st.w[j];if(p.x==null)continue;const f=colorOf(j),H=p.held&&KP_HELDEN[p.held];
       if(st.held&&p.tot>0){x.globalAlpha=0.35;x.fillStyle=f;x.beginPath();x.arc(p.x,p.y,KP_WR,0,7);x.fill();x.globalAlpha=1;
         x.fillStyle='#fff';x.font='800 11px system-ui';x.textAlign='center';
         if(typeof Sym!=='undefined'&&Sym.zeichne(x,'pause',p.x-6,p.y,11,'#fff'))x.fillText(String(Math.ceil(p.tot/60)),p.x+5,p.y+4);else x.fillText('💫 '+Math.ceil(p.tot/60),p.x,p.y+4);continue;}
       if(j===myJid){x.strokeStyle='rgba(255,255,255,.16)';x.lineWidth=1;x.beginPath();x.arc(p.x,p.y,H?kpReichH(p):KP_REICH,0,7);x.stroke();}
+      {const hb=(this.hiebe||[]).filter(h=>h.j===j&&jetzt-h.t<600).pop();if(hb){const a=jetzt-hb.t;
+        if(a<350){x.fillStyle='rgba(255,255,255,'+(0.75*(1-a/350)).toFixed(2)+')';x.beginPath();x.arc(p.x,p.y,KP_WR+6,0,7);x.fill();}
+        else if(Math.floor(a/90)%2)x.globalAlpha=0.55;}}
       if(p.glueh>0){x.fillStyle='rgba(255,140,40,.25)';x.beginPath();x.arc(p.x,p.y,KP_WR+7,0,7);x.fill();}
       if(j===myJid){x.save();x.shadowColor='#ffffff';x.shadowBlur=16;x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.arc(p.x,p.y,KP_WR+8,0,7);x.fill();x.restore();}   // B2: eigener Held mit Schein
       if(!Bild.zeichne(x,'kp_waechter',p.x,p.y,KP_WR*2.4,KP_WR*2.4,0,f))Saft.leucht(x,f,14,()=>{x.fillStyle=f;x.beginPath();x.arc(p.x,p.y,KP_WR,0,7);x.fill();});
       if(H){x.strokeStyle=H.farbe;x.lineWidth=2;x.beginPath();x.arc(p.x,p.y,KP_WR+3,0,7);x.stroke();
-        x.font='13px system-ui';x.textAlign='center';x.fillText(H.em,p.x,p.y+5);
+        x.font='13px system-ui';x.textAlign='center';{const n=kpKwName('held',p.held);if(!(n&&typeof Sym!=='undefined'&&Sym.zeichne(x,n,p.x,p.y,13,'#fff',2.2)))x.fillText(H.em,p.x,p.y+5);}
         const lm=p.lpm||kpLpMax(p),q=Math.max(0,Math.min(1,p.lp/lm));x.fillStyle='rgba(0,0,0,.55)';x.fillRect(p.x-12,p.y-KP_WR-8,24,4);
         x.fillStyle=q>0.5?'#3ddc97':q>0.25?'#ffd84a':'#ff8a6a';x.fillRect(p.x-12,p.y-KP_WR-8,24*q,4);
         x.fillStyle='#fff';x.font='700 8px system-ui';x.fillText(p.stufe,p.x+KP_WR+4,p.y-KP_WR+2);}
       if(j===myJid){const ay=p.y-KP_WR-11;x.fillStyle='#fff';x.beginPath();x.moveTo(p.x,ay+3);x.lineTo(p.x-5,ay-3);x.lineTo(p.x+5,ay-3);x.fill();   // B2: „Du“-Pfeil
         x.font='800 9px system-ui';x.textAlign='center';x.fillText('Du',p.x,ay-5);}}
+    x.globalAlpha=1;
     // Nacht (Belagerung Welle 13–17): Sicht nur um die Helden
     const d=!st.L.wild&&st.L.wellen&&st.L.wellen[Math.min(st.welle,kpWellenZahl(st.L))-1];
     if(d&&d.nacht&&st.pause<=0)this.zeichneNacht(x);
@@ -1164,6 +1234,12 @@ const gKoop={
     if(st.pause>0){this.wahlZeigen();const uz=document.querySelector('#kp-wahl .kpl-zeit');if(uz)uz.textContent=Math.ceil(st.pause/60);}
     if((this._stT=(this._stT||0)+1)%15===0)this.stand();
   },
+  // Ring des Ausholens (Z67): füllt sich ruhig im Uhrzeigersinn; ab zwei Dritteln zeigt ein dünner Kreis die Reichweite des Hiebs
+  zeichneRing(x,s){const q=kpSwingQ(s);if(!(q>0.05))return;const boss=s.typ==='b',T=kpHiebTyp(s),rr=boss?(s.klein?24:32):T.r+5;
+    x.save();x.strokeStyle='rgba(255,236,190,'+(0.3+0.6*q).toFixed(2)+')';x.lineWidth=boss?4:2.5;x.lineCap='round';
+    x.beginPath();x.arc(s.x,s.y,rr,-Math.PI/2,-Math.PI/2+q*Math.PI*2);x.stroke();
+    if(q>0.66){x.globalAlpha=Math.min(1,(q-0.66)*3)*0.85;x.lineWidth=boss?2:1.5;x.setLineDash(boss?[6,5]:[3,4]);x.beginPath();x.arc(s.x,s.y,kpHiebWeite(s)-KP_WR,0,7);x.stroke();}
+    x.restore();},
   zeichneNacht(x){
     const st=this.st;if(!this.nebel){this.nebel=document.createElement('canvas');this.nebel.width=KP_W;this.nebel.height=KP_H;}
     const n=this.nebel.getContext('2d');n.globalCompositeOperation='source-over';n.clearRect(0,0,KP_W,KP_H);n.fillStyle='rgba(4,6,16,.78)';n.fillRect(0,0,KP_W,KP_H);
@@ -1179,6 +1255,7 @@ const gKoop={
       x.save();x.globalAlpha=Math.max(0,a);x.strokeStyle=farbe;x.fillStyle=farbe;x.lineWidth=3;
       if(e[0]==='blitz'&&p){x.strokeStyle='#fff6a0';x.beginPath();x.moveTo(e[2],e[3]-40);x.lineTo(e[2]+5,e[3]-20);x.lineTo(e[2]-4,e[3]-12);x.lineTo(e[2],e[3]);x.stroke();}
       else if(e[0]==='kblitz'){x.strokeStyle='#d9c2ff';x.lineWidth=2.5;x.beginPath();x.moveTo(KP_W/2,KP_H/2);x.lineTo((KP_W/2+e[1])/2+6,(KP_H/2+e[2])/2-6);x.lineTo(e[1],e[2]);x.stroke();}
+      else if(e[0]==='weicht'){x.strokeStyle='#9ff3ea';x.lineWidth=2;x.setLineDash([3,4]);x.beginPath();x.moveTo(e[1],e[2]);x.lineTo(e[3],e[4]);x.stroke();x.setLineDash([]);}
       else if(e[0]==='wurf'){x.strokeStyle='#3ddc97';x.beginPath();x.arc(e[1],e[2],12*(2-a),0,7);x.stroke();}
       else if(e[0]==='fx'){const id=e[2];
         if(id==='frostlanze'){x.strokeStyle='#bfeaff';x.lineWidth=8*a+2;x.beginPath();x.moveTo(e[5],e[6]);x.lineTo(e[3],e[4]);x.stroke();}
@@ -1201,16 +1278,18 @@ const gKoop={
       x.fillStyle='#9fd6ff';x.beginPath();x.arc(s.x,s.y,10,0,7);x.fill();x.strokeStyle='#2a5f8a';x.lineWidth=2;x.stroke();
       x.fillStyle='rgba(0,0,0,.5)';x.fillRect(s.x-10,s.y+12,20,3);x.fillStyle='#ffd84a';x.fillRect(s.x-10,s.y+12,20*Math.max(0,s.hp)/s.max,3);
     }else{
-      const gr={s1:1,s2:2,s3:3,f:1,p:3,t:2,h:2,j:2}[a]||1,kl=a==='f'?0.75:1,sb='kp_schleimi'+gr+'_bogen',sg=(9+gr*2)*3.2*kl;
+      const gr={s1:1,s2:2,s3:3,f:1,p:3,t:2,h:2,j:2,a:2}[a]||1,kl=a==='f'?0.75:1,sb='kp_schleimi'+gr+'_bogen',sg=(9+gr*2)*3.2*kl;
       if(a==='f'){x.strokeStyle='rgba(255,240,140,.5)';x.lineWidth=2;for(let i=-1;i<=1;i++){x.beginPath();x.moveTo(s.x-12,s.y+i*4);x.lineTo(s.x-20,s.y+i*4);x.stroke();}}
       let ok=false;if(Bild.da(sb)){x.globalAlpha=s.hp<s.max?0.8:1;ok=Bild.bogen(x,sb,s.x,s.y-sg*0.18,sg,sg,Math.floor(jetzt/(a==='f'?50:85)+s.x*0.1),6,12);x.globalAlpha=1;}
-      if(!ok){x.fillStyle=a==='j'?'#ff7a59':a==='f'?'#e8d44a':a==='p'?'#7d8a7a':a==='t'?'#c06bd6':a==='h'?'#5b8ad6':gr>1?'#3aa86b':'#3ddc97';x.beginPath();x.ellipse(s.x,s.y,(9+gr*2)*kl,(7+gr*2)*kl,0,0,7);x.fill();
+      if(!ok){x.fillStyle=a==='a'?'#5fd0c8':a==='j'?'#ff7a59':a==='f'?'#e8d44a':a==='p'?'#7d8a7a':a==='t'?'#c06bd6':a==='h'?'#5b8ad6':gr>1?'#3aa86b':'#3ddc97';x.beginPath();x.ellipse(s.x,s.y,(9+gr*2)*kl,(7+gr*2)*kl,0,0,7);x.fill();
         x.fillStyle='#0b101c';x.beginPath();x.arc(s.x-3,s.y-1,1.6,0,7);x.arc(s.x+3,s.y-1,1.6,0,7);x.fill();}
       if(a==='p'){x.strokeStyle='#c9d1c4';x.lineWidth=3;x.beginPath();x.arc(s.x,s.y,14,Math.PI*1.1,Math.PI*1.9);x.stroke();}   // Panzerschale
       if(a==='t'){x.strokeStyle='#e9b6ff';x.lineWidth=1.5;x.beginPath();x.moveTo(s.x,s.y-10);x.lineTo(s.x,s.y+10);x.stroke();}  // Teiler: Naht
       if(a==='h'){x.strokeStyle='rgba(140,180,255,.45)';x.lineWidth=1;x.beginPath();x.arc(s.x,s.y,KP_HTYPEN.h.schutz,0,7);x.stroke();
         x.font='10px system-ui';x.textAlign='center';if(!(typeof Sym!=='undefined'&&Sym.zeichne(x,'schild',s.x,s.y-16,10,'#bfeaff')))x.fillText('🛡️',s.x,s.y-12);}
       if(a==='f'){x.strokeStyle='#ffe066';x.lineWidth=1.5;x.beginPath();x.arc(s.x,s.y,sg*0.32,0,7);x.stroke();}
+      if(a==='a'){x.strokeStyle='#9ff3ea';x.lineWidth=2;x.beginPath();x.arc(s.x,s.y,12,Math.PI*0.15,Math.PI*0.85);x.stroke();   // Ausweicher: türkiser Bogen, zwei Winkel
+        [-4,4].forEach(k=>{x.beginPath();x.moveTo(s.x+k-3,s.y-16);x.lineTo(s.x+k,s.y-13);x.lineTo(s.x+k+3,s.y-16);x.stroke();});}
       if(a==='j'){x.strokeStyle='#ff7a59';x.lineWidth=2;x.beginPath();x.arc(s.x,s.y,13,0,7);x.stroke();   // Jäger: orange Ring mit zwei Zacken
         x.fillStyle='#ff7a59';[-1,1].forEach(k=>{x.beginPath();x.moveTo(s.x+k*5,s.y-12);x.lineTo(s.x+k*9,s.y-19);x.lineTo(s.x+k*10,s.y-10);x.fill();});}
       if(s.max>4&&s.hp<s.max){x.fillStyle='rgba(0,0,0,.5)';x.fillRect(s.x-9,s.y+11,18,3);x.fillStyle='#3ddc97';x.fillRect(s.x-9,s.y+11,18*Math.max(0,s.hp)/s.max,3);}

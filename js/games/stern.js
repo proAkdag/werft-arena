@@ -37,52 +37,55 @@ const SF_ASTRO_MAX=3;                        // höchstens 3 Astronauten an Bord
    ast · loecher · kometen · beruehr · schilde · T2 · T3 · halbzeit. */
 const SF_LEVEL=[
   // Nachgestimmt 15.12. per Suite (Entwurf L1: Tor 120/Sprung 100/Abstand 2,2/24 Tore/5 Schilde → schwach 72 %)
-  {id:'L1',altIndex:0,name:'🛸 Erster Flug',kapitel:'Startbahn',typ:'P',seed:101,tempo:2.0,tore:22,abstand:2.4,tor:130,sprung:80,ringe:10,schilde:6,R2:6,
+  {id:'L1',altIndex:0,name:'Erster Flug',kapitel:'Startbahn',typ:'P',seed:101,tempo:2.0,tore:22,abstand:2.4,tor:130,sprung:80,ringe:10,schilde:6,R2:6,
    ziel:{schwach:[90,100],mittel:[97,100],stark:[99,100],dauer:[50,90],dreiStark:60,dreiSchwach:40,solo:[90,100]}},
   // Entwurf L2: Tor 110/Abstand 2,0/30 Tore/Kurve 1,1 rad → schwach 30 %
-  {id:'L2',altIndex:1,name:'🛸 Kurvenflug',kapitel:'Startbahn',typ:'P',seed:202,tempo:2.2,tore:24,abstand:2.6,tor:130,kurve:[0.5,0.4],ringe:14,schilde:6,R2:9,
+  {id:'L2',altIndex:1,name:'Kurvenflug',kapitel:'Startbahn',typ:'P',seed:202,tempo:2.2,tore:24,abstand:2.6,tor:130,kurve:[0.5,0.4],ringe:14,schilde:6,R2:9,
    ziel:{schwach:[85,100],mittel:[95,100],stark:[99,100],dauer:[55,95],dreiStark:50,dreiSchwach:35,solo:[90,100]}},
-  {id:'L3',altIndex:-1,name:'🛸 Tanzende Tore',kapitel:'Startbahn',typ:'P',seed:303,tempo:2.4,tore:28,abstand:2.2,tor:125,sprung:70,ringe:14,schilde:6,R2:10,
+  {id:'L3',altIndex:-1,name:'Tanzende Tore',kapitel:'Startbahn',typ:'P',seed:303,tempo:2.4,tore:28,abstand:2.2,tor:125,sprung:70,ringe:14,schilde:6,R2:10,
    bewegt:8,hub:[40,60],per:4,
    ziel:{schwach:[70,90],mittel:[90,100],stark:[98,100],dauer:[55,95],dreiStark:45,dreiSchwach:30,solo:[90,100]}},
   // Entwurf L4: 4 Kisten, Welt 1600 × 1200 → starker Bot 26 s (Ziel 45–90 s). T2/T3 = Median mittel/stark × 1,1
-  {id:'L4',altIndex:2,name:'🧭 Erste Lieferung',kapitel:'Frachtroute',typ:'M',seed:404,welt:[1800,1400],weg:[520,720],kisten:6,schilde:3,T2:70,T3:50,
+  {id:'L4',altIndex:2,name:'Erste Lieferung',kapitel:'Frachtroute',typ:'M',seed:404,welt:[1800,1400],weg:[520,720],kisten:6,schilde:3,T2:70,T3:50,
    ziel:{schwach:[85,100],mittel:[95,100],stark:[99,100],dauer:[45,90],dreiStark:50,dreiSchwach:30,solo:[90,100]}},
-  {id:'L5',altIndex:-1,name:'🧭 Doppelfuhre',kapitel:'Frachtroute',typ:'M',seed:505,welt:[2000,1500],weg:[560,820],kisten:8,seil:2,schilde:3,T2:85,T3:60,
+  {id:'L5',altIndex:-1,name:'Doppelfuhre',kapitel:'Frachtroute',typ:'M',seed:505,welt:[2000,1500],weg:[560,820],kisten:8,seil:2,schilde:3,T2:85,T3:60,
    ziel:{schwach:[90,100],mittel:[90,100],stark:[98,100],dauer:[40,70],dreiStark:45,dreiSchwach:25,solo:[90,100]}},
-  {id:'L6',altIndex:-1,name:'🧭 Steinige Lieferung',kapitel:'Frachtroute',typ:'M',seed:606,welt:[2000,1500],weg:[560,820],kisten:8,seil:2,ast:7,ar:[18,34],av:[0.5,0.9],schilde:6,T2:90,T3:60,
+  {id:'L6',altIndex:-1,name:'Steinige Lieferung',kapitel:'Frachtroute',typ:'M',seed:606,welt:[2000,1500],weg:[560,820],kisten:8,seil:2,ast:7,ar:[18,34],av:[0.5,0.9],schilde:6,T2:90,T3:60,
    ziel:{schwach:[55,80],mittel:[85,100],stark:[95,100],dauer:[40,70],dreiStark:40,dreiSchwach:25,solo:[85,100]}},
-  {id:'L7',altIndex:-1,name:'🛸 Felsbrocken',kapitel:'Asteroidengürtel',kapitelSterne:6,typ:'P',seed:707,tempo:2.4,tore:26,abstand:2.3,tor:125,sprung:70,ringe:14,schilde:6,R2:10,
+  {id:'L7',altIndex:-1,name:'Felsbrocken',kapitel:'Asteroidengürtel',kapitelSterne:6,typ:'P',seed:707,tempo:2.4,tore:26,abstand:2.3,tor:125,sprung:70,ringe:14,schilde:6,R2:10,
    ast:10,ar:[20,32],halbzeit:true,
    ziel:{schwach:[45,70],mittel:[90,100],stark:[97,100],dauer:[60,100],dreiStark:40,dreiSchwach:25,solo:[85,100]}},
-  {id:'L8',altIndex:-1,name:'🛸 Steinschlag',kapitel:'Asteroidengürtel',typ:'P',seed:808,tempo:2.6,tore:30,abstand:2.2,tor:135,sprung:70,ringe:16,schilde:6,R2:12,
+  {id:'L8',altIndex:-1,name:'Steinschlag',kapitel:'Asteroidengürtel',typ:'P',seed:808,tempo:2.6,tore:30,abstand:2.2,tor:135,sprung:70,ringe:16,schilde:6,R2:12,
    ast:12,ar:[20,32],quer:[40,90],kapseln:2,halbzeit:true,
    ziel:{schwach:[30,55],mittel:[90,100],stark:[95,100],dauer:[60,100],dreiStark:35,dreiSchwach:20,solo:[90,100]}},
-  {id:'L9',altIndex:-1,name:'🛸 Schwerer Sog',kapitel:'Asteroidengürtel',typ:'P',seed:909,tempo:2.4,tore:28,abstand:2.2,tor:115,sprung:70,ringe:14,schilde:6,R2:11,
+  {id:'L9',altIndex:-1,name:'Schwerer Sog',kapitel:'Asteroidengürtel',typ:'P',seed:909,tempo:2.4,tore:28,abstand:2.2,tor:115,sprung:70,ringe:14,schilde:6,R2:11,
    loecher:4,halbzeit:true,
    ziel:{schwach:[20,45],mittel:[85,100],stark:[93,100],dauer:[55,95],dreiStark:35,dreiSchwach:20,solo:[85,100]}},
-  {id:'L10',altIndex:-1,name:'🧭 Treibgut',kapitel:'Rettung',kapitelSterne:14,typ:'M',seed:1010,welt:[2000,1500],astros:7,ast:8,ar:[18,34],av:[0.8,1.4],schilde:4,T2:70,T3:40,halbzeit:true,
+  {id:'L10',altIndex:-1,name:'Treibgut',kapitel:'Rettung',kapitelSterne:14,typ:'M',seed:1010,welt:[2000,1500],astros:7,ast:8,ar:[18,34],av:[0.8,1.4],schilde:4,T2:70,T3:40,halbzeit:true,
    ziel:{schwach:[25,50],mittel:[85,97],stark:[97,100],dauer:[25,45],dreiStark:40,dreiSchwach:25,solo:[75,100]}},
-  {id:'L11',altIndex:-1,name:'🧭 Am Rand des Lochs',kapitel:'Rettung',typ:'M',seed:1111,welt:[2000,1500],astros:7,astroKreis:true,loecher:2,sog:1.0,schilde:4,T2:55,T3:30,halbzeit:true,
+  {id:'L11',altIndex:-1,name:'Am Rand des Lochs',kapitel:'Rettung',typ:'M',seed:1111,welt:[2000,1500],astros:7,astroKreis:true,loecher:2,sog:1.0,schilde:4,T2:55,T3:30,halbzeit:true,
    ziel:{schwach:[40,65],mittel:[65,88],stark:[92,100],dauer:[20,40],dreiStark:35,dreiSchwach:20,solo:[85,100]}},
-  {id:'L12',altIndex:-1,name:'🧭 Große Rettung',kapitel:'Rettung',typ:'M',seed:1212,welt:[2000,1500],astros:7,loecher:2,ast:8,ar:[18,34],av:[0.5,0.9],schilde:5,schildeJe:{4:6},T2:75,T3:45,halbzeit:true,
+  {id:'L12',altIndex:-1,name:'Große Rettung',kapitel:'Rettung',typ:'M',seed:1212,welt:[2000,1500],astros:7,loecher:2,ast:8,ar:[18,34],av:[0.5,0.9],schilde:5,schildeJe:{4:6},T2:75,T3:45,halbzeit:true,
    ziel:{schwach:[30,55],mittel:[55,80],stark:[90,100],dauer:[30,50],dreiStark:30,dreiSchwach:15,solo:[60,85]}},
-  {id:'L13',altIndex:-1,name:'🧭 Kometenschweif',kapitel:'Kometenjagd',kapitelSterne:22,typ:'M',seed:1313,welt:[2000,1500],kometen:1,beruehr:5,schilde:5,schildeJe:{3:6,4:6},T2:30,T3:20,halbzeit:true,
+  {id:'L13',altIndex:-1,name:'Kometenschweif',kapitel:'Kometenjagd',kapitelSterne:22,typ:'M',seed:1313,welt:[2000,1500],kometen:1,beruehr:5,schilde:5,schildeJe:{3:6,4:6},T2:30,T3:20,halbzeit:true,
    ziel:{schwach:[45,70],mittel:[70,90],stark:[93,100],dauer:[15,25],dreiStark:35,dreiSchwach:20,solo:[70,95]}},
-  {id:'L14',altIndex:-1,name:'🧭 Kometenschwarm',kapitel:'Kometenjagd',typ:'M',seed:1414,welt:[2000,1500],kometen:3,beruehr:3,ast:8,ar:[18,34],av:[0.5,0.9],schilde:6,T2:50,T3:35,halbzeit:true,
+  {id:'L14',altIndex:-1,name:'Kometenschwarm',kapitel:'Kometenjagd',typ:'M',seed:1414,welt:[2000,1500],kometen:3,beruehr:3,ast:8,ar:[18,34],av:[0.5,0.9],schilde:6,T2:50,T3:35,halbzeit:true,
    ziel:{schwach:[5,30],mittel:[55,80],stark:[90,100],dauer:[25,45],dreiStark:30,dreiSchwach:15,solo:[65,90]}},
-  {id:'L15',altIndex:-1,name:'🛸 Ereignishorizont',kapitel:'Kometenjagd',typ:'P',seed:1515,tempo:2.8,tore:34,abstand:2.2,tor:135,sprung:70,ringe:20,schilde:6,R2:15,
+  {id:'L15',altIndex:-1,name:'Ereignishorizont',kapitel:'Kometenjagd',typ:'P',seed:1515,tempo:2.8,tore:34,abstand:2.2,tor:135,sprung:70,ringe:20,schilde:6,R2:15,
    bewegt:10,hub:[40,70],per:3,ast:13,ar:[20,32],quer:[40,80],loecher:3,sog:1.4,kapseln:2,halbzeit:true,
    ziel:{schwach:[15,35],mittel:[85,100],stark:[90,100],dauer:[70,110],dreiStark:30,dreiSchwach:10,solo:[85,100]}},
-  {id:'L16',altIndex:-1,name:'🧭 Sternenwerft',kapitel:'Kometenjagd',typ:'M',seed:1616,welt:[2000,1500],weg:[560,820],kisten:3,seil:2,astros:3,kometen:1,beruehr:2,loecher:2,sog:1.6,ast:9,ar:[18,34],av:[0.5,0.9],schilde:6,T2:75,T3:40,halbzeit:true,
+  {id:'L16',altIndex:-1,name:'Sternenwerft',kapitel:'Kometenjagd',typ:'M',seed:1616,welt:[2000,1500],weg:[560,820],kisten:3,seil:2,astros:3,kometen:1,beruehr:2,loecher:2,sog:1.6,ast:9,ar:[18,34],av:[0.5,0.9],schilde:6,T2:75,T3:40,halbzeit:true,
    ziel:{schwach:[0,15],mittel:[60,85],stark:[90,100],dauer:[25,50],dreiStark:25,dreiSchwach:5,solo:[55,80]}},
   // Der Endlosflug bleibt das Spiel bis v16.37 (Z11): Zielwerte aus der Messung, nicht die Daten verbogen.
   // Bestmarke über den Kampagnen-Vertrag (rekord), kampagneRekordLesen fällt auf best.sternTore aus solo.js zurück (Orchestrator).
-  {id:'L17',altIndex:3,name:'♾ Endlosflug',kapitel:'Bonus',typ:'E',endlos:true,schilde:3,tempoMax:4.0,
+  {id:'L17',altIndex:3,name:'Endlosflug',kapitel:'Bonus',typ:'E',endlos:true,schilde:3,tempoMax:4.0,
    rekord:'tore',rekordText:n=>n+(n===1?' Tor':' Tore'),
    schwellen:[8,15,25],   // Zero 15.12. (Z45): ★ ab 8, ★★ ab 15, ★★★ ab 25 Toren; Erfolg = ★
    ziel:{schwach:[0,15],mittel:[60,80],stark:[95,100],dauer:[10,60],dreiStark:5,dreiSchwach:2,solo:[70,90]}},
 ];
+// Z66: Levelart als Werft-Symbol vor dem Namen (Parcours rakete, Mission kompass, Endlos endlos; SYM_GRUPPEN.stern aus symbole.js).
+// Der Kampagnen-Kern zeigt L.sym vor dem Namen, sobald er es kennt; die Namen tragen kein Emoji mehr.
+SF_LEVEL.forEach(L=>{L.sym=(typeof SYM_GRUPPEN!=='undefined'&&SYM_GRUPPEN.stern&&SYM_GRUPPEN.stern[L.typ])||{P:'rakete',M:'kompass',E:'endlos'}[L.typ];});
 const SF_ENDLOS=SF_LEVEL.find(L=>L.endlos);
 
 // ── Zufall mit Saat (Strecken und Karten sind auf allen Geräten gleich) ──

@@ -86,7 +86,7 @@ function kampagneWahl(g){
     const frei=kampagneFrei(g,i),s=soloMode?kampagneSterne(g,i):0;
     const b=document.createElement('button');
     b.className='lv-btn'+(frei?'':' zu');b.dataset.i=i;
-    b.innerHTML='<span class="lv-nr">'+(frei?(i+1):'🔒')+'</span><span class="lv-nm">'+esc(L.name)+'</span>'+
+    b.innerHTML='<span class="lv-nr">'+(frei?(i+1):'🔒')+'</span><span class="lv-nm">'+(L.sym&&typeof Sym!=='undefined'?Sym.html(L.sym)+' ':'')+esc(L.name)+'</span>'+
       (soloMode&&!L.ohneSterne?'<span class="lv-st" aria-label="'+s+' von '+kpgMax(g,i)+' Sternen">'+kpgSternHtml(s,kpgMax(g,i))+'</span>':'')+   // v16.39: L.ohneSterne (z. B. freies Spiel)
       // v16.42 (Bestellung kristall K2): Bestmarke in der Kachel, wenn das Level einen Rekord-Schlüssel nennt
       (soloMode&&L.rekord&&kampagneRekordLesen(L.rekord,g)?'<span class="lv-st">🏁 '+esc(typeof L.rekordText==='function'?L.rekordText(kampagneRekordLesen(L.rekord,g)):String(kampagneRekordLesen(L.rekord,g)))+'</span>':'');
