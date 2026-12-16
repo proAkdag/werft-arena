@@ -91,7 +91,7 @@ const gBombe={
       $('bo-aufg').textContent=L.auf.n+' '+L.auf.op+' '+L.auf.b+' = ?';
       $('bo-ein').style.display=ich?'flex':'none';
       if(ich&&neuSeq){$('bo-input').value='';}
-      if(neuSeq&&!L.letzt)$('bo-info').textContent=ich?'Schnell rechnen und weitergeben!':'Pass auf — gleich kommt sie vielleicht zu dir!';
+      if(neuSeq&&!L.letzt)$('bo-info').textContent=ich?((typeof soloAllein!=='undefined'&&soloAllein)?'Schnell rechnen, bevor es knallt!':'Schnell rechnen und weitergeben!'):'Pass auf — gleich kommt sie vielleicht zu dir!';
       if(this._r!==L.r){this._r=L.r;Klang.countdown(true);}
     }
     if(L.phase==='knall'&&this._knall!==L.r){
@@ -106,6 +106,10 @@ const gBombe={
       this._ende=true;clearInterval(this.loop);this.loop=0;
       const st=orderIds().map(j=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p);
       const best=st[0];
+      if((typeof soloAllein!=='undefined'&&soloAllein)){                        // v16.55: allein zählt die Bestmarke
+        const p=best?best.p:0,f=n=>n+(n===1?' Aufgabe':' Aufgaben'),b=alleinBestmarke('geloest',p,f);
+        setTimeout(()=>{if(game===gBombe)showOverlay(b.neu&&b.alt>0?'🎉 Neue Bestmarke!':'💣 '+f(p)+' gelöst!',(b.neu&&b.alt>0?f(p)+' gelöst. ':'')+b.text);},600);
+        return;}
       setTimeout(()=>{if(game!==gBombe)return;
         showOverlay(best&&best.j===myJid?'🏆 Du rechnest am meisten!':'✨ '+nameOf(best?best.j:'')+' rechnet am meisten!',
           st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '));},600);

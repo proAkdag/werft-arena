@@ -107,6 +107,10 @@ const gRun={
     const lines=rank.map((x,i)=>(medals[i]||((i+1)+'.'))+' '+(x.jid===myJid?'Du':nameOf(x.jid))
       +' — '+(x.g.ms/1000).toFixed(1)+' s').join('\n');
     const iWin=rank[0].jid===myJid;
+    if((typeof soloAllein!=='undefined'&&soloAllein)){                          // v16.55: allein zählt die Bestzeit (soloWatch bucht sie gleich danach)
+      const ms=rank[0].g.ms,alt=soloMem().best.runMs,s=x=>(x/1000).toFixed(1).replace('.',',')+' s';
+      showOverlay(!alt||ms<alt?'🎉 Neue Bestzeit!':'🏁 Im Ziel!',RUN_GOAL+' Aufgaben in '+s(ms)+'. '+(!alt?'Dein Geist läuft ab jetzt mit dieser Zeit.':ms<alt?'Vorher: '+s(alt)+'.':'Deine Bestzeit: '+s(alt)+'.'));
+      return;}
     showOverlay(iWin?'🏆 Du gewinnst!':'✨ '+nameOf(rank[0].jid)+' gewinnt!',lines);
   },
   onLeave(){this.checkRdy();this.renderBars();this.check();},

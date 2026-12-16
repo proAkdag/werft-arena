@@ -163,6 +163,7 @@ $('btn-solo').onclick=()=>{renderSolo();show('solo');};
 $('btn-solo-back').onclick=()=>show('login');
 document.querySelectorAll('[data-solo]').forEach(b=>b.onclick=()=>soloStart(parseInt(b.dataset.solo)));
 $('btn-geist').onclick=()=>soloStartGeist();
+$('btn-allein').onclick=()=>soloStartAllein();          // v16.55: allein ohne Bot (solo.js)
 // ── Notfall-P2P-Handler ──────────────────────────────────────
 $('btn-guestmode').onclick=()=>guestStart();           // v16.36: Pfeil statt Verweis — in dev.html lädt guest.js erst nach events.js
 // v16.1 Blick-Beitritt (Zero 12.12.: „jedes Gerät soll autonom einen Weg haben, sich mit mehreren zu verbinden“)

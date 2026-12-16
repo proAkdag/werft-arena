@@ -247,7 +247,8 @@ function sfRollen(n){
 function sfKraft(ein){                                  // ein: [[rolle,v],…] → Summe je Achse, begrenzt
   let dx=0,dy=0;
   for(const [r,v] of ein){
-    if(r==='X')dx+=v;else if(r==='Y')dy+=v;
+    if(r==='XY'){if(v){dx+=v.x||0;dy+=v.y||0;}}         // v16.55: allein lenkt eine Person beide Achsen, v={x,y}
+    else if(r==='X')dx+=v;else if(r==='Y')dy+=v;
     else if(r==='LEFT')dx-=v;else if(r==='RIGHT')dx+=v;
     else if(r==='UP')dy-=v;else if(r==='DOWN')dy+=v;
   }
@@ -484,6 +485,7 @@ const gStern={
   },
   roleOf(jid){
     const n=playerCount(),i=idxOf(jid);
+    if(n===1&&typeof soloAllein!=='undefined'&&soloAllein)return 'XY';   // v16.55: allein ohne Bot lenkt das Kind ↔ und ↕ (nicht, wenn im Raum der Partner geht)
     if(n<=2)return i===0?'X':'Y';
     if(n===3)return ['X','UP','DOWN'][i]||'UP';
     return ['LEFT','RIGHT','UP','DOWN'][i]||'UP';
@@ -491,7 +493,7 @@ const gStern={
   roleLabel(r){
     const partner=playerCount()===2?orderIds().find(j=>j!==myJid):null;   // v16.26 (Liste B8)
     return {X:playerCount()===3?'⭐ Kapitän — du lenkst ↔ (links/rechts)':'Du lenkst ↔ (links/rechts)'+(partner?' · '+esc(nameOf(partner))+' lenkt ↕':''),
-      Y:'Du lenkst ↕ (hoch/runter)',LEFT:'Du bist ◀ — NUR links!',RIGHT:'Du bist ▶ — NUR rechts!',
+      Y:'Du lenkst ↕ (hoch/runter)',XY:'Du fliegst allein und lenkst ↔ und ↕',LEFT:'Du bist ◀ — NUR links!',RIGHT:'Du bist ▶ — NUR rechts!',
       UP:'Du bist ▲ — NUR hoch!',DOWN:'Du bist ▼ — NUR runter!'}[r];
   },
   levelSetzen(i){                                      // Level i laden (Start oder Korrektur durch den Host)
@@ -519,6 +521,7 @@ const gStern={
   },
   buildCtl(role){                          // Halte-Buttons passend zur Rolle
     const el=$('stern-ctl');el.innerHTML='';
+    if(role==='XY'){this.buildCtlXY(el);return;}
     const defs={X:[['◀',-1],['▶',1]],Y:[['▲',-1],['▼',1]],
       LEFT:[['◀ HALTEN',1]],RIGHT:[['▶ HALTEN',1]],UP:[['▲ HALTEN',1]],DOWN:[['▼ HALTEN',1]]}[role];
     defs.forEach(([lbl,val])=>{
@@ -527,6 +530,21 @@ const gStern={
       b.style.cssText='width:110px;padding:20px 0;font-size:22px;touch-action:none';
       const on=e=>{e.preventDefault();this.btnIn=val;};
       const off=e=>{e.preventDefault();if(this.btnIn===val)this.btnIn=0;};
+      b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);
+      b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);
+      el.appendChild(b);
+    });
+  },
+  // v16.55 allein: vier Halte-Knöpfe, links ◀ ▶ für den linken Daumen, rechts ▲ ▼ für den rechten; jeder Knopf
+  // setzt nur seine Achse, so geht schräg mit zwei Daumen
+  buildCtlXY(el){
+    this.btnXY={x:0,y:0};
+    [['◀','x',-1],['▶','x',1],['▲','y',-1],['▼','y',1]].forEach(([lbl,a,val],k)=>{
+      const b=document.createElement('button');
+      b.className='btn btn-ghost';b.textContent=lbl;
+      b.style.cssText='width:72px;padding:20px 0;font-size:22px;touch-action:none'+(k===2?';margin-left:24px':'');
+      const on=e=>{e.preventDefault();this.btnXY[a]=val;};
+      const off=e=>{e.preventDefault();if(this.btnXY[a]===val)this.btnXY[a]=0;};
       b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);
       b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);
       el.appendChild(b);
@@ -587,6 +605,10 @@ const gStern={
     else if(role==='UP')kin=(k.ArrowUp||k.w)?1:0;
     else if(role==='DOWN')kin=(k.ArrowDown||k.s)?1:0;
     this.myIn=kin!==0?kin:this.btnIn;      // Tastatur hat Vorrang, sonst Halte-Button
+    if(role==='XY'){                       // v16.55 allein: beide Achsen, je Achse Tastatur vor Knopf; still = 0
+      const bx=this.btnXY||{x:0,y:0};
+      const x=(k.ArrowLeft||k.a)?-1:(k.ArrowRight||k.d)?1:bx.x,y=(k.ArrowUp||k.w)?-1:(k.ArrowDown||k.s)?1:bx.y;
+      this.myIn=(x||y)?{x,y}:0;}
     const tempo=s.typ==='P'?L.tempo:(s.spd||2.2);
     for(const st of this.stars){st.z-=tempo*(this.flying?2.4:0.5)*dt;
       if(st.z<18){st.x=Math.random()*320-160;st.y=Math.random()*320-160;st.z=900;}}
@@ -663,12 +685,13 @@ const gStern={
     if(L.typ==='E'&&L.rekord&&typeof kampagneRekord==='function')kampagneRekord(L.rekord,s.tore);   // Bestmarke (nur Solo, Vertrag)
     let titel,unter;
     const treffer=n=>n===0?'kein Treffer':n===1?'1 Treffer':n+' Treffer';
-    if(L.typ==='E'){titel='🛰 '+s.tore+(s.tore===1?' Tor!':' Tore!');unter='Schilde aufgebraucht — zusammen packt ihr mehr!';}
+    const allein=playerCount()===1;                    // v16.55: allein „du“ statt „ihr“
+    if(L.typ==='E'){titel='🛰 '+s.tore+(s.tore===1?' Tor!':' Tore!');unter='Schilde aufgebraucht — '+(allein?'beim nächsten Flug packst du mehr!':'zusammen packt ihr mehr!');}
     else if(s.ende===1&&L.typ==='P'){titel='🎉 Geschafft! Ziel erreicht';
       unter='◎ '+s.ringe+' von '+L.ringe+' Ringen, '+treffer(s.treffer);}
     else if(s.ende===1){titel='🎉 Geschafft! Auftrag erfüllt';
       unter='Zeit '+sfZeit(s.f)+', '+treffer(s.treffer)+'. Für ★★ bis '+sfZeit(L.T2*60)+', für ★★★ bis '+sfZeit(L.T3*60)+' und höchstens 1 Treffer.';}
-    else{titel='💫 Fast!';unter='Die Schilde sind leer'+(L.typ==='P'?' bei Tor '+s.ti+' von '+L.tore:'')+' — zusammen schafft ihr das!';}
+    else{titel='💫 Fast!';unter='Die Schilde sind leer'+(L.typ==='P'?' bei Tor '+s.ti+' von '+L.tore:'')+(allein?' — probier es gleich noch mal!':' — zusammen schafft ihr das!');}
     setTimeout(()=>{if(game!==gStern)return;
       kampagneErgebnis(sterne);
       showOverlay(titel,unter);},500);

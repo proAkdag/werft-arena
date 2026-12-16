@@ -383,6 +383,10 @@ const gWaage={
       this.over=true;BotFig.pech(erg.wer);this.updateHud();
       setTimeout(()=>{
         if(game!==gWaage)return;
+        if((typeof soloAllein!=='undefined'&&soloAllein)){                      // v16.55: allein „du“ und Bestmarke Container
+          const n=this.st.gesamtVerladen-1,b=alleinBestmarke('container',n,x=>x+' Container');
+          showOverlay('✨ Fast! Schiff geschaukelt!','Du hast '+n+' Container sicher verladen (Schiff '+this.st.level+' von '+WG_STAGES.length+'). '+b.text,'🔁 Noch mal');
+          return;}
         showOverlay('✨ Fast! Schiff geschaukelt!',
           `Zusammen ${this.st.gesamtVerladen-1} Container sicher verladen (Schiff ${this.st.level}\u00A0von\u00A0${WG_STAGES.length}).`,
           '🔁 Nochmal zusammen!');
@@ -395,6 +399,10 @@ const gWaage={
       this.over=true;this.updateHud();BotFig.reagiere('jubel',2200);
       setTimeout(()=>{
         if(game!==gWaage)return;
+        if((typeof soloAllein!=='undefined'&&soloAllein)){
+          const n=this.st.gesamtVerladen,b=alleinBestmarke('container',n,x=>x+' Container');
+          showOverlay(`🏆 Alle ${WG_STAGES.length} Schiffe sicher im Hafen!`,`Du hast ${n} Container perfekt ausbalanciert! `+b.text,'🔁 Noch mal');
+          return;}
         showOverlay(`🏆 Alle ${WG_STAGES.length} Schiffe sicher im Hafen!`,
           `Zusammen ${this.st.gesamtVerladen} Container perfekt ausbalanciert!`,
           '🔁 Nochmal zusammen!');

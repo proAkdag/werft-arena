@@ -10,6 +10,8 @@
      optional: L.id → Sterne nach Kennung gespeichert (Reihenfolge darf sich ändern); L.altIndex = frühere Position, -1 = keine alten Sterne
      optional: L.rekord = Schlüssel wie bei kampagneRekord, L.rekordText(n) → Text der Bestmarke in der Levelwahl
      optional: G.ohneBot(lv) → true, wenn im Solo der Bot in diesem Level nicht mitspielt (kein Bot-Chip)
+               v16.55: im Allein-Modus (soloAllein, ohne Bot) sind nur Level mit ohneBot(lv) offen
+     optional: G.alleinLevel(lv) → true/false, geht im Allein-Modus vor ohneBot (feinere Wahl)
      optional: L.kapitelSterne = n am ERSTEN Level eines Kapitels → Kapitelkopf zeigt „🔒 ab n ★“ (nur Anzeige;
                die Sperre selbst setzt G.levelFrei)
    Solo: Level 1 offen, jedes weitere ab 1 Stern im vorigen; Sterne bleiben auf
@@ -52,6 +54,7 @@ function kpgSetze(g,i,s){
 function kampagneFrei(g,i){
   if(!soloMode)return true;                            // Mehrspieler: alles offen
   const G=GAMES[g];
+  if((typeof soloAllein!=='undefined'&&soloAllein)&&!alleinLevelOffen(G,i))return false;  // v16.55: allein bleiben Level zu, die einen Gegner brauchen
   if(G&&typeof G.levelFrei==='function')return !!G.levelFrei(i,j=>kampagneSterne(g,j));
   return i===0||kampagneSterne(g,i-1)>=1;
 }
@@ -86,7 +89,7 @@ function kampagneWahl(g){
       // v16.42 (Bestellung kristall K2): Bestmarke in der Kachel, wenn das Level einen Rekord-Schlüssel nennt
       (soloMode&&L.rekord&&kampagneRekordLesen(L.rekord,g)?'<span class="lv-st">🏁 '+esc(typeof L.rekordText==='function'?L.rekordText(kampagneRekordLesen(L.rekord,g)):String(kampagneRekordLesen(L.rekord,g)))+'</span>':'');
     b.onclick=()=>{
-      if(!frei){toast('Erst das Level davor schaffen.');return;}
+      if(!frei){toast((typeof soloAllein!=='undefined'&&soloAllein)&&!alleinLevelOffen(G,i)?'Dieses Level braucht einen Gegner. Spiel es mit Bot oder Mitspielern.':'Erst das Level davor schaffen.');return;}
       $('lvwahl').style.display='none';
       publishCtrl({c:'game',g,duell:null,lv:i});
     };

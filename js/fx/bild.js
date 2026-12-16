@@ -71,7 +71,7 @@ const BotFig={
   _spiel:null,
   takt(){                                               // 4× je Sekunde: zeigen, Bot wechseln, „denkt“ bei Bedenkzeit
     const box=$('bot-ecke');if(!box)return;
-    const an=typeof soloMode!=='undefined'&&soloMode&&!soloGeist&&!!this.url(this.name(),'ruhe')&&
+    const an=typeof soloMode!=='undefined'&&soloMode&&!soloGeist&&!(typeof soloAllein!=='undefined'&&soloAllein)&&!!this.url(this.name(),'ruhe')&&
       (!!game||($('s-menu')&&$('s-menu').classList.contains('active')));
     box.style.display=an?'block':'none';if(!an){this._spiel=null;return;}
     let e=this.ecke();

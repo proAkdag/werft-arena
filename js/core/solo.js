@@ -27,6 +27,25 @@ const BOT_KADER={
 const botP=()=>BOT_KADER[soloStufe];                   // soloStufe = Kader-Nummer 1–5
 const botName=()=>botP().emoji+' '+botP().name;
 let soloMode=false,soloStufe=2,soloTimer=null,soloGeist=false;
+/* v16.55 ALLEIN OHNE BOT (Zero 16.12.: „wirklich solo modus bei spielen wo es passt … keine bots dabei“).
+   soloAllein: Solo ohne Bot im Roster, kein Bot zieht; soloWatch läuft weiter (Bestzeit, Rekorde).
+   ALLEIN_KANN: Spiele, die allein ein Ziel tragen (Bestmarke, Level, Sterne). Duelle und Gesprächsspiele
+   brauchen ein Gegenüber; Schätzduell und Lichtspur zählen nur im Vergleich. Meldung: _arbeit/orch/solo_ohne_bot.meldung.md */
+let soloAllein=false;
+const ALLEIN_KANN={run:1,team:1,stern:1,leucht:1,waage:1,bombe:1,schlange:1,bojen:1,panzer:1,
+  koop:1};                                             // Kristallwacht: allein gestimmt von kristall-allein (koop.js, Vertrag alleinLevel)
+// Bestmarke allein: bucht den Wert (höher zählt) und liefert den Satz fürs Ergebnis. fmt(n) → „12 Äpfel“
+function alleinBestmarke(schluessel,wert,fmt){
+  fmt=fmt||String;const r=kampagneRekord(schluessel,wert);
+  const text=r.neu&&r.alt>0?'Neue Bestmarke! Vorher: '+fmt(r.alt)+'.':r.neu?'Deine erste Bestmarke.':'Deine Bestmarke: '+fmt(r.alt)+'.';
+  return {neu:r.neu,alt:r.alt,text};
+}
+// Allein: ist dieses Level ohne Gegner spielbar? G.alleinLevel(lv) geht vor G.ohneBot(lv); ohne beides: ja
+function alleinLevelOffen(G,i){
+  if(G&&typeof G.alleinLevel==='function')return !!G.alleinLevel(i);
+  if(G&&typeof G.ohneBot==='function')return !!G.ohneBot(i);
+  return true;
+}
 let botMerk={};                                        // Spiel-lokaler Bot-Zustand
 
 /* v13.2 GEDÄCHTNIS — gerätelokal (localStorage, ehrlich „auf diesem Gerät":
@@ -57,7 +76,8 @@ function soloMemSave(){
   saveCfg({...c,solo:m});
 }
 function soloSieg(gid,win){                            // Duell entschieden → Tafel + Liga
-  if(soloGeist||!win)return;                           // Geist = Selbstvergleich · keine Niederlagen-Zählung (kein Friedhof)
+  if(soloGeist||soloAllein||!win)return;               // v16.55: allein besiegt man niemanden, die Liga bleibt
+                          // Geist = Selbstvergleich · keine Niederlagen-Zählung (kein Friedhof)
   const mem=soloMem();
   const k=gid+'_'+soloStufe;
   mem.siege[k]=(mem.siege[k]||0)+1;
@@ -76,13 +96,13 @@ function soloBoot(botAnzeigeName){                     // gemeinsamer Kern Solo/
   if(eing)saveCfg({...loadCfg(),gname:eing});
   myName=(eing||loadCfg().gname||'Du').slice(0,14);
   roomCode='';started=true;roomTp='p2p';               // rt-Spiele frei (lokal ist alles "Blitz")
-  roster=[['0',myName],['bot',botAnzeigeName]];
+  roster=botAnzeigeName?[['0',myName],['bot',botAnzeigeName]]:[['0',myName]];   // v16.55: allein ohne Bot
   players={};botMerk={};
   if(soloTimer)clearInterval(soloTimer);
   soloTimer=setInterval(botTick,60);                   // v13.0: 60 ms — Lichtspur-Sends sonst sichtbar sprunghaft
 }
 function soloStart(stufe){
-  soloStufe=stufe||2;soloGeist=false;
+  soloStufe=stufe||2;soloGeist=false;soloAllein=false;
   soloBoot(botName());
   enterMenu();
   toast(botName()+': „'+botP().gruss+'" — such dir ein Spiel aus!');
@@ -90,14 +110,20 @@ function soloStart(stufe){
 function soloStartGeist(){                             // 👻 direkt ins Blitzrechnen gegen die Bestzeit
   const mem=soloMem();
   if(!mem.best.runSplits){toast('Spiel erst eine Runde Blitzrechnen — dann wartet dein Geist.');return;}
-  soloGeist=true;
+  soloGeist=true;soloAllein=false;
   soloBoot('👻 Dein Bestes');
   startGame('run',false);
   toast('👻 Dein Geist rennt deine '+(mem.best.runMs/1000).toFixed(1)+' s — schlag ihn!');
 }
+function soloStartAllein(){                            // v16.55: allein, kein Bot spielt mit
+  soloStufe=2;soloGeist=false;soloAllein=true;
+  soloBoot(null);
+  enterMenu();
+  toast('🧭 Allein unterwegs. Such dir ein Spiel aus!');
+}
 function soloEnde(){
   if(soloTimer){clearInterval(soloTimer);soloTimer=null;}
-  soloMode=false;soloGeist=false;botMerk={};
+  soloMode=false;soloGeist=false;soloAllein=false;botMerk={};
 }
 function renderSolo(){                                 // v13.2: Liga-Sperre + Ehrentafel + Geist-Knopf
   const mem=soloMem();
@@ -141,7 +167,8 @@ function botTick(){
   if(!soloMode||!game)return;
   const t=now();
   try{
-    if(gameId==='run')botRun(t);
+    if(soloAllein){}                                   // v16.55: allein zieht kein Bot, nur soloWatch unten
+    else if(gameId==='run')botRun(t);
     else if(gameId==='mu')botMu(t);
     else if(gameId==='vier')botVier(t);
     else if(gameId==='leucht')botLeucht(t);

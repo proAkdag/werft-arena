@@ -212,6 +212,10 @@ const gLeucht={
     this.phase='ende';this.setBojenAktiv(false);this.stand(L);
     const st=roster.map(([j])=>({j,p:(L.pkt||{})[j]||0})).sort((a,b)=>b.p-a.p);
     const sub=st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', ');
+    if((typeof soloAllein!=='undefined'&&soloAllein)){                          // v16.55: allein zählt die Bestmarke
+      const p=st[0]?st[0].p:0,f=n=>n+(n===1?' Punkt':' Punkte'),b=alleinBestmarke('punkte',p,f);
+      setTimeout(()=>{if(game===gLeucht)showOverlay(b.neu&&b.alt>0?'🎉 Neue Bestmarke!':'💡 '+f(p)+' gemerkt!',(b.neu&&b.alt>0?f(p)+'. ':'')+b.text);},400);
+      return;}
     setTimeout(()=>{if(game!==gLeucht)return;
       if(st.length>1&&st[0].p===st[1].p)showOverlay('🤝 Gleichauf!',sub);
       else showOverlay(st[0]&&st[0].j===myJid?'🏆 Du merkst dir am meisten!':'✨ '+nameOf(st[0]?st[0].j:'')+' merkt sich am meisten!',sub);},400);

@@ -55,12 +55,10 @@
   .kpl-reiter{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
   .kpl-tab{min-height:44px;padding:4px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
   .kpl-tab.an{background:rgba(180,147,255,.28);border-color:#b493ff;font-weight:800}
-  .kpt-karte{position:relative;width:min(100% - 44px,250px);margin:22px 0;aspect-ratio:3/2;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.05);flex:none}
-  .kpt-kristall{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px}
-  .kpt-tor{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;border:2px dashed rgba(200,190,240,.6);
-    background:rgba(30,24,60,.9);color:#fff;font:inherit;font-size:20px;line-height:1;cursor:pointer;touch-action:manipulation}
-  .kpt-tor.auf{border:2px solid #3ddc97;background:rgba(61,220,151,.22);cursor:default}
-  .kpt-tor:not(.auf):hover,.kpt-tor:focus-visible{outline:2px solid #3ddc97;outline-offset:1px}
+  /* Zero 16.12.: Die Lage der Tore bleibt verborgen (keine Tor-Karte mehr). Im Reiter Tore nur die Anzahl und „Ein Tor mehr“ */
+  .kpt-zahl{font-size:26px;letter-spacing:4px;min-height:34px}
+  .kpt-mehr{min-height:44px;padding:6px 18px;border-radius:12px;border:1px solid #ffd84a;background:rgba(255,216,74,.14);color:inherit;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}
+  .kpt-mehr.aus{opacity:.42;cursor:default}
   .kpg-liste{display:flex;flex-direction:column;gap:6px;width:min(100%,420px)}
   .kpg-zeile{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.06)}
   .kpg-zeile b{flex:1;text-align:left}

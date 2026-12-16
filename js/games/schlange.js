@@ -129,6 +129,10 @@ const gSchlange={
     if(isHost)rtSend({t:'sw',pk:this.st.pk});
     this.punkte();
     const st=orderIds().map(j=>({j,p:this.st.pk[j]||0})).sort((a,b)=>b.p-a.p);
+    if((typeof soloAllein!=='undefined'&&soloAllein)){                          // v16.55: allein zählt die Bestmarke
+      const p=st[0]?st[0].p:0,f=n=>n+(n===1?' Apfel':' Äpfel'),b=alleinBestmarke('aepfel',p,f);
+      setTimeout(()=>{if(game===gSchlange)showOverlay(b.neu&&b.alt>0?'🎉 Neue Bestmarke!':'🐍 '+f(p)+' gefressen!',(b.neu&&b.alt>0?f(p)+'. ':'')+b.text);},700);
+      return;}
     setTimeout(()=>{if(game===gSchlange)showOverlay(st[0]&&st[0].j===myJid?'🏆 Du hast am meisten gefressen!':'✨ '+nameOf(st[0]?st[0].j:'')+' hat am meisten gefressen!',
       st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '));},700);
   },

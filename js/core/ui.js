@@ -39,6 +39,7 @@ function refreshTiles(){
     const needRt=el.classList.contains('rt');
     let lock='';
     if(soloMode&&soloGeist&&el.dataset.g!=='run')lock='Geist-Rennen: nur Blitzrechnen.';   // v13.2
+    else if((typeof soloAllein!=='undefined'&&soloAllein)){if(!ALLEIN_KANN[el.dataset.g])lock='Nur mit Bot oder Mitspielern.';}   // v16.55: allein ohne Bot (solo.js)
     else if(soloMode&&!BOT_KANN[el.dataset.g])lock='Nur mit Mitspielern.';   // v12.6: Imposter lebt vom Gespräch
     else if(n<min)lock='Ab '+min+' Spielern.';
     else if(n>max&&!(max===2&&el.dataset.duell==='1'))lock=max===2?'Nur zu zweit spielbar.':'Nur bis '+max+' Spieler.';   // v16.9: duell-fähige Zweierspiele: 2 spielen, Rest schaut zu
@@ -139,7 +140,7 @@ const BOT_SPRUECHE={
     gemJa:['Gemeinsam sind wir unbesiegbar.','Ein königlicher Sieg für uns beide.'],gemNein:['Fast. Wir geben nicht auf.','Nächstes Mal halten wir stand.']}
 };
 // v16.41 (Bestellung panzer B5b): Solo, in dem der gewählte Kader-Bot wirklich mitspielt (nicht im Feldzug/allein: G.ohneBot(lv))
-function soloMitBot(){return typeof soloMode!=='undefined'&&soloMode&&!soloGeist&&!(game&&typeof game.ohneBot==='function'&&game.ohneBot(levelNr));}
+function soloMitBot(){return typeof soloMode!=='undefined'&&soloMode&&!soloGeist&&!(typeof soloAllein!=='undefined'&&soloAllein)&&!(game&&typeof game.ohneBot==='function'&&game.ohneBot(levelNr));}
 function ovSpruch(title){
   const sp=$('ov-spruch');if(!sp)return;
   const solo=soloMitBot();let art='';
@@ -178,7 +179,7 @@ function showOverlay(title,sub,btn){
   $('ov-title').textContent=title;$('ov-sub').textContent=sub;
   ovFigur(title);ovSpruch(title);
   soloSiegAusErgebnis(title);
-  $('btn-rematch').textContent=btn||'🔁 Rückspiel!';
+  $('btn-rematch').textContent=btn||((typeof soloAllein!=='undefined'&&soloAllein)?'🔁 Noch mal':'🔁 Rückspiel!');   // v16.55: allein gibt es kein Rückspiel
   const host=isHost;
   $('btn-rematch').style.display=host?'block':'none';
   $('btn-tomenu').style.display=host?'block':'none';

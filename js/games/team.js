@@ -6,14 +6,16 @@ const gTeam={
   title:'🤝 Team-Race',usesReady:true,
   level:1,tg:0,cur:null,c:0,fin:false,start:0,run:false,raf:0,ended:false,goal:40,
   myRdy:false,goDone:false,goSent:false,
-  init(){this.tg++;this.initLevel();},
+  init(){this.tg++;
+    if(this.level===1&&typeof soloAllein!=='undefined'&&soloAllein)this.alleinAlt=soloMem().best.teamLvl||0;   // v16.55: Bestmarke vor dem Anlauf (soloWatch bucht schon beim Aufstieg)
+    this.initLevel();},
   initLevel(){
     // v13.5 (Codex 2.6): Level-Besetzung + Namen EINFRIEREN — wer geht, nimmt
     // sein Erarbeitetes nicht mehr mit, und das Ziel passt zur Besetzung.
     this.crew=roster.map(([j])=>j);
     this.crewNames={};roster.forEach(([j,n])=>this.crewNames[j]=n);
     this.seen={};                                      // letzter bekannter Beitrag je Spieler
-    this.goal=20*Math.max(2,this.crew.length);
+    this.goal=20*Math.max((typeof soloAllein!=='undefined'&&soloAllein)?1:2,this.crew.length);   // v16.55: allein 20 Aufgaben je Level (je Kopf wie zu zweit)
     this.c=0;this.fin=false;this.run=false;this.ended=false;
     this.myRdy=false;this.goDone=false;this.goSent=false;this.deadline=0;
     this.cur=nextProblem();
@@ -131,9 +133,10 @@ const gTeam={
     if(this.ended)return;
     if(this.total()>=this.goal){
       this.ended=true;this.run=false;$('team-input').disabled=true;
+      const allein=(typeof soloAllein!=='undefined'&&soloAllein);                // v16.55: allein „du“ statt „ihr“
       if(this.level>=TEAM_MAXLVL){
         this.level=1;
-        showOverlay('🏆 LIMIT ERREICHT!','Level '+TEAM_MAXLVL+' geknackt — ihr seid Legenden!','🔁 Nochmal von vorn');
+        showOverlay('🏆 LIMIT ERREICHT!','Level '+TEAM_MAXLVL+' geknackt — '+(allein?'du bist eine Legende!':'ihr seid Legenden!'),'🔁 Nochmal von vorn');
       }else{
         this.level++;
         const s=Math.ceil(teamMs(this.level)/1000);
@@ -142,7 +145,9 @@ const gTeam={
     }else if(this.fin&&this.allFin()){
       this.ended=true;
       const reached=this.level;this.level=1;
-      showOverlay('💥 '+this.total()+' von '+this.goal,'Bis Level '+reached+' gekommen — schafft ihr mehr?','🔁 Neuer Anlauf');
+      if((typeof soloAllein!=='undefined'&&soloAllein)){const alt=this.alleinAlt||0;                     // Stand vor diesem Anlauf
+        showOverlay('💥 '+this.total()+' von '+this.goal,'Bis Level '+reached+' gekommen. '+(reached>alt&&alt>1?'Neue Bestmarke! Vorher: Level '+alt+'.':alt>reached?'Deine Bestmarke: Level '+alt+'.':'Schaffst du mehr?'),'🔁 Neuer Anlauf');}
+      else showOverlay('💥 '+this.total()+' von '+this.goal,'Bis Level '+reached+' gekommen — schafft ihr mehr?','🔁 Neuer Anlauf');
     }
   },
   onLeave(){this.checkRdy();this.renderCount();this.judge();},
