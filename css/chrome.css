@@ -100,6 +100,22 @@
      Zwei eigene Abfragen, damit iPad (1080 × 810 / 700) und PC per Konstruktion unberührt bleiben:
      hochkant = schmaler als 640 px · quer = Querformat und höchstens 500 px hoch.
      Messung und Gegenprobe: _tests/mobil_probe.py, Befunde in _arbeit/mobil/. */
+  /* Tippziele ≥ 44 px auf allen Geräten (Orchestrator 16.12., gemessen bei 1080 × 700: Überrasch mich 33, Lautstärke 28, Uhr-Wahl Schach 41,
+     Wortwahl Malen 43, Kästchen 13). Kästchen bleiben klein; die ganze Zeile mit dem Text ist die Trefferfläche. */
+  .zufallbtn,#sch-mode .btn,.malwahl .btn,.tonregler input[type=range]{min-height:44px}
+  label:has(>input[type=checkbox]){min-height:44px;align-items:center!important}
+  /* M9 (Antigravity, 16.12.): Einstellungen sind eine Flex-Spalte mit max-height 92vh. Wird es eng, schrumpften die Kinder und das
+     Kästchen-Label lag 14 px über der Server-Auswahl. Jetzt scrollt die Karte, nichts schrumpft; „Schließen“ bleibt unten im Blick. */
+  #settings .ovcard>*{flex-shrink:0}
+  #btn-set-close{position:sticky;bottom:0;z-index:2;background:var(--surface);box-shadow:0 -12px 14px var(--surface)}
+  @media (orientation:landscape) and (max-height:500px){
+    /* M10: Ergebnis im flachen Querformat zweispaltig — links Figur, Titel, Sterne, Spruch; rechts die Knöpfe */
+    #overlay .ovcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,250px);grid-auto-flow:row dense;column-gap:22px;row-gap:8px;
+      align-items:center;align-content:center;max-width:680px;padding:18px 20px}
+    #overlay .ovcard>*{grid-column:1}
+    #overlay .ovcard>:is(.btn,#ov-wait){grid-column:2}
+    #overlay .ovtitle{font-size:26px}
+  }
   @media (max-width:639px),(orientation:landscape) and (max-height:500px){
     /* Lesetext mindestens 14 px (gemessen: Hinweise 13, Chips 12, Kachel-Text 11,5, Kapitel 13, Kopf der Gruppen 10,5–12).
        Ausnahmen mit Absicht: Schriftzug .logo (Zierde), Brett-Koordinaten der Flottenjagd (A–H, Platz), Zielflagge 🏁 der Rennbahn, Netzprotokoll in ⚙ (für Lehrkräfte). */
