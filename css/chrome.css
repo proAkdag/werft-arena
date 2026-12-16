@@ -176,7 +176,7 @@
     .sncv,#g-schlange .sncv{width:min(var(--frei),calc(var(--feldH)*4/3))}
     .pzcv{width:min(var(--frei),calc(var(--feldH)*3/2))}
     .wgcv{width:min(var(--frei),calc(var(--feldH)*16/9));max-width:none}
-    #tron-cv,#stern-cv{width:min(var(--frei),var(--feldH));max-width:none!important}   /* tron.js setzt max-width inline (100dvh - 265px) */
+    #tron-cv,#stern-cv{width:min(var(--frei),var(--feldH));max-width:none!important}   /* schlägt die Grundregel aus games.css (100dvh - 265 px) */
     .schcv{width:min(var(--frei),calc(var(--feldH)*1.4))}
     .malcv{width:min(var(--frei),calc(var(--feldH)*4/3))}
     #g-schach .schboard,.schboard{width:min(var(--frei),var(--feldH))}
@@ -185,10 +185,29 @@
     .lf-stage{width:var(--frei)}
     .flbrett{width:min(calc(var(--feldH) - 30px),calc(var(--frei)/2 - 12px))}
     .flmeere{flex-wrap:nowrap;gap:10px}
-    /* Raum eröffnen: QR links, Kamera rechts — dieselbe Zwei-Spalten-Regel wie am iPad quer (v16.46) */
-    .blickwrap[style*="flex"]{display:grid!important;grid-template-columns:auto auto;column-gap:18px;row-gap:6px;align-items:start;justify-content:center}
-    .blickwrap>*{grid-column:1}
-    .blickwrap>#room-cam-wrap{grid-column:2;grid-row:1/span 6;align-self:center}
-    .blickqr{width:min(34vw,calc(100dvh - 120px))}
-    #s-room .card:has(.blickwrap[style*="flex"]){max-width:760px}
+    /* Raum eröffnen, drei Spalten: QR | Kamera und Einladen/Einfügen | Spieler, Status, „Los geht's!“.
+       Gemessen vorher (844 × 390): „Los geht's!“ bei y 654–701, nur mit Scrollen; die Android-PWA öffnet immer quer. */
+    #s-room{padding-top:6px;gap:6px}
+    #s-room .card:has(.blickwrap[style*="flex"]){display:grid!important;grid-template-columns:auto minmax(190px,240px) minmax(170px,210px);
+      column-gap:14px;row-gap:8px;align-items:center;align-content:start;max-width:none;width:auto;padding:12px 16px}
+    #s-room .card:has(.blickwrap[style*="flex"])>*{grid-column:3}
+    /* Zeile 2 ist hoch (Kamera): Status oben, „Los geht's!“ unten in derselben Zelle */
+    #s-room .card>#room-chips{grid-row:1}
+    #s-room .card>#room-status{grid-row:2;align-self:start}
+    #s-room .card>#btn-start{grid-row:2;align-self:end}
+    #s-room .card>#room-channel{grid-column:2;grid-row:4}
+    .blickwrap[style*="flex"]{display:contents!important}   /* Kinder werden Teil des Kartenrasters */
+    .blickwrap>*{grid-column:2}
+    .blickwrap>#room-qr{grid-column:1;grid-row:1/span 3;align-self:start}
+    .blickwrap>.blickschritt:first-child{grid-row:1;font-size:14px}
+    .blickwrap>#room-cam-wrap{grid-row:2}
+    .blickwrap>#btn-einladen{grid-row:3}
+    .blickwrap>#btn-antwort-einfuegen{grid-column:3;grid-row:3}
+    .blickwrap .btn{font-size:15px;padding:11px 10px;min-height:44px}
+    .blickcam{gap:4px}
+    .blickcam video{width:min(100%,120px)}
+    .blickcam .blickschritt{font-size:14px}
+    .blickqr{width:calc(100dvh - 130px)}
+    /* fixed wirkt hier relativ zu #s-room (Einblend-Animation mit transform) — passt der Inhalt in die Höhe, ist das der untere Rand */
+    #s-room:has(.blickwrap[style*="flex"]) #btn-room-cancel{position:fixed;left:14px;bottom:8px;width:min(260px,30vw);padding:10px;min-height:44px;z-index:5}   /* unter dem QR ist die Karte leer */
   }

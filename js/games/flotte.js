@@ -69,7 +69,7 @@ const gFlotte={
       if(!b.children.length)for(let i=0;i<FL_N*FL_N;i++){const z=document.createElement('div');z.className='fz';z.dataset.i=i;
         if(id==='fl-ziel')z.onclick=()=>this.schuss(i);b.appendChild(z);}
       this.rand(b);}
-    this.gen=spielGen();this.s=[];this.a=[];this.myRdy=false;this.los=false;this.over=false;this._ton='';this._wahl=null;this._zugVorher=undefined;
+    this.gen=spielGen();this.s=[];this.a=[];this.myRdy=false;this.los=false;this.over=false;this._ton='';this._wahl=null;this._zugVorher=undefined;this.wechselStopp();
     this.flotte=this.rolle()?flotteSetzen():null;
     const sp=!!this.rolle();
     $('fl-ready').style.display=sp?'':'none';$('fl-neu').style.display=sp?'':'none';
@@ -113,14 +113,20 @@ const gFlotte={
     if(!tabs||!tabs.parentNode){
       tabs=document.createElement('div');tabs.id='fl-tabs';tabs.className='fltabs';tabs.setAttribute('role','tablist');
       tabs.innerHTML='<button type="button" class="fltab" data-t="ziel" role="tab">🎯 Zielmeer</button><button type="button" class="fltab" data-t="meer" role="tab">⚓ Meine Flotte</button>';
-      tabs.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-t]');if(b){this._wahl=b.dataset.t;this.render();}});
+      tabs.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-t]');if(b){this.wechselStopp();this._wahl=b.dataset.t;this.render();}});
       meere.parentNode.insertBefore(tabs,meere);
       if(typeof matchMedia==='function'){const mq=matchMedia('(max-width:640px)');
         if(mq.addEventListener)mq.addEventListener('change',()=>{if(gameId==='flotte'&&game===gFlotte)this.render();});}
     }
     const schmal=typeof matchMedia==='function'&&matchMedia('(max-width:640px)').matches;
     const aktiv=schmal&&!!r&&!this.over;
-    if(this.los&&L.dran!=null&&L.dran!==this._zugVorher){this._zugVorher=L.dran;this._wahl=L.dran===r?'ziel':'meer';}
+    if(this.los&&L.dran!=null&&L.dran!==this._zugVorher){
+      const nachEigenemSchuss=this._zugVorher===r&&L.dran!==r;
+      this._zugVorher=L.dran;this.wechselStopp();
+      // Nach dem eigenen Schuss bleibt das Zielmeer kurz stehen, damit das Kind seinen Einschlag sieht.
+      if(nachEigenemSchuss&&aktiv)this._wechselT=setTimeout(()=>{this._wechselT=null;if(this.over||game!==gFlotte)return;this._wahl='meer';this.render();},850);
+      else this._wahl=L.dran===r?'ziel':'meer';
+    }
     const zeig=!this.los?'meer':(this._wahl||'ziel');
     tabs.style.display=aktiv&&this.los?'':'none';
     g.classList.toggle('fl-schmal',aktiv);
@@ -131,6 +137,7 @@ const gFlotte={
     if(sm)sm.style.display=aktiv&&zeig!=='meer'?'none':'';
     if(sz)sz.style.display=aktiv&&zeig!=='ziel'?'none':'';
   },
+  wechselStopp(){if(this._wechselT){clearTimeout(this._wechselT);this._wechselT=null;}},
   pub(){if(this.rolle())publishG({id:'flotte',gen:this.gen,rdy:this.myRdy?this.gen:0,s:this.s,a:this.a});},
   neu(){if(this.myRdy||!this.rolle())return;this.flotte=flotteSetzen();Klang.tipp();this.render();},
   ready(){if(this.myRdy||!this.rolle())return;this.myRdy=true;
@@ -238,12 +245,12 @@ const gFlotte={
     else info.textContent=nameOf(this.jid(L.dran))+' zielt …';
   },
   finish(sieger){
-    if(this.over)return;this.over=true;this.render();
+    if(this.over)return;this.over=true;this.wechselStopp();this.render();
     const sj=this.jid(sieger);duellEnde(sj);
     setTimeout(()=>{if(game===gFlotte)showOverlay(sj===myJid?'🏆 Du gewinnst!':'✨ '+nameOf(sj)+' gewinnt!','Alle Schiffe versenkt!');},900);
   },
   onLeave(){showOverlay('✨ Spiel beendet','Dein Gegner hat den Raum verlassen.');},
-  destroy(){$('fl-ready').style.display='none';$('fl-neu').style.display='none';}
+  destroy(){this.wechselStopp();$('fl-ready').style.display='none';$('fl-neu').style.display='none';}
 };
 $('fl-ready').onclick=()=>gFlotte.ready();
 $('fl-neu').onclick=()=>gFlotte.neu();

@@ -210,3 +210,12 @@
     .blickqr{width:min(34vw,290px)}
     #s-room .card:has(.blickwrap[style*="flex"]){max-width:760px}   /* Platz für zwei Spalten, QR bleibt groß genug zum Scannen */
   }
+  /* B13 (Antigravity, 16.12.): iPad quer im Moodle-Rahmen (1080 × 700) und bei 810 px lagen „Los geht's!“ und „Abbrechen“ unter dem Rand.
+     QR etwas kleiner (bleibt scannbar), linke Spalte so breit, dass „Antwort einfügen (ohne Kamera)“ einzeilig bleibt, Abstände straffer. */
+  @media (min-width:900px) and (orientation:landscape) and (max-height:860px){
+    .blickwrap[style*="flex"]{grid-template-columns:minmax(330px,auto) auto;row-gap:6px}
+    .blickqr{width:230px}
+    #s-room{padding-top:8px;padding-bottom:8px;gap:8px}
+    #s-room .card:has(.blickwrap[style*="flex"]){gap:8px;padding-top:16px;padding-bottom:16px}
+    #s-room .card:has(.blickwrap[style*="flex"]) .btn{padding-top:12px;padding-bottom:12px;min-height:44px}
+  }

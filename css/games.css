@@ -320,7 +320,8 @@
   .btn.zu{filter:saturate(.25) brightness(.62);color:#eef2fb;cursor:default}
   span.cd{margin-right:5px}
   /* v16.26 Liste B9: quadratische Felder nie höher als der Bildschirm minus Kopf und Knöpfe (iPad 810 px) */
-  #stern-cv,#tron-cv{max-width:calc(100vh - 330px);max-width:calc(100dvh - 330px)}
+  #stern-cv{max-width:calc(100vh - 330px);max-width:calc(100dvh - 330px)}
+  #tron-cv{max-width:calc(100vh - 265px);max-width:calc(100dvh - 265px)}   /* T1 (fein): früher inline aus tron.js:55, jetzt hier; Lichtspur hat keine Bereit-Zeile, darum 65 px mehr */
   /* v16.27 Liste C1/C2/C11 */
   .ovspruch{margin:2px auto 8px;max-width:30ch;font-style:italic;color:var(--text);opacity:.92;font-size:16px;line-height:1.35}
   .zufallbtn{padding:8px 16px;font-size:15px}
