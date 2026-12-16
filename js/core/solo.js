@@ -155,7 +155,7 @@ function renderSolo(){                                 // v13.2: Liga-Sperre + E
   if(mem.best.sternTore)t.push('🚀 '+mem.best.sternTore+(mem.best.sternTore===1?' Tor':' Tore'));
   if(mem.liga<5)t.push('🔓 Besiege '+BOT_KADER[mem.liga].name+' → '+BOT_KADER[mem.liga+1].name);
   $('solo-tafel').innerHTML=t.length
-    ?t.join(' · ')+'<br><span style="opacity:.55">— auf diesem Gerät —</span>':'';
+    ?t.join(', ')+'<br><span style="opacity:.55">— auf diesem Gerät —</span>':'';
 }
 // Bot spricht wie ein echter Peer: Zustands-Update bzw. rt über hostOnMsg.
 function botUp(g){hostOnMsg('bot',{type:'up',g});}

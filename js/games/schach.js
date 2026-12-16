@@ -245,7 +245,7 @@ const gSchach={
     const lbl=SCH_MODES.find(x=>x[0]===this.mode);
     const sp=duellIds().includes(myJid);                // v16.9: Zuschauer werden nicht bereit
     $('sch-ready').style.display=sp?'block':'none';
-    $('sch-msg').textContent=(lbl?lbl[1]:'')+(sp?'':' · gleich geht es los …');
+    $('sch-msg').textContent=(lbl?lbl[1]:'')+(sp?'':', gleich geht es los …');
   },
   ready(){
     if(this.myRdy||this.ph!=='ready')return;

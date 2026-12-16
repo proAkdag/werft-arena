@@ -29,49 +29,49 @@ const BJ_MP_ZIEL=[0,5,8,7,6],BJ_MP_RUNDEN=[0,8,10,9,8],BJ_ELF_RUNDEN=6;
 // B/Z/B3: Ballons, Ziel, Meisterwurf. Eingestellt nach _tests/bojen_kampagne_test.js (Zielwerte Entwurf §5).
 const BJ_LEVEL=[
   {id:'frei',name:'Freies Spiel',kapitel:'Freies Spiel',frei:true,ohneSterne:true},
-  {id:'b1l1',name:'Erster Wurf',kapitel:'Bucht 1 · Heimathafen',aufgabe:'Triff die Gold-Boje',
+  {id:'b1l1',name:'Erster Wurf',kapitel:'Bucht 1: Heimathafen',aufgabe:'Triff die Gold-Boje',
    wind:[0,0],bojen:[{x:190},{x:240},{x:300,gold:1,trick:1}],pfahl:[],B:12,Z:5,B3:7},
-  {id:'b1l2',name:'Leichte Brise',kapitel:'Bucht 1 · Heimathafen',aufgabe:'Triff die ferne Boje',
+  {id:'b1l2',name:'Leichte Brise',kapitel:'Bucht 1: Heimathafen',aufgabe:'Triff die ferne Boje',
    wind:[1.5,1.5],bojen:[{x:210},{x:270},{x:400,trick:1}],pfahl:[],B:12,Z:5,B3:7},
-  {id:'b1l3',name:'Der erste Pfahl',kapitel:'Bucht 1 · Heimathafen',aufgabe:'Wirf über den Pfahl',
+  {id:'b1l3',name:'Der erste Pfahl',kapitel:'Bucht 1: Heimathafen',aufgabe:'Wirf über den Pfahl',
    wind:[-1,1],bojen:[{x:195},{x:250},{x:390,trick:1}],pfahl:[{x:330,h:45}],B:16,Z:4,B3:8},
   // Bucht 2 · Windkap: Wind wechselt je Wurf
-  {id:'b2l1',name:'Windfahne',kapitel:'Bucht 2 · Windkap',aufgabe:'Triff bei Gegenwind ←',
+  {id:'b2l1',name:'Windfahne',kapitel:'Bucht 2: Windkap',aufgabe:'Triff bei Gegenwind ←',
    wind:[-2,2],bojen:[{x:220},{x:330},{x:440}],pfahl:[],tricks:[{art:'treffer',windMax:-1}],B:9,Z:5,B3:8},
-  {id:'b2l2',name:'Gegen den Wind',kapitel:'Bucht 2 · Windkap',aufgabe:'Triff die Gold-Boje gegen den Wind',
+  {id:'b2l2',name:'Gegen den Wind',kapitel:'Bucht 2: Windkap',aufgabe:'Triff die Gold-Boje gegen den Wind',
    wind:[-3,-3],bojen:[{x:230},{x:330},{x:420,gold:1,trick:1}],pfahl:[],B:12,Z:5,B3:5},
-  {id:'b2l3',name:'Sturmkap',kapitel:'Bucht 2 · Windkap',aufgabe:'Triff bei Sturm (Wind 2,5 oder mehr)',
+  {id:'b2l3',name:'Sturmkap',kapitel:'Bucht 2: Windkap',aufgabe:'Triff bei Sturm (Wind 2,5 oder mehr)',
    wind:[-3,3],bojen:[{x:200},{x:260},{x:390}],pfahl:[{x:320,h:60}],tricks:[{art:'treffer',windAbs:2.5}],B:16,Z:6,B3:12},
   // Bucht 3 · Pfahlwald: mehrere hohe Pfähle, Kaimauer mit Abpraller
-  {id:'b3l1',name:'Zwei Pfähle',kapitel:'Bucht 3 · Pfahlwald',aufgabe:'Triff die Boje zwischen den Pfählen',
+  {id:'b3l1',name:'Zwei Pfähle',kapitel:'Bucht 3: Pfahlwald',aufgabe:'Triff die Boje zwischen den Pfählen',
    wind:[0,0],bojen:[{x:200},{x:250},{x:355,trick:1}],pfahl:[{x:300,h:120},{x:400,h:120}],B:14,Z:6,B3:7},
-  {id:'b3l2',name:'Pfahlgasse',kapitel:'Bucht 3 · Pfahlwald',aufgabe:'Triff die Boje in der Pfahlgasse',
+  {id:'b3l2',name:'Pfahlgasse',kapitel:'Bucht 3: Pfahlwald',aufgabe:'Triff die Boje in der Pfahlgasse',
    wind:[-1.5,-1.5],bojen:[{x:170},{x:210},{x:355,trick:1}],pfahl:[{x:260,h:100},{x:300,h:100},{x:400,h:100}],B:21,Z:10,B3:16},
-  {id:'b3l3',name:'An die Bande',kapitel:'Bucht 3 · Pfahlwald',aufgabe:'Triff über die Bande (Abpraller)',
+  {id:'b3l3',name:'An die Bande',kapitel:'Bucht 3: Pfahlwald',aufgabe:'Triff über die Bande (Abpraller)',
    wind:[0,0],bojen:[{x:200},{x:260},{x:405,trick:1}],pfahl:[{x:350,h:150},{x:440,h:200,w:26,mauer:1}],
    tricks:[{art:'prall'}],B:17,Z:8,B3:10},
   // Bucht 4 · Brückenbucht: Brückendeck als Decke (prallt auch von unten ab)
-  {id:'b4l1',name:'Unter der Brücke',kapitel:'Bucht 4 · Brückenbucht',aufgabe:'Triff unter der Brücke',
+  {id:'b4l1',name:'Unter der Brücke',kapitel:'Bucht 4: Brückenbucht',aufgabe:'Triff unter der Brücke',
    wind:[0,0],bojen:[{x:165},{x:200},{x:400}],pfahl:[],deck:{x:220,w:240,y:170,h:16},tricks:[{art:'unter'}],B:11,Z:8,B3:10},
-  {id:'b4l2',name:'Über und unter',kapitel:'Bucht 4 · Brückenbucht',aufgabe:'Triff unter und hinter der Brücke',
+  {id:'b4l2',name:'Über und unter',kapitel:'Bucht 4: Brückenbucht',aufgabe:'Triff unter und hinter der Brücke',
    wind:[0,0],bojen:[{x:165},{x:200},{x:400},{x:510,trick:1}],pfahl:[],deck:{x:220,w:240,y:170,h:16},
    tricks:[{art:'unter'},{art:'boje'}],B:15,Z:6,B3:11},
-  {id:'b4l3',name:'Brückenpfeiler',kapitel:'Bucht 4 · Brückenbucht',aufgabe:'Triff unter der Brücke bei Gegenwind ←',
+  {id:'b4l3',name:'Brückenpfeiler',kapitel:'Bucht 4: Brückenbucht',aufgabe:'Triff unter der Brücke bei Gegenwind ←',
    wind:[-1.5,1.5],bojen:[{x:165},{x:200},{x:400}],pfahl:[{x:330,h:40}],deck:{x:220,w:240,y:170,h:16},
    tricks:[{art:'unter',windMax:-0.5}],B:19,Z:11,B3:14},
   // Bucht 5 · Strömungsbucht: Bojen treiben, solange der Ballon fliegt; Pendelbojen
-  {id:'b5l1',name:'Treibgut',kapitel:'Bucht 5 · Strömungsbucht',aufgabe:'Triff die schnelle Gold-Boje',
+  {id:'b5l1',name:'Treibgut',kapitel:'Bucht 5: Strömungsbucht',aufgabe:'Triff die schnelle Gold-Boje',
    wind:[0,0],stroemung:0.20,bojen:[{x:200},{x:260},{x:330,gold:1,trick:1,drift:0.40}],pfahl:[],B:13,Z:9,B3:7},
-  {id:'b5l2',name:'Wanderbojen',kapitel:'Bucht 5 · Strömungsbucht',aufgabe:'Triff die wandernde Gold-Boje',
+  {id:'b5l2',name:'Wanderbojen',kapitel:'Bucht 5: Strömungsbucht',aufgabe:'Triff die wandernde Gold-Boje',
    wind:[0,0],bojen:[{x:220},{x:300,pendel:{A:40,P:120}},{x:400,gold:1,trick:1,pendel:{A:40,P:120}}],pfahl:[],B:10,Z:7,B3:5},
-  {id:'b5l3',name:'Strudel',kapitel:'Bucht 5 · Strömungsbucht',aufgabe:'Doppeltreffer: zweimal hintereinander',
+  {id:'b5l3',name:'Strudel',kapitel:'Bucht 5: Strömungsbucht',aufgabe:'Doppeltreffer: zweimal hintereinander',
    wind:[-2,2],stroemung:0.25,bojen:[{x:200},{x:260},{x:400}],pfahl:[{x:330,h:80}],tricks:[{art:'serie'}],B:16,Z:8,B3:10},
   // Bucht 6 · Nebelbucht mit Leuchtturm: Nebel verdeckt ferne Bojen, der Leuchtturm zeigt sie kurz
-  {id:'b6l1',name:'Nebelbank',kapitel:'Bucht 6 · Nebelbucht',aufgabe:'Blindwurf: Triff eine Boje im Nebel',
+  {id:'b6l1',name:'Nebelbank',kapitel:'Bucht 6: Nebelbucht',aufgabe:'Blindwurf: Triff eine Boje im Nebel',
    wind:[0,0],nebel:330,bojen:[{x:210},{x:270},{x:400},{x:460}],pfahl:[],tricks:[{art:'nebel'}],B:11,Z:7,B3:7},
-  {id:'b6l2',name:'Leuchtfeuer',kapitel:'Bucht 6 · Nebelbucht',aufgabe:'Triff die Leuchtboje im Nebel',
+  {id:'b6l2',name:'Leuchtfeuer',kapitel:'Bucht 6: Nebelbucht',aufgabe:'Triff die Leuchtboje im Nebel',
    wind:[-1.5,1.5],nebel:300,bojen:[{x:200},{x:245},{x:400,trick:1}],pfahl:[{x:300,h:60}],B:19,Z:11,B3:13},
-  {id:'b6l3',name:'Heimkehr',kapitel:'Bucht 6 · Nebelbucht',aufgabe:'Drei Trickwürfe: über den Pfeiler, unter der Brücke, über die Bande',
+  {id:'b6l3',name:'Heimkehr',kapitel:'Bucht 6: Nebelbucht',aufgabe:'Drei Trickwürfe: über den Pfeiler, unter der Brücke, über die Bande',
    wind:[-2,2],nebel:380,bojen:[{x:150,drift:0.2},{x:260},{x:400},{x:445}],pfahl:[{x:475,h:200,w:26,mauer:1}],
    deck:{x:180,w:150,y:170,h:16},tricks:[{art:'pfahl'},{art:'unter'},{art:'prall'}],B:14,Z:8,B3:9},
 ];
@@ -458,7 +458,7 @@ const gBojen={
   // Hinweis je Gerät (Betatest Antigravity, wie Panzerduell): Tasten nur, wo Maus und Tastatur sind
   hinweis(){const g=$('g-bojen'),h=g&&g.querySelector&&g.querySelector('canvas ~ .hint');if(!h)return;
     const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
-    h.textContent='Ziehen und loslassen, überall im Feld (kurz ziehen = abbrechen)'+(pc?' · Tasten: ↑ ↓ Winkel, ← → Kraft, Leertaste wirft':'');},
+    h.textContent='Ziehen und loslassen, überall im Feld (kurz ziehen = abbrechen)'+(pc?'. Tasten: ↑ ↓ Winkel, ← → Kraft, Leertaste wirft':'');},
   starteAnzeige(L){
     this.st=bojeNeu(L.ids,L.seed,L.lv|0);this.angewandt=0;this.gesendet=-1;this.over=false;
     this.zieh=null;this.flug=null;this.botVorschau=null;this.floaters=[];this.wellen=[];
@@ -604,13 +604,13 @@ const gBojen={
             const was=st.sterne===3?'Meisterwurf: mit '+st.wurf+' von '+st.B+' Ballons!':
               st.sterne===2?'Trickwurf geschafft. Mit höchstens '+st.B3+' Ballons gibt es den dritten Stern.':
               'Ziel geschafft. Für den zweiten Stern: '+L.aufgabe+'.';
-            showOverlay('🎈 '+L.name+' geschafft!',p+' Punkte mit '+st.wurf+' Ballons · '+was);
+            showOverlay('🎈 '+L.name+' geschafft!',p+' Punkte mit '+st.wurf+' Ballons. '+was);
           }else showOverlay('Fast!','Noch '+(st.ziel-p)+(st.ziel-p===1?' Punkt':' Punkte')+' bis zum Ziel. Probier es gleich noch mal.');
           return;
         }
-        const stand=st.ids.map(j=>(j===myJid?myName:nameOf(j))+': '+(st.pkt[j]||0)).join(' · ');
+        const stand=st.ids.map(j=>(j===myJid?myName:nameOf(j))+': '+(st.pkt[j]||0)).join(', ');
         const elf=st.elfSieg?' im Elfmeterschießen':'';
-        if(w==='D')showOverlay('🤝 Unentschieden!',stand+' · auch das Elfmeterschießen blieb gleich');
+        if(w==='D')showOverlay('🤝 Unentschieden!',stand+'. Auch das Elfmeterschießen blieb gleich.');
         else showOverlay(w===myJid?'🏆 Du triffst am besten'+elf+'!':'✨ '+nameOf(w)+' trifft am besten'+elf+'!',stand);
       },700);
       return;
@@ -633,8 +633,8 @@ const gBojen={
       $('bj-stand').innerHTML=st.ids.map(j=>
         `<span class="lf-pill"><span class="cd" style="background:${colorOf(j)}"></span>${esc(j===myJid?myName:nameOf(j))} <b>${st.pkt[j]||0}</b>/${st.ziel}</span>`
       ).join('');
-      $('bj-runde').textContent=st.elf?`⚽ Elfmeterschießen · Runde ${st.elf.runde}`:
-        `${st.bucht?L.name+' · ':''}Runde ${Math.min(st.runde,st.maxRunden)}/${st.maxRunden}`;
+      $('bj-runde').textContent=st.elf?`⚽ Elfmeterschießen, Runde ${st.elf.runde}`:
+        `${st.bucht?L.name+', ':''}Runde ${Math.min(st.runde,st.maxRunden)}/${st.maxRunden}`;
     }
     if(this.over)$('bj-info').textContent='';
     else if(this.flug)$('bj-info').textContent='Platsch oder Volltreffer …?';

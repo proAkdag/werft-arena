@@ -492,7 +492,7 @@ const gStern={
   },
   roleLabel(r){
     const partner=playerCount()===2?orderIds().find(j=>j!==myJid):null;   // v16.26 (Liste B8)
-    return {X:playerCount()===3?'⭐ Kapitän — du lenkst ↔ (links/rechts)':'Du lenkst ↔ (links/rechts)'+(partner?' · '+esc(nameOf(partner))+' lenkt ↕':''),
+    return {X:playerCount()===3?sfSym('stern')+'Kapitän: Du lenkst ↔ (links/rechts)':'Du lenkst ↔ (links/rechts)'+(partner?', '+esc(nameOf(partner))+' lenkt ↕':''),
       Y:'Du lenkst ↕ (hoch/runter)',XY:'Du fliegst allein und lenkst ↔ und ↕',LEFT:'Du bist ◀ — NUR links!',RIGHT:'Du bist ▶ — NUR rechts!',
       UP:'Du bist ▲ — NUR hoch!',DOWN:'Du bist ▼ — NUR runter!'}[r];
   },
@@ -511,7 +511,7 @@ const gStern={
     this.stars=[];
     for(let i=0;i<70;i++)this.stars.push({x:Math.random()*320-160,y:Math.random()*320-160,z:Math.random()*900+30});
     const role=this.roleOf(myJid);
-    $('stern-role').textContent=this.roleLabel(role);
+    $('stern-role').innerHTML=this.roleLabel(role);   // v16.62: Symbol und esc() brauchen innerHTML
     $('stern-ready').style.display='block';
     this.buildCtl(role);
     publishG({id:'stern',rdy:0,gen:this.gen});
@@ -522,12 +522,14 @@ const gStern={
   buildCtl(role){                          // Halte-Buttons passend zur Rolle
     const el=$('stern-ctl');el.innerHTML='';
     const g=$('g-stern');if(g&&g.classList&&typeof g.classList.toggle==='function')g.classList.toggle('xy',role==='XY');   // C10: Lage quer in g_stern.css
+    // v16.62: „Bereit“ im Markup aus shell.html (symbole ließ g-stern aus) mit Werft-Haken statt ✓
+    const rd=$('stern-ready');if(rd&&typeof Sym!=='undefined'&&Sym.dom()&&/✓/.test(rd.textContent||''))Sym.setze(rd,'haken','Bereit');
     if(role==='XY'){this.buildCtlXY(el);return;}
     const defs={X:[['◀',-1],['▶',1]],Y:[['▲',-1],['▼',1]],
       LEFT:[['◀ HALTEN',1]],RIGHT:[['▶ HALTEN',1]],UP:[['▲ HALTEN',1]],DOWN:[['▼ HALTEN',1]]}[role];
     defs.forEach(([lbl,val])=>{
       const b=document.createElement('button');
-      b.className='btn btn-ghost';b.textContent=lbl;
+      b.className='btn btn-ghost';sfPfeil(b,lbl);
       b.style.cssText='width:110px;padding:20px 0;font-size:22px;touch-action:none';
       const on=e=>{e.preventDefault();this.btnIn=val;};
       const off=e=>{e.preventDefault();if(this.btnIn===val)this.btnIn=0;};
@@ -545,7 +547,7 @@ const gStern={
     const links=gruppe('l'),rechts=gruppe('r');
     [['◀','x',-1],['▶','x',1],['▲','y',-1],['▼','y',1]].forEach(([lbl,a,val],k)=>{
       const b=document.createElement('button');
-      b.className='btn btn-ghost';b.textContent=lbl;
+      b.className='btn btn-ghost';sfPfeil(b,lbl);
       b.style.cssText='width:72px;padding:20px 0;font-size:22px;touch-action:none';
       const on=e=>{e.preventDefault();this.btnXY[a]=val;};
       const off=e=>{e.preventDefault();if(this.btnXY[a]===val)this.btnXY[a]=0;};
@@ -557,7 +559,7 @@ const gStern={
   ready(){
     if(this.myRdy)return;this.myRdy=true;
     $('stern-ready').style.display='none';
-    $('stern-role').textContent=this.roleLabel(this.roleOf(myJid))+' · Warte auf die anderen …';
+    $('stern-role').innerHTML=this.roleLabel(this.roleOf(myJid))+'. Warte auf die anderen …';
     publishG({id:'stern',rdy:this.gen,gen:this.gen});
     this.checkReady();
   },
@@ -575,7 +577,7 @@ const gStern={
   },
   launch(){
     if(this.flying)return;
-    $('stern-role').textContent=this.roleLabel(this.roleOf(myJid));
+    $('stern-role').innerHTML=this.roleLabel(this.roleOf(myJid));
     runCountdown(()=>{if(game===gStern&&!this.ended)this.flying=true;});
   },
   onSnap(){
@@ -670,16 +672,16 @@ const gStern={
   score(){
     const s=this.st,L=this.lv||SF_ENDLOS;if(!s)return;
     let txt;
-    if(s.typ==='P')txt='Tor '+s.ti+'/'+L.tore+'   ◎ '+s.ringe;
+    if(s.typ==='P')txt='Tor '+s.ti+'/'+L.tore+'   '+sfSym('ring')+s.ringe;
     else if(s.typ==='M'){const K=sfKarte(L),teil=[];
       const n=a=>K.items.filter(it=>it.art===a).length,g=a=>K.items.filter((it,i)=>it.art===a&&s.iz[i]===2).length;
-      if(n('kiste'))teil.push('📦 '+g('kiste')+'/'+n('kiste'));
-      if(n('astro'))teil.push('🧑‍🚀 '+g('astro')+'/'+n('astro'));
-      if(K.kom.length){let a=0,b=0;K.kom.forEach((c,i)=>{a+=Math.min(c.n,s.kt[i]);b+=c.n;});teil.push('☄ '+a+'/'+b);}
-      txt=teil.join('   ')+'   ⏱ '+sfZeit(s.f);}
+      if(n('kiste'))teil.push(sfSym('kiste')+g('kiste')+'/'+n('kiste'));
+      if(n('astro'))teil.push(sfSym('astronaut')+g('astro')+'/'+n('astro'));
+      if(K.kom.length){let a=0,b=0;K.kom.forEach((c,i)=>{a+=Math.min(c.n,s.kt[i]);b+=c.n;});teil.push(sfSym('komet')+a+'/'+b);}
+      txt=teil.join('   ')+'   '+sfSym('uhr')+sfZeit(s.f);}
     else txt='Tor '+s.tore;
-    $('stern-tore').textContent=txt;
-    $('stern-sh').textContent='🛡'.repeat(Math.max(0,s.shields))||'💥';
+    $('stern-tore').innerHTML=txt;   // v16.62: Symbole (Text ohne Namen, nur Zahlen)
+    $('stern-sh').innerHTML=sfSym('schild').repeat(Math.max(0,s.shields))||sfSym('treffer');
   },
   finish(sterneHost){
     if(this.ended)return;this.ended=true;
@@ -692,7 +694,7 @@ const gStern={
     const allein=playerCount()===1;                    // v16.55: allein „du“ statt „ihr“
     if(L.typ==='E'){titel='🛰 '+s.tore+(s.tore===1?' Tor!':' Tore!');unter='Schilde aufgebraucht — '+(allein?'beim nächsten Flug packst du mehr!':'zusammen packt ihr mehr!');}
     else if(s.ende===1&&L.typ==='P'){titel='🎉 Geschafft! Ziel erreicht';
-      unter='◎ '+s.ringe+' von '+L.ringe+' Ringen, '+treffer(s.treffer);}
+      unter=s.ringe+' von '+L.ringe+' Ringen, '+treffer(s.treffer);}
     else if(s.ende===1){titel='🎉 Geschafft! Auftrag erfüllt';
       unter='Zeit '+sfZeit(s.f)+', '+treffer(s.treffer)+'. Für ★★ bis '+sfZeit(L.T2*60)+', für ★★★ bis '+sfZeit(L.T3*60)+' und höchstens 1 Treffer.';}
     else{titel='💫 Fast!';unter='Die Schilde sind leer'+(L.typ==='P'?' bei Tor '+s.ti+' von '+L.tore:'')+(allein?' — probier es gleich noch mal!':' — zusammen schafft ihr das!');}
@@ -919,6 +921,12 @@ const gStern={
 };
 $('stern-ready').onclick=()=>gStern.ready();
 // v16.61: Buchstaben klein, damit W A S D auch mit Feststelltaste lenken
+const sfSym=(n,g)=>typeof Sym!=='undefined'?Sym.html(n,g):'';   // v16.62: Werft-Symbol als SVG-Text (ohne symbole.js leer)
+// v16.62: Halte-Knöpfe mit Werft-Pfeil (pfeil-*), Rest als Text („HALTEN“); ohne symbole.js das Zeichen
+const SF_PFEIL={'◀':['pfeil-links','links'],'▶':['pfeil-rechts','rechts'],'▲':['pfeil-hoch','hoch'],'▼':['pfeil-runter','runter']};
+function sfPfeil(b,lbl){const p=SF_PFEIL[lbl[0]],rest=lbl.slice(1).trim();
+  if(p&&typeof Sym!=='undefined'&&Sym.dom()&&Sym.da(p[0])){Sym.setze(b,p[0],rest);b.setAttribute('aria-label',p[1]+(rest?' '+rest.toLowerCase():''));}
+  else b.textContent=lbl;}
 const sfTaste=e=>{const k=String(e.key||'');return k.length===1?k.toLowerCase():k;};
 addEventListener('keydown',e=>{if(gameId==='stern'){gStern.keys[sfTaste(e)]=true;
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();}});

@@ -103,7 +103,7 @@ $('btn-exit').onclick=()=>{
   else leaveToHome('Du hast den Raum verlassen.');
 };
 $('btn-gear').onclick=()=>{
-  $('set-ver').textContent=APP_VERSION+' · Kanal: Glossar #'+glId;
+  $('set-ver').textContent=APP_VERSION+' — Kanal: Glossar #'+glId;
   $('set-boost').checked=loadCfg().boost!==false;     // v16.0: Standard an (nur ein bewusstes Aus zählt)
   $('set-netz').textContent=netZustand();
   $('set-klang').checked=loadCfg().klang!==false;     // v16.2
@@ -156,7 +156,7 @@ $('btn-glclean').onclick=async function(){
   delete this.dataset.armed;this.disabled=true;this.textContent='Räume auf …';
   try{
     const r=await glAufraeumen((ok,nein,n)=>{this.textContent='Räume auf … '+(ok+nein)+'/'+n;});
-    toast(r.ok+' alte Einträge gelöscht'+(r.nein?' · '+r.nein+' nicht erlaubt (nur mit Lehrerkonto)':'')+'.');
+    toast(r.ok+' alte Einträge gelöscht'+(r.nein?'; '+r.nein+' nicht erlaubt (nur mit Lehrerkonto)':'')+'.');
   }catch(e){toast('Aufräumen fehlgeschlagen: '+(e.message||e));}
   this.disabled=false;Sym.text(this,'🧹 Glossar aufräumen');
   $('set-netz').textContent=netZustand();};

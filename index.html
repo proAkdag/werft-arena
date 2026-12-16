@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>Werft-Arena · Mehrspieler</title>
+<title>Werft-Arena — Mehrspieler</title>
 <!-- GATE-ALLOW: fetch() ruft nur die Schul-Logineo selbst auf (login/token.php + webservice/rest/server.php) — das IST der Schulmodus (Anmeldung, Glossar als Briefkasten fürs Verbinden). Kein Drittanbieter, keine Kinderdaten nach außen; ohne Anmeldung läuft die Arena ganz ohne Netz (Solo, Blick-Beitritt). Bestand seit v2, bewusst (WERFT_MULTIPLAYER.md). -->
-<script src="pwa/frueh.js?v=5a0d3df2b2"></script>
-<link rel="stylesheet" href="css/base.css?v=5a0d3df2b2">
-<link rel="stylesheet" href="css/games.css?v=5a0d3df2b2">
-<link rel="stylesheet" href="css/g_koop.css?v=5a0d3df2b2">
-<link rel="stylesheet" href="css/g_stern.css?v=5a0d3df2b2">
-<link rel="stylesheet" href="css/g_bojen.css?v=5a0d3df2b2">
-<link rel="stylesheet" href="css/g_panzer.css?v=5a0d3df2b2">
-<link rel="stylesheet" href="css/chrome.css?v=5a0d3df2b2">
-<link rel="stylesheet" href="css/sperre.css?v=5a0d3df2b2">
-<link rel="stylesheet" href="css/joypad.css?v=5a0d3df2b2">
-<link rel="stylesheet" href="pwa/huelle.css?v=5a0d3df2b2">
+<script src="pwa/frueh.js?v=d5c091a648"></script>
+<link rel="stylesheet" href="css/base.css?v=d5c091a648">
+<link rel="stylesheet" href="css/games.css?v=d5c091a648">
+<link rel="stylesheet" href="css/g_koop.css?v=d5c091a648">
+<link rel="stylesheet" href="css/g_stern.css?v=d5c091a648">
+<link rel="stylesheet" href="css/g_bojen.css?v=d5c091a648">
+<link rel="stylesheet" href="css/g_panzer.css?v=d5c091a648">
+<link rel="stylesheet" href="css/chrome.css?v=d5c091a648">
+<link rel="stylesheet" href="css/sperre.css?v=d5c091a648">
+<link rel="stylesheet" href="css/joypad.css?v=d5c091a648">
+<link rel="stylesheet" href="pwa/huelle.css?v=d5c091a648">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -34,7 +34,7 @@
 <div class="screen active" id="s-login">
   <div class="logo">WERFT</div>
   <div class="title"><span class="a">Werft-</span><span class="b">Arena</span></div>
-  <div class="hint" style="font-weight:700">Mehrspieler · 2–8</div>
+  <div class="hint" style="font-weight:700">Mehrspieler für 2–8</div>
   <!-- v16.1 (Zero 12.12.): Start = zwei Wege, ganz ohne Anmeldung. Raum-Code statt Server. -->
   <div class="card" style="display:flex;flex-direction:column;gap:10px;margin-bottom:2px">
     <div class="field" style="margin:0"><label>Dein Name</label>
@@ -64,7 +64,7 @@
 <div class="screen" id="s-home">
   <div class="logo">WERFT</div>
   <div class="title"><span class="a">Werft-</span><span class="b">Arena</span></div>
-  <div class="hint" style="font-weight:700">Mehrspieler · 2–8</div>
+  <div class="hint" style="font-weight:700">Mehrspieler für 2–8</div>
   <div class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="field" style="margin:0"><label>Dein Name</label>
       <input type="text" id="my-name" maxlength="14"></div>
@@ -120,7 +120,7 @@
 <div class="screen" id="s-guest">
   <div class="logo">WERFT-ARENA</div>
   <div class="title"><span class="a">Notfall-</span><span class="b">P2P</span></div>
-  <div class="hint">Ohne Login · ohne Internet · Geräte im selben WLAN</div>
+  <div class="hint">Ohne Login, ohne Internet, Geräte im selben WLAN</div>
   <div class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="field" style="margin:0"><label>Dein Name</label>
       <input type="text" id="guest-name" maxlength="14"></div>
@@ -138,7 +138,7 @@
 
 <!-- GAST-HANDSHAKE (QR / Teilen / Einfügen) -->
 <div class="screen" id="s-hand">
-  <div class="logo">WERFT-ARENA · NOTFALL-P2P</div>
+  <div class="logo">WERFT-ARENA — NOTFALL-P2P</div>
   <div class="chips" id="hand-chips"></div>
   <div class="card" style="text-align:center;display:flex;flex-direction:column;gap:10px">
     <div style="font-weight:800" id="hand-title">Einladungs-Code</div>
@@ -209,7 +209,7 @@
 
 <!-- RAUM-TURNIER (v16.9): Baum zwischen den Duellen -->
 <div class="screen" id="s-rt">
-  <div class="logo">WERFT-ARENA · TURNIER</div>
+  <div class="logo">WERFT-ARENA — TURNIER</div>
   <div class="title" id="rt-titel" style="font-size:clamp(24px,5.5vw,34px)"><i data-sym="pokal"></i>Turnier</div>
   <div class="rtbaum" id="rt-baum"></div>
   <div class="card" style="text-align:center;display:flex;flex-direction:column;gap:10px">
@@ -262,60 +262,72 @@
     <button class="btn btn-ghost zufallbtn" id="btn-zufall"><i data-sym="wuerfel"></i>Überrasch mich!</button>
   </div>
   <!-- v13.3 UI-Handoff: Kategorien (.gcat) — neue Spiele als weitere .tile in die passende .gcat -->
+  <!-- v16.61 (Liste U8, Zero 16.12.): Gruppen nach Spielweise — wie spielt man zusammen? Belege: SIEG_GEMEINSAM (ui.js)
+       für „Im Team“, data-max=2/Duell für „Zu zweit“, data-min=3 + Gespräch für „Raten und Täuschen“. „Weiterspielen“ füllt ui.js. -->
   <div class="gamecats">
-    <div class="gcat">
-      <div class="gcat-head"><span><i data-sym="duell"></i>Duell</span><span class="gc-n">genau 2 Spieler</span></div>
+    <div class="gcat" data-gruppe="weiter" id="gcat-weiter" style="display:none">
+      <div class="gcat-head"><span><i data-sym="weiter"></i>Weiterspielen</span><span class="gc-n">zuletzt auf diesem Gerät</span></div>
+      <div class="tiles" id="tiles-weiter">
+      </div>
+    </div>
+    <div class="gcat" data-gruppe="team">
+      <div class="gcat-head"><span><i data-sym="team"></i>Im Team</span><span class="gc-n">zusammen gegen das Spiel</span></div>
+      <div class="tiles">
+        <div class="tile rt" data-g="koop" data-max="4"><div class="em">💎</div><div class="nm">Kristallwacht</div>
+          <div class="ds">Alle zusammen: schützt den Kristall!</div></div>
+        <div class="tile" data-g="waage" data-max="4"><div class="em">⚖️</div><div class="nm">Fracht-Waage</div>
+          <div class="ds">Zusammen Schiffe beladen, ohne dass sie kippen!</div></div>
+        <div class="tile" data-g="team"><div class="em">🤝</div><div class="nm">Team-Race</div>
+          <div class="ds">Aufgaben ZUSAMMEN — jedes Level weniger Zeit!</div></div>
+        <div class="tile rt" data-g="stern" data-max="4"><div class="em">🚀</div><div class="nm">Sternenflug</div>
+          <div class="ds">Ein Schiff — ihr teilt euch die Steuerung!</div></div>
+      </div>
+    </div>
+    <div class="gcat" data-gruppe="zwei">
+      <div class="gcat-head"><span><i data-sym="duell"></i>Zu zweit</span><span class="gc-n">einer gegen einen</span></div>
       <div class="tiles">
         <div class="tile rt" data-g="pong" data-max="2" data-duell="1"><div class="em">🏓</div><div class="nm">Pong</div>
           <div class="ds">Wird immer schneller — erster mit 5!</div></div>
         <div class="tile" data-g="flotte" data-max="2" data-duell="1"><div class="em">🚢</div><div class="nm">Flottenjagd</div>
           <div class="ds">Versenke die verdeckte Flotte!</div></div>
         <div class="tile" data-g="vier" data-max="2" data-duell="1"><div class="em">🔴</div><div class="nm">Viererreihe</div>
-          <div class="ds">Steine fallen lassen · vier in einer Reihe</div></div>
+          <div class="ds">Steine fallen lassen, vier in einer Reihe</div></div>
         <div class="tile" data-g="mu" data-max="2" data-duell="1"><div class="em">⚡</div><div class="nm">Blitz-Mühle</div>
-          <div class="ds">3 Steine · verlegen · 5 Sekunden pro Zug</div></div>
+          <div class="ds">3 Steine verlegen, 5 Sekunden pro Zug</div></div>
         <div class="tile" data-g="schach" data-max="2" data-duell="1"><div class="em">♟&#xFE0F;</div><div class="nm">Schach</div>
           <div class="ds">Mit oder ohne Uhr — der Host wählt.</div></div>
+        <div class="tile rt" data-g="hockey" data-max="2" data-duell="1"><div class="em">🏒</div><div class="nm">Air-Hockey</div>
+          <div class="ds">Schläger ziehen, Puck ins Tor!</div></div>
       </div>
     </div>
-    <div class="gcat">
-      <div class="gcat-head"><span><i data-sym="ziel"></i>Alle gegen alle</span><span class="gc-n">2–8 Spieler</span></div>
+    <div class="gcat" data-gruppe="alle">
+      <div class="gcat-head"><span><i data-sym="ziel"></i>Alle gegen alle</span><span class="gc-n">jeder für sich</span></div>
       <div class="tiles">
         <div class="tile" data-g="run"><div class="em">🏃</div><div class="nm">Blitzrechnen</div>
           <div class="ds">Wer schafft zuerst 20 Aufgaben?</div></div>
-        <div class="tile" data-g="malen" data-min="3"><div class="em">🎨</div><div class="nm">Malen &amp; Raten</div>
-          <div class="ds">Einer malt, alle raten!</div></div>
         <div class="tile" data-g="wort"><div class="em">🔤</div><div class="nm">Wortjagd</div>
-          <div class="ds">Ein Buchstabe, vier Kategorien · wer findet Besonderes?</div></div>
+          <div class="ds">Ein Buchstabe, vier Kategorien. Wer findet Besonderes?</div></div>
         <div class="tile" data-g="bombe"><div class="em">💣</div><div class="nm">Zahlenbombe</div>
           <div class="ds">Rechnen und weitergeben, bevor es puff macht!</div></div>
         <div class="tile" data-g="bojen" data-max="4"><div class="em">🎈</div><div class="nm">Bojen-Wurf</div>
           <div class="ds">Buchten-Reise und freies Werfen</div></div>
         <div class="tile" data-g="leucht"><div class="em">💡</div><div class="nm">Leuchtfeuer</div>
-          <div class="ds">Bojen leuchten ein Muster vor · alle tippen es nach!</div></div>
+          <div class="ds">Bojen leuchten ein Muster vor. Alle tippen es nach!</div></div>
         <div class="tile" data-g="schaetz"><div class="em">🎯</div><div class="nm">Schätzduell</div>
-          <div class="ds">Punkte und Sekunden schätzen · wer liegt am nächsten?</div></div>
-        <div class="tile rt" data-g="hockey" data-max="2" data-duell="1"><div class="em">🏒</div><div class="nm">Air-Hockey</div>
-          <div class="ds">Schläger ziehen, Puck ins Tor!</div></div>
+          <div class="ds">Punkte und Sekunden schätzen. Wer liegt am nächsten?</div></div>
         <div class="tile rt" data-g="schlange" data-max="8"><div class="em">🐍</div><div class="nm">Schlangen-Arena</div>
-          <div class="ds">Äpfel fressen, nirgends anstoßen · bis zu 8!</div></div>
+          <div class="ds">Äpfel fressen, nirgends anstoßen, bis zu 8!</div></div>
         <div class="tile rt" data-g="panzer" data-max="4"><div class="em">🛡️</div><div class="nm">Panzerduell</div>
           <div class="ds">Feldzug und Arena, bis zu 4</div></div>
-        <div class="tile" data-g="waage" data-max="4"><div class="em">⚖️</div><div class="nm">Fracht-Waage</div>
-          <div class="ds">Zusammen Schiffe beladen, ohne dass sie kippen!</div></div>
-        <div class="tile rt" data-g="koop" data-max="4"><div class="em">💎</div><div class="nm">Kristallwacht</div>
-          <div class="ds">Alle zusammen: schützt den Kristall!</div></div>
         <div class="tile rt" data-g="tron" data-max="4"><div class="em">🌀</div><div class="nm">Lichtspur</div>
           <div class="ds">Bis zu 4 Spuren — erster mit 3 Siegen!</div></div>
       </div>
     </div>
-    <div class="gcat">
-      <div class="gcat-head"><span><i data-sym="team"></i>Team &amp; Gruppe</span><span class="gc-n">zusammen spielen</span></div>
+    <div class="gcat" data-gruppe="raten">
+      <div class="gcat-head"><span><i data-sym="lupe"></i>Raten und Täuschen</span><span class="gc-n">ab 3, redet miteinander</span></div>
       <div class="tiles">
-        <div class="tile" data-g="team"><div class="em">🤝</div><div class="nm">Team-Race</div>
-          <div class="ds">Aufgaben ZUSAMMEN — jedes Level weniger Zeit!</div></div>
-        <div class="tile rt" data-g="stern" data-max="4"><div class="em">🚀</div><div class="nm">Sternenflug</div>
-          <div class="ds">Ein Schiff — ihr teilt euch die Steuerung!</div></div>
+        <div class="tile" data-g="malen" data-min="3"><div class="em">🎨</div><div class="nm">Malen &amp; Raten</div>
+          <div class="ds">Einer malt, alle raten!</div></div>
         <div class="tile" data-g="imp" data-min="3"><div class="em">🕵️</div><div class="nm">Imposter</div>
           <div class="ds">Einer kennt das Wort nicht — besprecht euch!</div></div>
       </div>
@@ -403,13 +415,13 @@
     <div id="wg-stand" class="lf-stand"></div>
     <div id="wg-info" class="schfrage"></div>
     <canvas id="wg-cv" width="640" height="360" class="wgcv"></canvas>
-    <div class="hint">Tippe links oder rechts der Brücke · ↔ belegt 2 Plätze · ↕ stapelt 2 hoch (höher = kippeliger) · PC: ← → und Leertaste</div>
+    <div class="hint">Tippe links oder rechts der Brücke. ↔ belegt 2 Plätze, ↕ stapelt 2 hoch (höher = kippeliger). PC: ← → und Leertaste</div>
   </div>
   <div id="g-bojen" style="display:none;width:100%;max-width:880px;flex-direction:column;align-items:center;gap:10px">
     <div class="lf-kopf"><div id="bj-stand" class="lf-stand"></div><span id="bj-runde" class="hint" style="font-weight:800"></span></div>
     <div id="bj-info" class="schfrage"></div>
     <canvas id="bj-cv" width="640" height="360" class="wgcv"></canvas>
-    <div class="hint">Ziehen und loslassen, überall im Feld (kurz ziehen = abbrechen) · PC: ↑ ↓ Winkel, ← → Kraft, Leertaste wirft</div>
+    <div class="hint">Ziehen und loslassen, überall im Feld (kurz ziehen = abbrechen). PC: ↑ ↓ Winkel, ← → Kraft, Leertaste wirft</div>
   </div>
   <div id="g-run" style="display:none;width:100%;max-width:420px;flex-direction:column;align-items:center;gap:12px">
     <div class="bars" id="run-bars"></div>
@@ -478,22 +490,22 @@
   <!-- Pong -->
   <div id="g-pong" style="display:none;flex-direction:column;align-items:center;gap:10px">
     <div style="font-size:26px;font-weight:900" id="pong-score">
-      <span style="color:var(--a)">0</span> · <span style="color:var(--b)">0</span></div>
+      <span style="color:var(--a)">0</span> : <span style="color:var(--b)">0</span></div>
     <canvas id="pong-cv" width="460" height="300"></canvas>
-    <div class="hint">Ziehen mit dem Finger · oder Pfeiltasten ↑↓</div>
+    <div class="hint">Ziehen mit dem Finger oder Pfeiltasten ↑↓</div>
   </div>
 
   <!-- Lichtspur -->
   <div id="g-hockey" style="display:none;flex-direction:column;align-items:center;gap:10px">
     <div class="hkstand" id="hk-stand"></div>
     <canvas id="hk-cv" width="480" height="300" class="hkcv"></canvas>
-    <div class="hint">Schläger mit dem Finger ziehen · erster mit 7 Toren gewinnt</div>
+    <div class="hint">Zieh deinen Schläger mit dem Finger. Wer zuerst 7 Tore hat, gewinnt.</div>
   </div>
   <div id="g-schlange" style="display:none;flex-direction:column;align-items:center;gap:8px">
     <div class="chips" id="sn-stand"></div>
     <canvas id="sn-cv" width="480" height="360" class="sncv"></canvas>
     <div class="snpad" id="sn-pad"><button type="button" data-d="3">◀</button><button type="button" data-d="0">▲</button><button type="button" data-d="2">▼</button><button type="button" data-d="1">▶</button></div>
-    <div class="hint">Wischen, Pfeile oder Knöpfe · Äpfel fressen · wer anstößt, kommt nach 3 s zurück</div>
+    <div class="hint">Wischen, Pfeile oder Knöpfe lenken. Friss Äpfel! Wer anstößt, kommt nach 3 s zurück.</div>
   </div>
   <div id="g-panzer" style="display:none;flex-direction:column;align-items:center;gap:8px">
     <div class="chips" id="pz-stand"></div>
@@ -504,19 +516,19 @@
   <div id="g-koop" style="display:none;flex-direction:column;align-items:center;gap:8px">
     <div class="chips" id="kp-stand"></div>
     <div class="kpbuehne"><canvas id="kp-cv" width="480" height="320" class="kpcv"></canvas><div id="kp-wahl" class="kpwahl" hidden></div><div id="kp-faeh" class="kpfaeh" hidden><button type="button" id="kp-f1"></button><button type="button" id="kp-f2"></button><button type="button" id="kp-f3"></button></div></div>
-    <div class="hint" id="kp-hint">Tippe und halte, wohin dein Wächter fliegt · er zappt Schleimis in seiner Nähe von selbst</div>
+    <div class="hint" id="kp-hint">Tippe und halte, wohin dein Wächter fliegt. Er zappt Schleimis in seiner Nähe von selbst.</div>
   </div>
   <div id="g-tron" style="display:none;flex-direction:column;align-items:center;gap:10px">
     <div class="chips" id="tron-score"></div>
     <canvas id="tron-cv" width="320" height="320"></canvas>
-    <div class="hint">Wischen oder Pfeiltasten · nicht die Spuren berühren!<br>
-      Letzte Spur gewinnt die Runde · erster mit 3 Siegen</div>
+    <div class="hint">Wischen oder Pfeiltasten. Berühre keine Spur!<br>
+      Die letzte Spur gewinnt die Runde. Wer 3 Runden gewinnt, hat gewonnen.</div>
   </div>
 
   <!-- Sternenflug -->
   <div id="g-stern" style="display:none;flex-direction:column;align-items:center;gap:10px">
     <div style="font-weight:900;font-size:19px">
-      <span id="stern-tore" style="color:var(--gold)">Tor 0</span> ·
+      <span id="stern-tore" style="color:var(--gold)">Tor 0</span>&emsp;
       <span id="stern-sh">🛡🛡🛡</span></div>
     <canvas id="stern-cv" width="320" height="320"></canvas>
     <div class="hint" id="stern-role" style="font-weight:700"></div>
@@ -612,59 +624,59 @@
 <div id="count"></div>
 <div id="dbglog"></div>
 
-<script src="vendor/qrcode.js?v=5a0d3df2b2"></script>
-<script src="vendor/jsqr.js?v=5a0d3df2b2"></script>
-<script src="js/core/header.js?v=5a0d3df2b2"></script>
-<script src="js/fx/symbole.js?v=5a0d3df2b2"></script>
-<script src="js/core/util.js?v=5a0d3df2b2"></script>
-<script src="js/core/state.js?v=5a0d3df2b2"></script>
-<script src="js/core/scorm.js?v=5a0d3df2b2"></script>
-<script src="js/core/moodle.js?v=5a0d3df2b2"></script>
-<script src="js/core/rtc.js?v=5a0d3df2b2"></script>
-<script src="js/core/netz.js?v=5a0d3df2b2"></script>
-<script src="js/core/glossar.js?v=5a0d3df2b2"></script>
-<script src="js/core/host.js?v=5a0d3df2b2"></script>
-<script src="js/core/join.js?v=5a0d3df2b2"></script>
-<script src="js/core/ui.js?v=5a0d3df2b2"></script>
-<script src="js/core/duell.js?v=5a0d3df2b2"></script>
-<script src="js/core/raumturnier.js?v=5a0d3df2b2"></script>
-<script src="js/fx/klang.js?v=5a0d3df2b2"></script>
-<script src="js/fx/saft.js?v=5a0d3df2b2"></script>
-<script src="js/fx/bild.js?v=5a0d3df2b2"></script>
-<script src="js/fx/rahmen.js?v=5a0d3df2b2"></script>
-<script src="js/fx/joypad.js?v=5a0d3df2b2"></script>
-<script src="js/games/_registry.js?v=5a0d3df2b2"></script>
-<script src="js/games/run.js?v=5a0d3df2b2"></script>
-<script src="js/games/mu.js?v=5a0d3df2b2"></script>
-<script src="js/games/vier.js?v=5a0d3df2b2"></script>
-<script src="js/games/schaetz.js?v=5a0d3df2b2"></script>
-<script src="js/games/flotte.js?v=5a0d3df2b2"></script>
-<script src="js/games/bombe.js?v=5a0d3df2b2"></script>
-<script src="js/games/wort.js?v=5a0d3df2b2"></script>
-<script src="js/games/malen.js?v=5a0d3df2b2"></script>
-<script src="js/games/hockey.js?v=5a0d3df2b2"></script>
-<script src="js/games/schlange.js?v=5a0d3df2b2"></script>
-<script src="js/games/panzer.js?v=5a0d3df2b2"></script>
-<script src="js/games/koop.js?v=5a0d3df2b2"></script>
-<script src="js/games/leucht.js?v=5a0d3df2b2"></script>
-<script src="js/games/waage.js?v=5a0d3df2b2"></script>
-<script src="js/games/bojen.js?v=5a0d3df2b2"></script>
-<script src="js/games/team.js?v=5a0d3df2b2"></script>
-<script src="js/games/pong.js?v=5a0d3df2b2"></script>
-<script src="js/games/tron.js?v=5a0d3df2b2"></script>
-<script src="js/games/stern.js?v=5a0d3df2b2"></script>
-<script src="js/games/schach.js?v=5a0d3df2b2"></script>
-<script src="js/games/imp.js?v=5a0d3df2b2"></script>
-<script src="js/core/room.js?v=5a0d3df2b2"></script>
-<script src="js/core/lobby.js?v=5a0d3df2b2"></script>
-<script src="js/core/solo.js?v=5a0d3df2b2"></script>
-<script src="js/core/kampagne.js?v=5a0d3df2b2"></script>
-<script src="js/core/blick.js?v=5a0d3df2b2"></script>
-<script src="pwa/w1.js?v=5a0d3df2b2"></script>
-<script src="js/core/events.js?v=5a0d3df2b2"></script>
-<script src="js/core/guest.js?v=5a0d3df2b2"></script>
-<script src="js/core/sperre.js?v=5a0d3df2b2"></script>
-<script src="js/core/init.js?v=5a0d3df2b2"></script>
-<script src="pwa/huelle.js?v=5a0d3df2b2"></script>
+<script src="vendor/qrcode.js?v=d5c091a648"></script>
+<script src="vendor/jsqr.js?v=d5c091a648"></script>
+<script src="js/core/header.js?v=d5c091a648"></script>
+<script src="js/fx/symbole.js?v=d5c091a648"></script>
+<script src="js/core/util.js?v=d5c091a648"></script>
+<script src="js/core/state.js?v=d5c091a648"></script>
+<script src="js/core/scorm.js?v=d5c091a648"></script>
+<script src="js/core/moodle.js?v=d5c091a648"></script>
+<script src="js/core/rtc.js?v=d5c091a648"></script>
+<script src="js/core/netz.js?v=d5c091a648"></script>
+<script src="js/core/glossar.js?v=d5c091a648"></script>
+<script src="js/core/host.js?v=d5c091a648"></script>
+<script src="js/core/join.js?v=d5c091a648"></script>
+<script src="js/core/ui.js?v=d5c091a648"></script>
+<script src="js/core/duell.js?v=d5c091a648"></script>
+<script src="js/core/raumturnier.js?v=d5c091a648"></script>
+<script src="js/fx/klang.js?v=d5c091a648"></script>
+<script src="js/fx/saft.js?v=d5c091a648"></script>
+<script src="js/fx/bild.js?v=d5c091a648"></script>
+<script src="js/fx/rahmen.js?v=d5c091a648"></script>
+<script src="js/fx/joypad.js?v=d5c091a648"></script>
+<script src="js/games/_registry.js?v=d5c091a648"></script>
+<script src="js/games/run.js?v=d5c091a648"></script>
+<script src="js/games/mu.js?v=d5c091a648"></script>
+<script src="js/games/vier.js?v=d5c091a648"></script>
+<script src="js/games/schaetz.js?v=d5c091a648"></script>
+<script src="js/games/flotte.js?v=d5c091a648"></script>
+<script src="js/games/bombe.js?v=d5c091a648"></script>
+<script src="js/games/wort.js?v=d5c091a648"></script>
+<script src="js/games/malen.js?v=d5c091a648"></script>
+<script src="js/games/hockey.js?v=d5c091a648"></script>
+<script src="js/games/schlange.js?v=d5c091a648"></script>
+<script src="js/games/panzer.js?v=d5c091a648"></script>
+<script src="js/games/koop.js?v=d5c091a648"></script>
+<script src="js/games/leucht.js?v=d5c091a648"></script>
+<script src="js/games/waage.js?v=d5c091a648"></script>
+<script src="js/games/bojen.js?v=d5c091a648"></script>
+<script src="js/games/team.js?v=d5c091a648"></script>
+<script src="js/games/pong.js?v=d5c091a648"></script>
+<script src="js/games/tron.js?v=d5c091a648"></script>
+<script src="js/games/stern.js?v=d5c091a648"></script>
+<script src="js/games/schach.js?v=d5c091a648"></script>
+<script src="js/games/imp.js?v=d5c091a648"></script>
+<script src="js/core/room.js?v=d5c091a648"></script>
+<script src="js/core/lobby.js?v=d5c091a648"></script>
+<script src="js/core/solo.js?v=d5c091a648"></script>
+<script src="js/core/kampagne.js?v=d5c091a648"></script>
+<script src="js/core/blick.js?v=d5c091a648"></script>
+<script src="pwa/w1.js?v=d5c091a648"></script>
+<script src="js/core/events.js?v=d5c091a648"></script>
+<script src="js/core/guest.js?v=d5c091a648"></script>
+<script src="js/core/sperre.js?v=d5c091a648"></script>
+<script src="js/core/init.js?v=d5c091a648"></script>
+<script src="pwa/huelle.js?v=d5c091a648"></script>
 </body>
 </html>

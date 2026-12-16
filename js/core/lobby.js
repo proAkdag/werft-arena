@@ -94,9 +94,9 @@ function renderLobby(pres){
   const rEl=$('lobby-rooms');
   if(rEl){
     rEl.innerHTML=raeume.length
-      ?raeume.map(v=>'<div class="lobrow"><span>Raum von '+esc(safeName(v.name))+' · '
+      ?raeume.map(v=>'<div class="lobrow"><span>Raum von '+esc(safeName(v.name))+' ('
         +(v.n||1)+'/'+(v.max||MAXPLAYERS)
-        +'</span><button class="btn-join-lobby" data-room="'+esc(String(v.room))+'">Beitreten</button></div>').join('')
+        +')</span><button class="btn-join-lobby" data-room="'+esc(String(v.room))+'">Beitreten</button></div>').join('')
       :'<div class="lobhint">Kein offener Raum — eröffne einen!</div>';
     rEl.querySelectorAll('.btn-join-lobby').forEach(b=>{
       b.onclick=()=>{myName=$('my-name').value.trim()||'Spieler';joinerJoinRoom(b.dataset.room);};

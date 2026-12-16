@@ -6,6 +6,25 @@
   .btn .sym,.chip .sym,.status .sym,.toast .sym,.hint .sym,label .sym,.gcat-head .sym{margin:-.2em .35em -.2em 0}
   .gear .sym,.leavebtn .sym{width:1.15em;height:1.15em;margin:0;vertical-align:middle}
   .ovtitle .sym{width:1em;height:1em;margin:-.1em .05em 0 0}
+  /* v16.61 (Liste U8): Spielwahl nach Spielweise. Alle Kacheln gleich breit; die Spaltenzahl je Gruppe (--sp)
+     setzt ui.js menuOrdnen() so, dass keine Kachel allein in der letzten Reihe steht. Handy: 2 Spalten,
+     eine übrige Kachel (.breit) nimmt die ganze Breite. */
+  @media(min-width:640px){
+    .gamecats .tiles{grid-template-columns:repeat(var(--sp,4),minmax(150px,178px));justify-content:center}
+  }
+  @media(max-width:639px){
+    .gamecats .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .gamecats .tile.breit{grid-column:1/-1}
+  }
+  #gcat-weiter .gcat-head{background:linear-gradient(90deg,var(--gold),transparent 70%) left bottom/100% 1px no-repeat}
+  .tile .abz{position:absolute;top:8px;left:9px;display:flex;align-items:center;gap:3px;
+    font:700 10.5px var(--mono);color:var(--gold);letter-spacing:.3px}
+  .tile .abz .sym{width:12px;height:12px;margin:0}
+  /* „RETRO“ hieß: braucht die Blitz-Verbindung. Jetzt ein kleines Blitz-Zeichen statt eines Worts. */
+  .tile.rt::after{content:'';top:9px;right:9px;width:16px;height:16px;padding:0;border:0;border-radius:0;
+    background:rgb(var(--tgr));opacity:.85;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 2.5L5 13.5h6.2l-1.2 8 9-11.5h-6.3z' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 2.5L5 13.5h6.2l-1.2 8 9-11.5h-6.3z' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
   canvas{background:#0c111d;border:1px solid var(--border);border-radius:14px;
     touch-action:none;display:block;max-width:100%;height:auto;
     box-shadow:inset 0 0 60px rgba(0,0,0,.35), 0 14px 34px -20px rgba(0,0,0,.8)}
@@ -258,6 +277,10 @@
     .blickcam video{width:min(100%,120px)}
     .blickcam .blickschritt{font-size:14px}
     .blickqr{width:calc(100dvh - 130px)}
-    /* fixed wirkt hier relativ zu #s-room (Einblend-Animation mit transform) — passt der Inhalt in die Höhe, ist das der untere Rand */
+    /* 16.12. (Liste U13, Befund verbindung): Die Einblendung (screenIn, fill-mode both) ließ ein bleibendes transform
+       auf #s-room stehen (gemessen matrix(1,0,0,1,0,0)) — fixed hing dann am Bildschirm-Element, nicht am Fenster, und
+       „Abbrechen“ lag bei 844×390 bis 440 px, bei 932×430 bis 474 px, unerreichbar. Ohne Nachwirkung der Animation
+       gilt fixed wieder fürs Fenster: unten links, immer im Bild. */
+    #s-room.active{animation-fill-mode:backwards}
     #s-room:has(.blickwrap[style*="flex"]) #btn-room-cancel{position:fixed;left:14px;bottom:8px;width:min(260px,30vw);padding:10px;min-height:44px;z-index:5}   /* unter dem QR ist die Karte leer */
   }

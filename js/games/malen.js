@@ -188,7 +188,7 @@ const gMalen={
       $('mal-hinweis').textContent=wort||'…';
       setTimeout(()=>{const m2=this.teil(L.maler);if(!ich&&m2&&m2.offen)$('mal-hinweis').textContent=m2.offen;},1500);
       const rp=L.rp||{};
-      $('mal-info').innerHTML='Es war: <b id="mal-wort">'+esc(wort||'…')+'</b> · '+orderIds().filter(j=>rp[j]).map(j=>(j===myJid?'Du':esc(nameOf(j)))+' +'+rp[j]).join(' · ');
+      $('mal-info').innerHTML='Es war: <b id="mal-wort">'+esc(wort||'…')+'</b> — '+orderIds().filter(j=>rp[j]).map(j=>(j===myJid?'Du':esc(nameOf(j)))+' +'+rp[j]).join(', ');
       if(rp[myJid])Klang.punkt();else Klang.tipp();
     }
     if(L.phase==='ende'&&!this._ende){
@@ -196,7 +196,7 @@ const gMalen={
       const st=orderIds().map(j=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p);
       setTimeout(()=>{if(game!==gMalen)return;   // v16.60 (S1): Gleichstand fair
         ergebnisRang(st,'Du hast die meisten Punkte!',n=>n+' hat die meisten Punkte!',
-          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(' · '),L.gen);},700);
+          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '),L.gen);},700);
     }
   },
   feedZeichnen(L,m){

@@ -174,55 +174,55 @@ function kpBelagerungWellen(){
 }
 function kpBelagerung(stufe,ziel){
   const S=KP_STUFEN[stufe];
-  return {id:'B-'+stufe,rekord:'welle_'+stufe,rekordText:n=>n>24?'geschafft':'Welle '+n+' von 24',name:'Belagerung · '+S.name,kapitel:'Die große Belagerung',farbe:'#3a1f5c',helden:1,laden:1,
+  return {id:'B-'+stufe,rekord:'welle_'+stufe,rekordText:n=>n>24?'geschafft':'Welle '+n+' von 24',name:'Belagerung: '+S.name,kapitel:'Die große Belagerung',farbe:'#3a1f5c',helden:1,laden:1,
     belagerung:1,stufe,stufeDaten:S,kristall:S.k,tempo:0.42*S.tempo,hpF:S.hp,nF:S.n,takt:30,trupp:3,spawnDauer:36,pause:1200,maxGegner:KP_MAXGEGNER_B,
     torWahl:1,jeTor:1,fels:KP_FELS_BELAGERUNG,wellen:kpBelagerungWellen(),ohneSterne:1,ziel};
 }
 // ── Kampagne: Kapitel I (Grundlagen) · Kapitel II (Aufstieg und Laden) · Belagerung · Wilde Wache.
 //    ziel: Zielwerte der Suiten (Siegquote als Anteil, Dauer-Median in s) · Solo = Kind-Modell + Pieps.
 const KP_LEVEL=[
-  {id:'I-1',name:'Erste Wache',kapitel:'Ⅰ · Kristallgarten',farbe:'#2e6b3a',helden:1,tempo:0.4,takt:70,trupp:2,spawnDauer:26,hpF:0.7,pause:300,
+  {id:'I-1',name:'Erste Wache',kapitel:'Ⅰ: Kristallgarten',farbe:'#2e6b3a',helden:1,tempo:0.4,takt:70,trupp:2,spawnDauer:26,hpF:0.7,pause:300,
    lehre:'Lauf zu den Schleimis. Dein Held greift von selbst an.',
    tore:[[0],[5,3],[4,4]],
    wellen:[{n:14,mix:{s1:.8,s2:.2}},{n:18,mix:{s1:.7,s2:.3}},{n:22,mix:{s1:.6,s2:.4}},{n:26,mix:{s1:.5,s2:.5}}],
    ziel:{allein:[0.9,1],solo:[0.9,1],still:[0,0.30],dauer:[120,300]}},
-  {id:'I-2',name:'Kreuzweg',kapitel:'Ⅰ · Kristallgarten',farbe:'#2e6b3a',helden:1,laden:1,tempo:0.45,takt:50,trupp:3,spawnDauer:26,hpF:0.7,pause:600,
+  {id:'I-2',name:'Kreuzweg',kapitel:'Ⅰ: Kristallgarten',farbe:'#2e6b3a',helden:1,laden:1,tempo:0.45,takt:50,trupp:3,spawnDauer:26,hpF:0.7,pause:600,
    lehre:'Nach jeder Welle kannst du einkaufen.',
    tore:[[0],[4],[7,3],[3,4]],
    wellen:[{n:12,mix:{s1:.6,s2:.4}},{n:16,mix:{s1:.5,s2:.5}},{n:20,mix:{s1:.4,s2:.5,s3:.1}},{n:24,mix:{s1:.3,s2:.5,s3:.2}}],
    ziel:{allein:[0.85,1],solo:[0.85,1],still:[0,0.10],dauer:[120,300]}},
-  {id:'I-3',name:'Engstelle',kapitel:'Ⅰ · Kristallgarten',farbe:'#2e6b3a',helden:1,laden:1,tempo:0.55,takt:30,trupp:4,spawnDauer:28,hpF:0.7,pause:600,
+  {id:'I-3',name:'Engstelle',kapitel:'Ⅰ: Kristallgarten',farbe:'#2e6b3a',helden:1,laden:1,tempo:0.55,takt:30,trupp:4,spawnDauer:28,hpF:0.7,pause:600,
    lehre:'Flitzer sind schnell. Felsen halten sie auf, nutze die Engstelle.',
    // Zero 16.12. („überall immer“): auch hier kommen die Tore von allen acht Plätzen; der Riegel bremst nur, wer von oben kommt
    tore:[[0],[1],[7],[4,3]],fels:[[0,112,208,16],[272,112,208,16]],
    wellen:[{n:16,mix:{s1:.3,s2:.4,f:.3}},{n:20,mix:{s1:.2,s2:.4,s3:.1,f:.3}},{n:24,mix:{s1:.1,s2:.4,s3:.2,f:.3}},
            {n:28,mix:{s2:.4,s3:.3,f:.3}},{n:32,mix:{s2:.3,s3:.4,f:.3}}],
    ziel:{allein:[0.8,1],solo:[0.8,1],still:[0,0.10],dauer:[120,300],drei:[0,0.6]}},
-  {id:'I-4',name:'König Glibber',kapitel:'Ⅰ · Kristallgarten',farbe:'#2e6b3a',helden:1,laden:1,tempo:0.52,takt:45,trupp:3,spawnDauer:28,hpF:0.8,pause:600,
+  {id:'I-4',name:'König Glibber',kapitel:'Ⅰ: Kristallgarten',farbe:'#2e6b3a',helden:1,laden:1,tempo:0.52,takt:45,trupp:3,spawnDauer:28,hpF:0.8,pause:600,
    lehre:'Der Boss kommt. Zünde deine Fähigkeit.',
    tore:KP_TORE_LK,
    wellen:[{n:18,mix:{s1:.6,s2:.4}},{n:20,mix:{s1:.5,s2:.5}},{n:22,mix:{s1:.4,s2:.4,s3:.2}},
            {n:12,mix:{s1:.6,s2:.4},boss:{name:'König Glibber',hp:230,v:0.2,wurf:240,tor:0}}],
    ziel:{allein:[0.5,0.9],solo:[0.65,0.9],stark:[0.95,1],still:[0,0.10],dauer:[120,300]}},
-  {id:'II-1',altIndex:-1,name:'Erste Stufen',kapitel:'Ⅱ · Kristallhöhle',farbe:'#24476b',helden:1,laden:1,tempo:0.45,takt:36,trupp:3,spawnDauer:30,hpF:0.5,xpF:1.5,pause:600,
+  {id:'II-1',altIndex:-1,name:'Erste Stufen',kapitel:'Ⅱ: Kristallhöhle',farbe:'#24476b',helden:1,laden:1,tempo:0.45,takt:36,trupp:3,spawnDauer:30,hpF:0.5,xpF:1.5,pause:600,
    lehre:'Sammle Erfahrung. Lerne neue Fähigkeiten.',
    tore:KP_TORE_LK,
    wellen:[{n:18,mix:{s1:.6,s2:.4}},{n:22,mix:{s1:.4,s2:.5,s3:.1}},{n:24,mix:{s1:.3,s2:.5,s3:.2}},{n:26,mix:{s1:.2,s2:.5,s3:.2,f:.1}},
            {n:28,mix:{s2:.5,s3:.3,f:.2}}],
    ziel:{allein:[0.7,1],solo:[0.7,1],still:[0,0.10],dauer:[150,300]}},
-  {id:'II-2',name:'Der Laden',kapitel:'Ⅱ · Kristallhöhle',farbe:'#24476b',helden:1,laden:1,tempo:0.48,takt:34,trupp:3,spawnDauer:30,hpF:0.8,xpF:1.5,pause:900,
+  {id:'II-2',name:'Der Laden',kapitel:'Ⅱ: Kristallhöhle',farbe:'#24476b',helden:1,laden:1,tempo:0.48,takt:34,trupp:3,spawnDauer:30,hpF:0.8,xpF:1.5,pause:900,
    lehre:'Kauf für deinen Helden ein. Im Laden stärkst du auch den Kristall.',aufw:1,   // Phase 3 in der Kampagne: Kristall-Kasse ab II-2
    tore:KP_TORE_LK,
    wellen:[{n:20,mix:{s1:.5,s2:.5}},{n:24,mix:{s1:.3,s2:.5,s3:.2}},{n:26,mix:{s2:.5,s3:.3,f:.2}},{n:28,mix:{s2:.4,s3:.4,f:.2}},
            {n:30,mix:{s2:.3,s3:.5,f:.2}}],
    ziel:{allein:[0.6,1],solo:[0.6,0.95],still:[0,0.10],dauer:[150,300]}},
-  {id:'II-3',name:'Panzerschale',kapitel:'Ⅱ · Kristallhöhle',farbe:'#24476b',helden:1,laden:1,tempo:0.45,takt:38,trupp:3,spawnDauer:30,hpF:0.33,xpF:2,pause:900,
+  {id:'II-3',name:'Panzerschale',kapitel:'Ⅱ: Kristallhöhle',farbe:'#24476b',helden:1,laden:1,tempo:0.45,takt:38,trupp:3,spawnDauer:30,hpF:0.33,xpF:2,pause:900,
    lehre:'Panzerschalen halten viel aus. Jäger greifen dich an.',aufw:1,   // Phase 3 in der Kampagne: Jäger ab II-3
    tore:KP_TORE_LK,
    wellen:[{n:20,mix:{s1:.3,s2:.4,p:.3}},{n:22,mix:{s2:.4,s3:.2,p:.3,f:.1}},{n:24,mix:{s2:.3,s3:.3,p:.3,f:.1,j:.1}},
            {n:26,mix:{s2:.2,s3:.3,p:.3,t:.2,j:.1}},{n:28,mix:{s2:.2,s3:.3,p:.3,t:.2,j:.12}}],
    ziel:{allein:[0.55,1],solo:[0.55,0.95],still:[0,0.10],dauer:[150,300]}},
-  {id:'II-4',name:'Eiswurm',kapitel:'Ⅱ · Kristallhöhle',farbe:'#24476b',helden:1,laden:1,tempo:0.45,takt:36,trupp:3,spawnDauer:30,hpF:0.6,xpF:3,pause:900,
+  {id:'II-4',name:'Eiswurm',kapitel:'Ⅱ: Kristallhöhle',farbe:'#24476b',helden:1,laden:1,tempo:0.45,takt:36,trupp:3,spawnDauer:30,hpF:0.6,xpF:3,pause:900,
    lehre:'Der Eiswurm kommt in Gliedern. Spar dir die große Fähigkeit. Mehr Tore bringen mehr Beute.',aufw:1,torWahl:1,   // Zero 16.12.: „Ein Tor mehr“ schon hier
    tore:KP_TORE_LK,
    wellen:[{n:22,mix:{s1:.3,s2:.4,s3:.2,f:.1}},{n:24,mix:{s2:.4,s3:.3,p:.2,f:.1,j:.1}},{n:26,mix:{s2:.3,s3:.3,p:.2,t:.2,j:.1}},
@@ -374,6 +374,7 @@ const kpSchadenH=(st,p)=>(KP_HELDEN[p.held].a.sch+(kpHat(p,'glut')?2:0))*(1+0.08
 const kpFaehSchaden=(st,p,v)=>v*(1+0.05*(p.stufe-1))*(st.buff.leucht>0?1+st.buff.leuchtMehr:1)*kpKraftQ(st);
 // v16.61: Joypad über einen Alias, damit Suiten diese Datei auch ohne js/fx/joypad.js laden (stille Attrappe)
 const kpJp=typeof Joypad!=='undefined'?Joypad:{an:()=>false,ein(){},aus(){},stick:()=>({reset(){}}),kreuz:()=>({}),wischen(){},beiWechsel(){}};
+const kpSym=(n,g)=>typeof Sym!=='undefined'?Sym.html(n,g):'';   // v16.62: Werft-Symbol als SVG-Text (ohne symbole.js leer)
 const kpAbkl=(p,f)=>Math.round(kpWert(KP_HELDEN[p.held].f[f].cd,p.rang[f])*(kpHat(p,'sanduhr')?0.8:1));
 // Tastatur (Z42): gedrückte Tasten → Laufrichtung (schräg, wenn zwei zugleich). Rückgabe [dx,dy] (Länge 1) oder null.
 const KP_TASTEN_LAUF={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
@@ -909,7 +910,7 @@ const gKoop={
   taste(f){const st=this.st;if(!st||!this.lauf||this.over)return;
     if(kpLernbar(st,myJid,f)){Klang.punkt();this.tu('l',f);return;}
     if(kpBereitF(st,myJid,f)){Klang.tipp();this.tu('f',f);}
-    else{const p=st.w[myJid];if(p&&p.rang[f]===0)toast(f===2?'Die große Fähigkeit lernst du ab Stufe 6.':'Noch nicht gelernt · du brauchst einen Punkt (Stufe steigt durch Erfahrung).');}
+    else{const p=st.w[myJid];if(p&&p.rang[f]===0)toast(f===2?'Die große Fähigkeit lernst du ab Stufe 6.':'Noch nicht gelernt: Du brauchst einen Punkt. Deine Stufe steigt durch Erfahrung.');}
   },
   knoepfe(){
     const box=$('kp-faeh'),st=this.st;if(!box||!st)return;
@@ -922,7 +923,7 @@ const gKoop={
       const voll=Math.max(1,kpAbkl(p,f)),rest=p.cd[f]>0&&r>0?Math.min(1,p.cd[f]/voll):0;
       b.className='kpf'+(lern?' lern':'')+(r===0?' leer':'')+(rest>0||p.tot>0?' kuehl':'');
       b.style.setProperty('--cd',(p.tot>0?1:rest).toFixed(3));
-      b.setAttribute('aria-label',F.name+(lern?' lernen':'')+' · Rang '+r+' von 3');b.title=F.name+' · '+F.txt;   // C2: Name am PC
+      b.setAttribute('aria-label',F.name+(lern?' lernen':'')+', Rang '+r+' von 3');b.title=F.name+': '+F.txt;   // C2: Name am PC
       b.innerHTML='<span class="kpf-em">'+F.em+'</span><span class="kpf-rang">'+'●'.repeat(r)+'○'.repeat(3-r)+'</span>'+
         (lern?'<span class="kpf-plus">＋</span>':rest>0?'<span class="kpf-zeit">'+Math.ceil(p.cd[f]/60)+'</span>':'')+
         (this.tastatur?'<span class="kpf-taste">'+(f+1)+'</span>':'')+
@@ -956,10 +957,10 @@ const gKoop={
           return '<button type="button" class="kpl-ware'+(geht?'':' aus')+'" data-k="'+id+'"'+(geht?'':' aria-disabled="true"')+'><span class="kpl-em">'+I.em+'</span><span class="kpl-txt"><b>'+I.name+'</b><small>'+I.txt+'</small></span><span class="kpl-preis">'+(hat?'✓':I.preis)+'</span></button>';}).join('')+'</div>'+
         '<div class="kpl-meine"><span>Deine Sachen ('+ich.items.length+'/'+KP_PLAETZE+'):</span>'+(ich.items.length?ich.items.map((id,i)=>'<button type="button" class="kpl-mein" data-x="'+i+'" title="verkaufen für '+Math.floor(KP_ITEMS[id].preis/2)+'">'+KP_ITEMS[id].em+'</button>').join(''):'<i>noch nichts</i>')+
         (ich.items.length?'<small>tippen = verkaufen (halber Preis)</small>':'')+'</div>';
-      else if(R==='kristall')inhalt='<div class="kpw-unter">Alle zahlen in eine Kasse · ein Tipp zahlt dein Gold ein, bis die Stufe bezahlt ist</div><div class="kpl-gitter">'+
+      else if(R==='kristall')inhalt='<div class="kpw-unter">Alle zahlen in eine Kasse. Ein Tipp zahlt dein Gold ein, bis die Stufe bezahlt ist.</div><div class="kpl-gitter">'+
         KP_AUFW_LISTE.map(id=>{const A=KP_AUFW[id],n=st.aufw[id]|0,max=kpAufwMax(id),fertig=n>=max,preis=fertig?0:kpAufwPreis(id,n),drin=st.kasse[id]|0;
           const geht=!fertig&&gold>0;
-          return '<button type="button" class="kpl-ware'+(geht?'':' aus')+'" data-a="'+id+'"'+(geht?'':' aria-disabled="true"')+'><span class="kpl-em">'+A.em+'</span><span class="kpl-txt"><b>'+A.name+' · '+(A.wieder?'Stufe '+n:'●'.repeat(n)+'○'.repeat(max-n))+'</b><small>'+A.txt+'</small></span><span class="kpl-preis">'+(fertig?'✓':drin+' / '+preis)+'</span></button>';}).join('')+'</div>';
+          return '<button type="button" class="kpl-ware'+(geht?'':' aus')+'" data-a="'+id+'"'+(geht?'':' aria-disabled="true"')+'><span class="kpl-em">'+A.em+'</span><span class="kpl-txt"><b>'+A.name+': '+(A.wieder?'Stufe '+n:'●'.repeat(n)+'○'.repeat(max-n))+'</b><small>'+A.txt+'</small></span><span class="kpl-preis">'+(fertig?'✓':drin+' / '+preis)+'</span></button>';}).join('')+'</div>';
       else if(R==='tore'){const extra=Math.max(0,st.tore.length-st.torMin),geht=st.tore.length<KP_TOR_MAX;
         // Zero 16.12.: die Spieler wählen die Anzahl, die Lage würfelt sich jede Welle neu (Karte zeigt die Lage dieser Welle)
         // Zero 16.12.: wo die Tore liegen, sieht niemand; gewählt wird nur die Anzahl
@@ -970,7 +971,7 @@ const gKoop={
       else if(R==='geben')inhalt='<div class="kpw-unter">Gold geben geht nur jetzt in der Pause</div><div class="kpg-liste">'+andere.map(j=>{const q=st.w[j],H=KP_HELDEN[q.held];
           return '<div class="kpg-zeile"><span class="cd" style="background:'+colorOf(j)+'"></span><b>'+H.em+' '+esc(nameOf(j))+'</b><span class="kpl-gold">🪙 '+Math.floor(q.gold)+'</span>'+
             [25,100].map(m=>'<button type="button" class="kpg-gib'+(gold>=m?'':' aus')+'" data-g="'+j+'" data-m="'+m+'"'+(gold>=m?'':' aria-disabled="true"')+'>+'+m+'</button>').join('')+'</div>';}).join('')+'</div>';
-      html='<div class="kpw-kopf">🛒 Laden · <span class="kpl-gold">🪙 '+gold+'</span></div>'+
+      html='<div class="kpw-kopf">🛒 Laden: <span class="kpl-gold">🪙 '+gold+'</span></div>'+
         '<div class="kpl-reiter">'+reiter.map(([id,t])=>'<button type="button" class="kpl-tab'+(id===R?' an':'')+'" data-r="'+id+'">'+t+'</button>').join('')+'</div>'+
         '<div class="kpw-unter">Welle '+Math.min(st.welle,N)+' kommt in <span class="kpl-zeit">'+Math.ceil(st.pause/60)+'</span> s</div>'+inhalt+
         '<button type="button" class="kpl-bereit">▶ Bereit'+(this.tastatur?' <small>(Leertaste)</small>':'')+'</button>';
@@ -997,18 +998,18 @@ const gKoop={
       if(e[0]==='weg'){const b=e[4]==='b';Saft.funken(e[2],e[3],b?'#ffd84a':'#3ddc97',b?30:8,b?3:1.6,16);neu=true;
         if(b){Klang.punkt();Saft.schuettel(6);}}
       if(e[0]==='kristall'){Klang.crash();if(soloMitBot())BotFig.reagiere('staunt',1200);Saft.schuettel(e[3]>1?8:4);Saft.funken(KP_W/2,KP_H/2,'#b493ff',14,2.2,22);neu=true;}
-      if(e[0]==='geschafft'){Klang.punkt();if(soloMitBot())BotFig.reagiere('jubel',2000);toast('🌊 Welle '+e[1]+' geschafft!'+(st&&st.L.laden?' · 🛒 Laden offen':''));this.ladenZu=false;neu=true;}
+      if(e[0]==='geschafft'){Klang.punkt();if(soloMitBot())BotFig.reagiere('jubel',2000);toast('🌊 Welle '+e[1]+' geschafft!'+(st&&st.L.laden?' Der Laden ist offen.':''));this.ladenZu=false;neu=true;}
       if(e[0]==='boss'){Klang.countdown(true);Saft.schuettel(5);toast('👑 '+e[1]+' kommt!');}
       if(e[0]==='teilt')toast('💥 Er teilt sich!');
       if(e[0]==='tor'){neu=true;Klang.probe('tor_auf')||Klang.countdown(true);   // Ton Phase 4 (Medienwerkstatt)
         toast('🚪 '+(e[2]===myJid?'Du hast':esc(nameOf(e[2]))+' hat')+' ein Tor geöffnet. Mehr Gegner, mehr Beute!');}
-      if(e[0]==='aufw'){neu=true;Klang.probe('aufwertung')||Klang.punkt();const A=KP_AUFW[e[1]];if(A)toast('💎 '+A.em+' '+A.name+(A.wieder?'':' Stufe '+e[2])+' · für alle!');}
+      if(e[0]==='aufw'){neu=true;Klang.probe('aufwertung')||Klang.punkt();const A=KP_AUFW[e[1]];if(A)toast('💎 '+A.em+' '+A.name+(A.wieder?'':' Stufe '+e[2])+' für alle!');}
       if(e[0]==='gibt'){neu=true;if(e[2]===myJid){Klang.punkt();toast('🤝 '+esc(nameOf(e[1]))+' schenkt dir '+e[3]+' Gold');}else if(e[1]===myJid)toast('🤝 '+e[3]+' Gold verschenkt');}
       if(e[0]==='schutz'){Saft.funken(e[2],e[3],'#ffe7a0',12,2,18);if(e[1]===myJid)toast('🕯️ Die Schutzlaterne hat dich gerettet');}
       if(e[0]==='kblitz')this.fx.push({e,t:performance.now()});
       if(e[0]==='welle')Klang.countdown(true);
       if(e[0]==='stufe'){neu=true;if(e[1]===myJid){Klang.punkt();toast('⬆ Stufe '+e[2]+'!'+(st&&kpLernbar(st,myJid,0)||kpLernbar(st,myJid,1)||kpLernbar(st,myJid,2)?' Tippe ＋ zum Lernen':''));}}
-      if(e[0]==='faellt'){neu=true;Saft.funken(e[2],e[3],'#ff8a8a',12,2,20);if(e[1]===myJid)toast('💫 Dein Held ist erschöpft · in 20 s zurück am Kristall');}
+      if(e[0]==='faellt'){neu=true;Saft.funken(e[2],e[3],'#ff8a8a',12,2,20);if(e[1]===myJid)toast('💫 Dein Held ist erschöpft. In 20 s ist er zurück am Kristall.');}
       if(e[0]==='trank'&&e[1]===myJid)toast('🧪 Heiltrank getrunken');
       if(e[0]==='schild')Saft.funken(e[1],e[2],'#bfeaff',6,1.4,12);
       if(e[0]==='fx'||e[0]==='blitz'||e[0]==='wurf')this.fx.push({e,t:performance.now()});
@@ -1018,14 +1019,14 @@ const gKoop={
   },
   stand(){
     const st=this.st;if(!st)return;const N=kpWellenZahl(st.L),ich=st.w[myJid];
-    const krist=st.kMax<=12?'●'.repeat(Math.max(0,st.k))+'<span style="opacity:.3">'+'●'.repeat(Math.max(0,st.kMax-st.k))+'</span>':Math.max(0,st.k)+' / '+st.kMax;
-    const html='<div class="chip">'+esc(st.L.name)+'</div><div class="chip">💎 '+krist+'</div>'
-      +'<div class="chip">🌊 Welle '+Math.min(st.welle,N)+' von '+N+'</div>'
-      +(ich&&ich.held&&st.held?'<div class="chip">🪙 '+Math.floor(ich.gold)+'</div>'+(ich.fp?'<div class="chip kp-punkt">＋'+ich.fp+' Punkt'+(ich.fp>1?'e':'')+'</div>':''):'')
-      +(st.held&&st.L.laden&&kpLadenOffen(st)&&this.ladenZu&&(st.welle>1||st.L.torWahl)?'<button type="button" class="chip kp-laden-auf">🛒 Laden</button>':'')
+    const krist=st.kMax<=12?'<span class="kp-punkte">'+kpSym('punkt','.7em').repeat(Math.max(0,st.k))+'<span style="opacity:.3">'+kpSym('punkt','.7em').repeat(Math.max(0,st.kMax-st.k))+'</span>'+'</span>':Math.max(0,st.k)+' / '+st.kMax;
+    const html='<div class="chip">'+esc(st.L.name)+'</div><div class="chip kp-krist">'+kpSym('kristall')+krist+'</div>'
+      +'<div class="chip">'+kpSym('welle')+'Welle '+Math.min(st.welle,N)+' von '+N+'</div>'
+      +(ich&&ich.held&&st.held?'<div class="chip">'+kpSym('gold')+Math.floor(ich.gold)+'</div>'+(ich.fp?'<div class="chip kp-punkt">'+kpSym('plus')+ich.fp+' Punkt'+(ich.fp>1?'e':'')+'</div>':''):'')
+      +(st.held&&st.L.laden&&kpLadenOffen(st)&&this.ladenZu&&(st.welle>1||st.L.torWahl)?'<button type="button" class="chip kp-laden-auf">'+kpSym('laden')+'Laden</button>':'')
       +this.kinder().map(j=>{const p=st.w[j],H=p&&p.held&&KP_HELDEN[p.held];
         return '<div class="chip"><span class="cd" style="background:'+colorOf(j)+'"></span>'+(H?H.em+' ':'')+(j===myJid?'Du':esc(nameOf(j)))+
-          (H?' · St. '+p.stufe+(p.tot>0?' 💫':''):' '+((p&&p.pkt)||0))+'</div>';}).join('');
+          (H?': St. '+p.stufe+(p.tot>0?' '+kpSym('pause'):''):' '+((p&&p.pkt)||0))+'</div>';}).join('');
     if(html===this.standKey)return;this.standKey=html;
     $('kp-stand').innerHTML=html;
     const auf=$('kp-stand').querySelector('.kp-laden-auf');
@@ -1041,11 +1042,11 @@ const gKoop={
     const ids=this.kinder(),allein=ids.length===1,summe=ids.reduce((a,j)=>a+((st.w[j]&&st.w[j].pkt)||0),0);
     const beitr=allein?'Du hast '+summe+' Schleimis gestoppt!':   // Zero 16.12.: allein gespielt, kein „zusammen“
       'Zusammen '+summe+' Schleimis gestoppt! ('+ids.map(j=>{const p=st.w[j],H=p&&p.held&&KP_HELDEN[p.held];
-      return (j===myJid?'Du':nameOf(j))+(H?' '+H.em+' St. '+p.stufe:'')+': '+((p&&p.pkt)||0);}).join(' · ')+')';
+      return (j===myJid?'Du':nameOf(j))+(H?' '+H.em+' St. '+p.stufe:'')+': '+((p&&p.pkt)||0);}).join(', ')+')';
     // Z30: Bestmarke der Belagerung je Stufe, gerätelokal (nur Solo gespeichert)
     let rek='';
     if(L.belagerung){const r=kampagneRekord('welle_'+L.stufe,gewonnen?N+1:welle);
-      rek=r.neu?' 🏁 Neue Bestmarke!':r.alt?' Bestmarke: Welle '+Math.min(N,r.alt)+(r.alt>N?' (geschafft)':'')+'.':'';}
+      rek=r.neu?' Neue Bestmarke!':r.alt?' Bestmarke: Welle '+Math.min(N,r.alt)+(r.alt>N?' (geschafft)':'')+'.':'';}
     setTimeout(()=>{if(game!==gKoop)return;
       kampagneErgebnis(sterne);                         // Vertrag v16.36: vor showOverlay
       showOverlay(gewonnen?(allein?'🏆 Geschafft!':'🏆 Gemeinsam geschafft!'):'✨ Fast! Welle '+welle+' von '+N,
@@ -1093,7 +1094,8 @@ const gKoop={
     this.zeichneFx(x,jetzt);
     for(const j in st.w){const p=st.w[j];if(p.x==null)continue;const f=colorOf(j),H=p.held&&KP_HELDEN[p.held];
       if(st.held&&p.tot>0){x.globalAlpha=0.35;x.fillStyle=f;x.beginPath();x.arc(p.x,p.y,KP_WR,0,7);x.fill();x.globalAlpha=1;
-        x.fillStyle='#fff';x.font='800 11px system-ui';x.textAlign='center';x.fillText('💫 '+Math.ceil(p.tot/60),p.x,p.y+4);continue;}
+        x.fillStyle='#fff';x.font='800 11px system-ui';x.textAlign='center';
+        if(typeof Sym!=='undefined'&&Sym.zeichne(x,'pause',p.x-6,p.y,11,'#fff'))x.fillText(String(Math.ceil(p.tot/60)),p.x+5,p.y+4);else x.fillText('💫 '+Math.ceil(p.tot/60),p.x,p.y+4);continue;}
       if(j===myJid){x.strokeStyle='rgba(255,255,255,.16)';x.lineWidth=1;x.beginPath();x.arc(p.x,p.y,H?kpReichH(p):KP_REICH,0,7);x.stroke();}
       if(p.glueh>0){x.fillStyle='rgba(255,140,40,.25)';x.beginPath();x.arc(p.x,p.y,KP_WR+7,0,7);x.fill();}
       if(j===myJid){x.save();x.shadowColor='#ffffff';x.shadowBlur=16;x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.arc(p.x,p.y,KP_WR+8,0,7);x.fill();x.restore();}   // B2: eigener Held mit Schein
@@ -1111,7 +1113,9 @@ const gKoop={
     const N=kpWellenZahl(st.L);
     if(st.pause>0&&st.phase!=='held'&&this.lauf&&!this.over&&!(st.held&&kpLadenOffen(st)&&!this.ladenZu)){
       x.fillStyle='rgba(255,255,255,.8)';x.font='800 18px system-ui';x.textAlign='center';
-      x.fillText(d&&d.boss?'👑 '+(d.boss.name||'Boss')+' kommt …':'🌊 Welle '+Math.min(st.welle,N)+' kommt in '+Math.ceil(st.pause/60)+' s',KP_W/2,40);}
+      {const t=d&&d.boss?(d.boss.name||'Boss')+' kommt …':'Welle '+Math.min(st.welle,N)+' kommt in '+Math.ceil(st.pause/60)+' s',b=x.measureText(t).width;
+        if(typeof Sym!=='undefined'&&Sym.zeichne(x,d&&d.boss?'krone':'welle',KP_W/2-b/2-4,34,18,x.fillStyle))x.fillText(t,KP_W/2+8,40);
+        else x.fillText((d&&d.boss?'👑 ':'🌊 ')+t,KP_W/2,40);}}
     const boss=st.s.find(s=>s.typ==='b'&&!s.klein);
     if(boss){const bw=200;x.fillStyle='rgba(0,0,0,.55)';x.fillRect(KP_W/2-bw/2,8,bw,7);x.fillStyle='#ffd84a';x.fillRect(KP_W/2-bw/2,8,bw*Math.max(0,boss.hp)/boss.max,7);}
     Saft.zeichne(x,1,KP_W,KP_H);
@@ -1165,7 +1169,7 @@ const gKoop={
       if(a==='p'){x.strokeStyle='#c9d1c4';x.lineWidth=3;x.beginPath();x.arc(s.x,s.y,14,Math.PI*1.1,Math.PI*1.9);x.stroke();}   // Panzerschale
       if(a==='t'){x.strokeStyle='#e9b6ff';x.lineWidth=1.5;x.beginPath();x.moveTo(s.x,s.y-10);x.lineTo(s.x,s.y+10);x.stroke();}  // Teiler: Naht
       if(a==='h'){x.strokeStyle='rgba(140,180,255,.45)';x.lineWidth=1;x.beginPath();x.arc(s.x,s.y,KP_HTYPEN.h.schutz,0,7);x.stroke();
-        x.font='10px system-ui';x.textAlign='center';x.fillText('🛡️',s.x,s.y-12);}
+        x.font='10px system-ui';x.textAlign='center';if(!(typeof Sym!=='undefined'&&Sym.zeichne(x,'schild',s.x,s.y-16,10,'#bfeaff')))x.fillText('🛡️',s.x,s.y-12);}
       if(a==='f'){x.strokeStyle='#ffe066';x.lineWidth=1.5;x.beginPath();x.arc(s.x,s.y,sg*0.32,0,7);x.stroke();}
       if(a==='j'){x.strokeStyle='#ff7a59';x.lineWidth=2;x.beginPath();x.arc(s.x,s.y,13,0,7);x.stroke();   // Jäger: orange Ring mit zwei Zacken
         x.fillStyle='#ff7a59';[-1,1].forEach(k=>{x.beginPath();x.moveTo(s.x+k*5,s.y-12);x.lineTo(s.x+k*9,s.y-19);x.lineTo(s.x+k*10,s.y-10);x.fill();});}

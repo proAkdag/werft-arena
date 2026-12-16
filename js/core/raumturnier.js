@@ -40,7 +40,7 @@ function rtZeigen(b){                                   // alle: Baum anzeigen (
   $('overlay').classList.remove('active');
   const name=j=>j?(j===myJid?'Du':esc(nameOf(j))):'<i>frei</i>';
   const farb=j=>j?'<span class="cd" style="background:'+colorOf(j)+'"></span>':'';
-  $('rt-titel').textContent='🏆 Turnier · '+((GAMES[b.spiel]||{}).title||'');
+  $('rt-titel').textContent='🏆 Turnier: '+((GAMES[b.spiel]||{}).title||'');
   $('rt-baum').innerHTML=b.runden.map((R,ri)=>'<div class="rtrunde"><div class="rtkopf">'
       +(R.length===1?'Finale':R.length===2?'Halbfinale':'Runde '+(ri+1))+'</div>'
       +R.map((m,mi)=>{const akt=b.akt&&b.akt.r===ri&&b.akt.i===mi;
@@ -56,7 +56,7 @@ function rtZeigen(b){                                   // alle: Baum anzeigen (
     $('rt-naechst').innerHTML=(pk?'<div class="ovfigur pokal rtpokal" style="background-image:url('+pk+')"></div>':'')
       +'<div class="rtsieger">'+(pk?'':'🏆 ')+'<span style="color:'+colorOf(b.sieger)+'">'+name(b.sieger)+'</span>'+(b.sieger===myJid?' gewinnst':' gewinnt')+' das Turnier!</div>'
       +(zweiter?'<div class="rtzweiter">🥈 Zweiter Platz: '+farb(zweiter)+name(zweiter)+'</div>':'')
-      +'<div class="hint">Danke fürs Mitspielen: '+b.teil.map(j=>name(j)).join(' · ')+'</div>';
+      +'<div class="hint">Danke fürs Mitspielen: '+b.teil.map(j=>name(j)).join(', ')+'</div>';
     $('rt-jetzt').style.display='none';
     $('rt-abbr').style.display=isHost?'':'none';$('rt-abbr').textContent='Zurück zum Menü';
     Klang.sieg();Scorm.abschluss();

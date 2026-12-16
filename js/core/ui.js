@@ -35,7 +35,7 @@ function refreshBadge(){
   // v12.0: gemessene Latenz sichtbar — Joiner: eigene RTT · Host: langsamster Peer
   let r=rttMs;
   if(isHost){r=0;for(const j in peers)if(peers[j].rtt)r=Math.max(r,peers[j].rtt);}
-  t.textContent=(fast?'Blitz-Verbindung':'Ruhige Verbindung')+(fast&&r?' · '+Math.round(r)+' ms':'')
+  t.textContent=(fast?'Blitz-Verbindung':'Ruhige Verbindung')+(fast&&r?' — '+Math.round(r)+' ms':'')
     +((wegeZahl&&wegeZahl[1])?' ('+wegeZahl[1]+' ruhig)':'');   // v16.58
   refreshTiles();
 }
@@ -67,13 +67,13 @@ function refreshTiles(){
     else if(needRt&&!fast)lock='Braucht die Blitz-Verbindung.';
     el.classList.toggle('locked',!!lock);
     el.setAttribute('aria-disabled',lock?'true':'false');   // v13.8 (Codex D2): Hilfstechnik sieht die Sperre
-    ds.textContent=lock||(max===2&&n>2&&el.dataset.duell==='1'?'Zu zweit · die anderen schauen zu':
+    ds.textContent=lock||(max===2&&n>2&&el.dataset.duell==='1'?'Zu zweit, die anderen schauen zu':
       ((typeof soloAllein!=='undefined'&&soloAllein&&alleinKachelBest(el.dataset.g))||ds.dataset.o));
     if(el.style)el.style.display=soloMode&&lock?'none':'';   // v16.60 (Liste U9): im Solo keine gesperrten Kacheln (Attrappe ohne style: nichts)
   });
   // v16.60 (Liste U9, Codex P1): im Solo keine leeren Mehrspieler-Gruppen; die Gruppen-Zeile sagt, mit wem man spielt
   document.querySelectorAll('.gcat').forEach(c=>{
-    if(!c.style||typeof c.querySelectorAll!=='function')return;   // Regel 8: ohne echtes DOM nichts tun
+    if(!c.style||typeof c.querySelectorAll!=='function'||c.id==='gcat-weiter')return;   // Regel 8: ohne echtes DOM nichts tun · Weiterspielen steuert menuOrdnen
     const offen=[...c.querySelectorAll('.tile')].some(t=>!(t.classList&&t.classList.contains('locked')));
     c.style.display=soloMode&&!offen?'none':'';
     const gn=c.querySelector('.gc-n');if(!gn||!gn.dataset)return;
@@ -81,6 +81,54 @@ function refreshTiles(){
     gn.textContent=!soloMode?gn.dataset.o:soloGeist?'gegen deinen Geist':(typeof soloAllein!=='undefined'&&soloAllein)?'allein':'mit '+nameOf('bot');
   });
   $('menu-hint').textContent=isHost?'Du wählst das Spiel für alle.':nameOf('0')+' wählt das Spiel …';
+  menuOrdnen();
+}
+
+// ── v16.61 (Liste U8, Zero 16.12. „Startbildschirm auch angehen“) ────────────
+// Weiterspielen: zuletzt gespielte Spiele und Abenteuer mit Fortschritt (gerätelokal), höchstens 4.
+// Abzeichen: Spiele mit Leveln zeigen ihre Sterne. Raster: Spaltenzahl je Gruppe so, dass keine
+// Kachel allein in der letzten Reihe steht (iPad/PC); am Handy nimmt eine übrige Kachel die ganze Breite.
+const ZULETZT_KEY='arena_zuletzt';
+function zuletztLesen(){try{const a=JSON.parse(localStorage.getItem(ZULETZT_KEY)||'[]');return Array.isArray(a)?a.filter(g=>GAMES[g]):[];}catch(e){return [];}}
+function zuletztMerken(g){try{const a=zuletztLesen().filter(x=>x!==g);a.unshift(g);localStorage.setItem(ZULETZT_KEY,JSON.stringify(a.slice(0,6)));}catch(e){}}
+function kampagneStand(g){
+  if(typeof kampagneHat!=='function'||!kampagneHat(g)||typeof kampagneSterne!=='function')return null;
+  const n=GAMES[g].level.length;let s=0;try{for(let i=0;i<n;i++)s+=kampagneSterne(g,i);}catch(e){return null;}
+  return {sterne:s,max:n*3};
+}
+function menuSpalten(n){
+  if(n<=4)return Math.max(1,n);
+  for(const c of [4,3])if(n%c===0)return c;
+  return n%4>=n%3?4:3;                                 // sonst die Reihe, die am vollsten endet
+}
+function menuOrdnen(){
+  if(typeof document.querySelectorAll!=='function')return;
+  const w=$('tiles-weiter'),wg=$('gcat-weiter');
+  if(w&&wg&&w.style&&typeof w.querySelectorAll==='function'){
+    w.textContent='';
+    const orig=g=>document.querySelector('.gcat:not(#gcat-weiter) .tile[data-g="'+g+'"]');
+    const offen=g=>{const t=orig(g);return t&&!t.classList.contains('locked');};
+    const kpg=Object.keys(GAMES).filter(g=>{const k=kampagneStand(g);return soloMode&&k&&k.sterne>0;});
+    const liste=[...new Set([...zuletztLesen(),...kpg])].filter(offen).slice(0,4);
+    liste.forEach(g=>{const t=orig(g);const c=t.cloneNode(true);c.removeAttribute('style');c.classList.add('weiter');
+      c.onclick=()=>t.click();c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click();}};
+      c.tabIndex=0;c.setAttribute('role','button');w.appendChild(c);});
+    wg.style.display=liste.length?'':'none';
+  }
+  document.querySelectorAll('.tile[data-g]').forEach(t=>{
+    if(typeof t.querySelector!=='function')return;
+    let b=t.querySelector('.abz');const k=soloMode?kampagneStand(t.dataset.g):null;
+    if(!k){if(b)b.remove();return;}
+    if(!b){b=document.createElement('span');b.className='abz';t.appendChild(b);}
+    b.innerHTML=(typeof Sym!=='undefined'?Sym.html('stern'):'★')+k.sterne+' / '+k.max;
+    b.setAttribute('aria-label',k.sterne+' von '+k.max+' Sternen');
+  });
+  document.querySelectorAll('.gcat .tiles').forEach(z=>{
+    if(!z.style||typeof z.querySelectorAll!=='function')return;
+    const sicht=[...z.querySelectorAll('.tile')].filter(t=>t.style.display!=='none'),n=sicht.length;
+    z.style.setProperty('--sp',menuSpalten(n));
+    sicht.forEach((t,i)=>t.classList.toggle('breit',n%2===1&&i===n-1));   // Handy: übrige Kachel über die ganze Breite
+  });
 }
 
 // v13.7: Werkstatt-Numpad (Muster mathe_kompass P1) — die iPad-Tastatur bleibt
@@ -142,7 +190,7 @@ function startGame(g,fromRemote){
   // das LETZTE ctrl) — ohne destroy liefe der raf-Loop des alten Spiels weiter.
   if(game&&game.destroy)game.destroy();
   if(soloMode)botMerk={};                              // v16.47 (Betatest A5/A6): Bot-Merkwerte gelten nur für ein Spiel; sonst hängen Team-Race, Wortjagd, Schach beim nächsten Öffnen
-  gameId=g;game=G;
+  gameId=g;game=G;zuletztMerken(g);                    // v16.61 (U8): „Weiterspielen“ im Menü
   $('overlay').classList.remove('active');
   Sym.text($('btn-rematch'),'🔁 Rückspiel!');
   Object.keys(GAMES).forEach(k=>$('g-'+k).style.display='none');   // v11: Registry statt Handliste — neue Spiele brauchen diese Stelle nicht mehr

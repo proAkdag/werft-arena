@@ -54,16 +54,16 @@ const PZ_SC_MEHR=[[60,120],[200,110],[280,110],[400,60],[440,240],[160,250],[330
 /* Level (Reihenfolge = Kampagne). sterne: zeit (s) und schuss für ★★/★★★ der Scheiben-Level.
    ziel = Zielwerte der Balancing-Suite (Anteil geschafft je Sim-Profil, Dauer-Median in s). */
 const PZ_LEVEL=[
-  {id:'L1',name:'Erste Fahrt',kapitel:'I · Übungshalle · Kommandant Pieps',art:'scheiben',
+  {id:'L1',name:'Erste Fahrt',kapitel:'I: Übungshalle mit Kommandant Pieps',art:'scheiben',
    sc:[[160,40],[320,100],[420,160],[240,210],[80,200],[300,290],[440,100],[70,280]].concat(PZ_SC_MEHR),sc0:8,
    sterne:{zeit:60,schuss:14},ziel:{geschafft:{schwach:0.95},dauer:[30,90]}},
-  {id:'L2',name:'Um die Ecke',kapitel:'I · Übungshalle · Kommandant Pieps',art:'scheiben',
+  {id:'L2',name:'Um die Ecke',kapitel:'I: Übungshalle mit Kommandant Pieps',art:'scheiben',
    sc:[[240,18],[240,302],[122,165],[358,155],[300,190],[180,190],[460,300]].concat(PZ_SC_MEHR),sc0:7,
    sterne:{zeit:75,schuss:15},ziel:{geschafft:{schwach:0.90},dauer:[40,105]}},
-  {id:'L3',name:'Pieps’ Panzer',kapitel:'I · Übungshalle · Kommandant Pieps',art:'duell',
+  {id:'L3',name:'Pieps’ Panzer',kapitel:'I: Übungshalle mit Kommandant Pieps',art:'duell',
    gegner:[{profil:'pieps',s:3,mit:1,start:[PZ_W-40,PZ_H-40,3.75]}],sterne:{verl:1},
    ziel:{geschafft:{schwach:0.85,stark:0.99},dauer:[45,120]}},
-  {id:'A1',name:'Halle',kapitel:'Arenen · gegeneinander',art:'arena',frei:true,bl:PZ_HALLE,ziel:{dauer:[30,90]}},
+  {id:'A1',name:'Halle',kapitel:'Arenen: gegeneinander',art:'arena',frei:true,bl:PZ_HALLE,ziel:{dauer:[30,90]}},
 ];
 const PZ_ARENA_STANDARD=PZ_LEVEL[PZ_LEVEL.length-1];
 
@@ -296,6 +296,7 @@ function pzPuffer(cssB,dpr){
 }
 // v16.61: Joypad über einen Alias, damit Suiten diese Datei auch ohne js/fx/joypad.js laden (stille Attrappe)
 const pzJp=typeof Joypad!=='undefined'?Joypad:{an:()=>false,ein(){},aus(){},stick:()=>({reset(){}}),kreuz:()=>({}),wischen(){},beiWechsel(){}};
+const pzSym=(n,g)=>typeof Sym!=='undefined'?Sym.html(n,g):'';   // v16.62: Werft-Symbol als SVG-Text (ohne symbole.js leer)
 const PZ_TASTE={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
 const pzEingabeNeu=()=>({z:null,r:null,w:null,zw:null,f:0,fahrId:null,zielId:null,tasten:new Set(),stickR:null});
 // art 'down' | 'move' | 'up' (auch cancel) · pos = [x,y] im Spielmaß · Rückgabe 'feuer' | 'senden' | 'ziel' (nur Zielpunkt) | null
@@ -356,7 +357,7 @@ const gPanzer={
   // Phase 3 (Z42/Z44): Hinweis je Gerät; Tasten nur, wo Maus und Tastatur sind (hover + feiner Zeiger)
   hinweis(){const g=$('g-panzer'),h=g&&g.querySelector&&g.querySelector('.hint');if(!h)return;
     const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if(pzJp.an()){h.textContent='Links lenkst du. Tippe aufs Feld: Der Turm dreht dorthin und schießt. 💥 schießt, wohin der Turm zeigt.';return;}
+    if(pzJp.an()){h.textContent='Links lenkst du. Tippe aufs Feld: Der Turm dreht dorthin und schießt. Der runde Knopf schießt, wohin der Turm zeigt.';return;}
     h.textContent=pc?'W A S D oder die Pfeile fahren. Die Maus zielt, ein Klick schießt. Die Leertaste schießt auch. Kugeln prallen an Wänden ab.'
       :'Ein Finger fährt. Tippe mit einem zweiten Finger auf dein Ziel, dann dreht der Turm und schießt. Feuer schießt dorthin, wohin der Turm zeigt.';},
   kinder(){return orderIds().filter(j=>j!=='bot'||this.L.art==='arena');},
@@ -406,14 +407,14 @@ const gPanzer={
         kampagneErgebnis(pzSterne(L,this.bil,myJid,1));}
       else kpgRunde=null;                              // Mehrspieler gegeneinander: keine Sterne (Entwurf §2)
       showOverlay(w===myJid?'🏆 Du gewinnst!':'✨ '+nameOf(w)+' gewinnt!',
-        orderIds().map(j=>(j===myJid?'Du':nameOf(j))+': '+(this.siege[j]||0)).join(' · '));
+        orderIds().map(j=>(j===myJid?'Du':nameOf(j))+': '+(this.siege[j]||0)).join(', '));
       return;
     }
     kampagneErgebnis(w==='s'?(sterne|0):0);
     if(L.art==='scheiben'){const n=this.st.sc?this.st.sc.length:0;
-      showOverlay('🏆 Geschafft!',n+' Scheiben in '+Math.round(this.bil.zeit||this.zeitGast||0)+' s · '+(this.bil.schuss.s||this.schussGast||0)+' Schüsse');return;}
+      showOverlay('🏆 Geschafft!',n+' Scheiben in '+Math.round(this.bil.zeit||this.zeitGast||0)+' s, '+(this.bil.schuss.s||this.schussGast||0)+' Schüsse');return;}
     const name=ki?ki.name:'Der Kommandant',stand=(this.siege.s||0)+' : '+(this.siege.k||0);
-    if(w==='s')showOverlay('🏆 Geschafft!',name+' ist besiegt · '+stand);
+    if(w==='s')showOverlay('🏆 Geschafft!',name+' ist besiegt, '+stand);
     else showOverlay('💪 Fast!',name+' gewinnt '+(this.siege.k||0)+' : '+(this.siege.s||0)+' — noch mal?');
   },
   // Gast → Host. nurZiel (Maus, Zielfinger): höchstens alle 40 ms, das Letzte kommt nach (pi läuft zuverlässig)
@@ -457,12 +458,12 @@ const gPanzer={
     const st=this.st,L=this.L||PZ_ARENA_STANDARD;
     const chip=(j,extra)=>{const p=st&&st.p[j];
       return '<div class="chip"><span class="cd" style="background:'+pzFarbe(st,j)+'"></span>'+esc(pzName(st,j))+(extra||'')
-        +' <span class="pzschild">'+(p?(p.lebt?'🛡'.repeat(Math.max(0,p.s)):'💤'):'')+'</span></div>';};
-    if(L.art==='arena'){$('pz-stand').innerHTML=orderIds().map(j=>chip(j,' '+'🏆'.repeat(this.siege[j]||0))).join('');return;}
+        +' <span class="pzschild">'+(p?(p.lebt?pzSym('schild').repeat(Math.max(0,p.s)):pzSym('pause')):'')+'</span></div>';};
+    if(L.art==='arena'){$('pz-stand').innerHTML=orderIds().map(j=>chip(j,' '+pzSym('pokal').repeat(this.siege[j]||0))).join('');return;}
     const kinder=st?Object.keys(st.p).filter(j=>st.team&&st.team[j]==='s'):[];
     let h=kinder.map(j=>chip(j)).join('');
     if(L.art==='scheiben'&&st&&st.sc){const weg=st.sc.filter(s=>s.weg).length;
-      h+='<div class="chip">🎯 '+weg+'/'+st.sc.length+' · ⏱ '+Math.floor((st.t||0)/60)+' s</div>';}
+      h+='<div class="chip">'+pzSym('zielscheibe')+weg+'/'+st.sc.length+'</div><div class="chip">'+pzSym('uhr')+Math.floor((st.t||0)/60)+' s</div>';}
     else if(st){h+='<div class="chip pzrunden">Runden '+(this.siege.s||0)+' : '+(this.siege.k||0)+'</div>'
       +Object.keys(st.p).filter(j=>st.team&&st.team[j]==='k').map(j=>chip(j)).join('');}
     $('pz-stand').innerHTML=h;
@@ -519,7 +520,8 @@ const gPanzer={
       x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1.5;x.beginPath();x.arc(zx,zy,7,0,7);
       x.moveTo(zx-11,zy);x.lineTo(zx-4,zy);x.moveTo(zx+4,zy);x.lineTo(zx+11,zy);x.moveTo(zx,zy-11);x.lineTo(zx,zy-4);x.moveTo(zx,zy+4);x.lineTo(zx,zy+11);x.stroke();}
     if(ich&&!ich.lebt&&this.lauf&&!this.over){x.fillStyle='rgba(255,255,255,.8)';x.font='800 17px system-ui';x.textAlign='center';x.fillText('Du schaust zu, bis die Runde endet …',PZ_W/2,PZ_H/2);}
-    if(st.sturm){x.fillStyle='rgba(159,211,255,.9)';x.font='800 13px system-ui';x.textAlign='left';x.fillText('🌪️ Sturm',10,PZ_H-10);}
+    if(st.sturm){x.fillStyle='rgba(159,211,255,.9)';x.font='800 13px system-ui';x.textAlign='left';
+      if(typeof Sym!=='undefined'&&Sym.zeichne(x,'sturm',18,PZ_H-15,14,'rgba(159,211,255,.9)'))x.fillText('Sturm',28,PZ_H-10);else x.fillText('🌪️ Sturm',10,PZ_H-10);}
     const pj=performance.now();this.puffs=(this.puffs||[]).filter(q=>pj-q.t<520);
     this.puffs.forEach(q=>{const a=(pj-q.t)/520,g=q.g*(0.7+0.6*a);x.globalAlpha=1-a;Bild.zeichne(x,'pz_puff',q.x,q.y,g,g);x.globalAlpha=1;});
     Saft.zeichne(x,1,PZ_W,PZ_H);

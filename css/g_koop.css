@@ -99,3 +99,6 @@
       background:#070b18;box-shadow:0 -6px 14px rgba(7,11,24,.9)}
     .kpwahl.laden .kpl-bereit{position:sticky;bottom:0;flex:none;box-shadow:0 -6px 14px rgba(7,11,24,.9)}   /* Bereit immer erreichbar */
   }
+  /* v16.62 (Symbole): Kristall-Leben als kleine Werft-Punkte, eng gesetzt. Mit vollem Symbolabstand war der Chip 346 px breit
+     und lief quer (Spalte 210 px) 20 px über (mobil_probe q844/q932). */
+  #kp-stand .kp-krist .sym-punkt{margin:0 .06em}

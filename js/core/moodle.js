@@ -250,7 +250,7 @@ function syncServerUI(){
   const mehrKurse=new Set(glList.map(x=>x.kurs)).size>1;   // v16.61: dann den Kurs dazuschreiben
   const opts=glList.length
     ?glList.map(x=>'<option value="'+x.id+'"'+(x.id===glId?' selected':'')+'>'+esc(x.name)
-      +(mehrKurse&&x.kursName?' · '+esc(x.kursName):'')+'</option>').join('')
+      +(mehrKurse&&x.kursName?' ('+esc(x.kursName)+')':'')+'</option>').join('')
     :'<option value="">Kein Server gefunden — Glossar im Kurs anlegen!</option>';
   ['home-glossary','set-glossary'].forEach(id=>{const el=$(id);if(el)el.innerHTML=opts;});
   const h=$('home-glossary');

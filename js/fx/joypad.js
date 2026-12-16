@@ -71,9 +71,11 @@ const Joypad={
   kreuz(el,o){
     if(!Joypad._echt(el))return Joypad.LEER;
     el.classList.add('jpad','jpkreuz');
-    el.innerHTML='<button type="button" data-d="0" aria-label="hoch">▲</button><button type="button" data-d="3" aria-label="links">◀</button>'
-      +'<span class="jpmitte" aria-hidden="true"></span><button type="button" data-d="1" aria-label="rechts">▶</button>'
-      +'<button type="button" data-d="2" aria-label="runter">▼</button>';
+    // v16.62: Werft-Symbole pfeil-* (Einbauplan symbole, Schritt 4: Steuerpads gefüllt), ohne symbole.js die Zeichen
+    const k=(d,n,z,l)=>'<button type="button" data-d="'+d+'" aria-label="'+l+'">'
+      +(typeof Sym!=='undefined'&&Sym.da('pfeil-'+n)?Sym.html('pfeil-'+n):z)+'</button>';
+    el.innerHTML=k(0,'hoch','▲','hoch')+k(3,'links','◀','links')+'<span class="jpmitte" aria-hidden="true"></span>'
+      +k(1,'rechts','▶','rechts')+k(2,'runter','▼','runter');
     let pid=null,mx=0,my=0,akt=null;
     const setz=d=>{if(d==null||d===akt)return;akt=d;o.onDir(d);};
     el.addEventListener('pointerdown',e=>{if(pid!=null)return;e.preventDefault();pid=e.pointerId;try{el.setPointerCapture(pid);}catch(_){}
