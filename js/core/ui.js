@@ -79,6 +79,7 @@ function refreshTiles(){
     const gn=c.querySelector('.gc-n');if(!gn||!gn.dataset)return;
     if(gn.dataset.o==null)gn.dataset.o=gn.textContent;
     gn.textContent=!soloMode?gn.dataset.o:soloGeist?'gegen deinen Geist':(typeof soloAllein!=='undefined'&&soloAllein)?'allein':'mit '+nameOf('bot');
+    botMini(gn);                                        // v16.65 Z66: Bot-Figur statt Emoji
   });
   $('menu-hint').textContent=isHost?'Du wählst das Spiel für alle.':nameOf('0')+' wählt das Spiel …';
   menuOrdnen();
@@ -183,7 +184,7 @@ function startGame(g,fromRemote){
   const tile=document.querySelector('.tile[data-g="'+g+'"]');
   if(tile&&tile.classList.contains('locked')){toast(tile.querySelector('.ds').textContent);return;}
   // v16.9: Zweierspiel bei mehr als zwei im Raum → erst Aufstellung (wer spielt, wer schaut zu)
-  if(!fromRemote&&!soloMode&&duellFaehig(g)&&playerCount()>2){publishCtrl({c:'auf',g});return;}
+  if(!fromRemote&&!soloMode&&duellFaehig(g)&&playerCount()>2&&!kampagneHat(g)){aufLv=0;publishCtrl({c:'auf',g});return;}   // v16.65: Level-Spiele wählen erst das Level (kampagne.js), dann die Aufstellung
   if(!fromRemote&&kampagneHat(g)){kampagneWahl(g);return;}   // v16.36: Spiel mit Leveln → erst die Levelwahl (Host/Solo)
   if(!fromRemote){publishCtrl({c:'game',g,duell:null});return;}    // Host: über ctrl (kommt via applyCtrl zurück)
   // v10.6: Poll-Spieler können ein 'menu'-ctrl überspringen (Snapshot trägt nur
@@ -276,6 +277,30 @@ function ergebnisRang(st,du,andere,sub,runde){
   showOverlay(w===myJid?'🏆 '+du:'✨ '+andere(nameOf(w)),sub,null,{art:w===myJid?'sieg':'andere',gewinner:[w],runde});
   return w;
 }
+// v16.63 (Z66, Zero „Kleine Bot-Figur“): In Sprechblase, Toast und Ergebnis steht vor dem Bot-Namen die kleine
+// Blender-Figur (bf_<bot>_ruhe, erstes Bild) statt des Emoji. Ersetzt nur Textknoten (Spielernamen bleiben Text);
+// Roster-Name, Canvas und Gewinner-Erkennung behalten „🐣 Pieps“. Ohne DOM oder ohne Bild bleibt das Emoji stehen.
+function botMini(el){
+  if(!el||typeof BOT_KADER==='undefined'||typeof BotFig==='undefined'||typeof document==='undefined'||typeof document.createTreeWalker!=='function')return 0;
+  const ketten=Object.values(BOT_KADER).map(k=>({s:k.emoji+' '+k.name,b:k.name.toLowerCase(),lang:k.emoji.length+1})).filter(x=>BotFig.url(x.b,'ruhe'));
+  if(!ketten.length)return 0;
+  const tw=document.createTreeWalker(el,4),knoten=[];while(tw.nextNode())knoten.push(tw.currentNode);   // 4 = NodeFilter.SHOW_TEXT
+  let n=0;
+  knoten.forEach(t=>{
+    let rest=t.nodeValue;const teile=[];
+    for(;;){let best=null,pos=-1;
+      ketten.forEach(x=>{const i=rest.indexOf(x.s);if(i>=0&&(pos<0||i<pos)){pos=i;best=x;}});
+      if(!best)break;
+      if(pos)teile.push(document.createTextNode(rest.slice(0,pos)));
+      const f=document.createElement('i');f.className='botfig botmini';f.dataset.bot=best.b;f.setAttribute('aria-hidden','true');
+      f.style.backgroundImage='url('+BotFig.url(best.b,'ruhe')+')';teile.push(f);n++;
+      rest=rest.slice(pos+best.lang);}
+    if(!teile.length)return;
+    if(rest)teile.push(document.createTextNode(rest));
+    teile.forEach(k=>t.parentNode.insertBefore(k,t));t.remove();
+  });
+  return n;
+}
 function ovSpruch(title,erg){
   const sp=$('ov-spruch');if(!sp)return;
   const e=ergebnisNorm(title,erg);
@@ -288,7 +313,7 @@ function ovSpruch(title,erg){
   const b=BotFig.name(),denk=SPIEL_DENKEN[gameId]&&(BOT_SPRUECHE_DENKEN[b]||{})[art];
   const liste=art&&(denk||(BOT_SPRUECHE[b]||{})[art]),k=BOT_KADER[soloStufe];
   sp.textContent=liste&&k?k.emoji+' '+k.name+': „'+liste[Math.floor(Math.random()*liste.length)]+'“':'';
-  sp.style.display=sp.textContent?'block':'none';
+  sp.style.display=sp.textContent?'block':'none';botMini(sp);
 }
 function ovFigur(title,erg){
   const f=$('ov-figur');if(!f)return;
@@ -325,7 +350,7 @@ function showOverlay(title,sub,btn,erg){
   if(e.art==='sieg'||e.art==='bestmarke'||/Rekord|geschafft/i.test(title))Klang.sieg();else Klang.ende();   // v16.2: Endmoment hörbar (weich, nie beschämend)
   Scorm.abschluss();                                   // v16.6: ein zu Ende gespieltes Spiel = „abgeschlossen“ im LMS
   Sym.text($('ov-title'),title);$('ov-sub').textContent=sub;   // v16.60 (U1): Präfix-Emoji → Symbol (Logik liest erg, nicht den Titel)
-  ovFigur(title,e);ovSpruch(title,e);
+  ovFigur(title,e);ovSpruch(title,e);botMini($('ov-title'));botMini($('ov-sub'));   // v16.63 Z66: Bot-Figur statt Emoji
   soloSiegAusErgebnis(title,e);
   Sym.text($('btn-rematch'),btn||((typeof soloAllein!=='undefined'&&soloAllein)?'🔁 Noch mal':'🔁 Rückspiel!'));   // v16.55: allein gibt es kein Rückspiel · v16.60: Symbol
   const host=isHost;

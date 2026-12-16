@@ -10,6 +10,8 @@
    · Zuschauer sehen alles, geben nichts ein. */
 let duell=null;                       // [a,b] des laufenden Zweierspiels (oder null)
 let aufSpiel='',aufTimer=null;        // laufende Aufstellung (Spiel-ID)
+let aufLv=0;                          // v16.65: vom Host gewähltes Level, reist mit dem Start nach der Aufstellung (Pong-Felder bei 3+ Spielern)
+function duellVorLevel(g){return !soloMode&&duellFaehig(g)&&playerCount()>2;}   // Level-Spiel mit Aufstellung: erst Level, dann wer spielt
 function duellIds(){const ids=orderIds();
   return (duell&&duell.length===2&&duell.every(j=>ids.includes(j)))?duell.slice():ids.slice(0,2);}
 function imDuell(){return duellIds().includes(myJid);}
@@ -65,7 +67,7 @@ function aufRender(){
   }else $('auf-hint').textContent=nameOf('0')+' startet, sobald sich genug gemeldet haben.';
 }
 function aufEnde(){clearInterval(aufTimer);aufTimer=null;aufSpiel='';}
-function aufLos(paar){const g=aufSpiel;aufEnde();publishCtrl({c:'game',g,duell:paar});}
+function aufLos(paar){const g=aufSpiel;aufEnde();publishCtrl({c:'game',g,duell:paar,lv:aufLv});}   // v16.65: lv 0 bei Spielen ohne Level = wie bisher
 function aufAuslosen(){
   const w=aufWillige().slice();for(let i=w.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[w[i],w[k]]=[w[k],w[i]];}
   toast('🎲 Ausgelost: '+nameOf(w[0])+' gegen '+nameOf(w[1]));aufLos(w.slice(0,2));

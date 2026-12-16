@@ -128,6 +128,7 @@ const gWort={
       $('wj-felder').innerHTML='';
       $('wj-info').innerHTML=(typeof soloMode!=='undefined'&&soloMode?'Prüfe die Antworten von '+esc(nameOf('bot'))+': ':'Prüft zusammen: ')
         +'Gilt das? Tippe 👎 bei Antworten, die nicht passen.';
+      if(typeof botMini==='function')botMini($('wj-info'));   // v16.65 Z66: Bot-Figur statt Emoji
       this._pruefSig='';
     }
     if(L.phase==='auf'){

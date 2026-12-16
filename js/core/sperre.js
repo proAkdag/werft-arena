@@ -165,6 +165,7 @@ const Sperre=(()=>{
     wartet=false;
     abmelden();
     if(el)return;
+    infoZu();                                          // ein offener Nachseh-Dialog läge sonst unter der Sperre
     bauen();
     traege=[];
     for(const k of Array.from(document.body.children)){
@@ -221,6 +222,67 @@ const Sperre=(()=>{
     try{$s('sperre-weiter').focus({preventScroll:true});}catch(e){}
     clog('Sperre: Lehrkraft-Code gezeigt');
   }
+  // Code nachsehen auf dem freigeschalteten Gerät (Zero 16.12.: „wenn ich den Lehrercode eingebe, kann ich auch
+  // irgendwo nochmal den aktuellen stundencode nachschauen?“ → „Ja“). Dieselbe Geste auf den Titel im Start- und
+  // Login-Bild, nie im Spiel. Richtiges Wort: kleiner Dialog mit dem Code des laufenden Blocks und seinem Ende
+  // (pruefe nimmt ihn bis Blockstart + 2 h). Falsches Wort: still zu. Die Freigabe dieses Geräts bleibt unberührt.
+  const NACHSEHEN=['s-login','s-home'];
+  let info=null,infoTraege=[],infoVorher=null;
+  function infoZu(){
+    if(!info)return;
+    info.remove();info=null;infoTraege.forEach(k=>k.inert=false);infoTraege=[];
+    const v=infoVorher;infoVorher=null;
+    if(v&&v.isConnected&&v.offsetParent)try{v.focus({preventScroll:true});}catch(e){}
+  }
+  function infoAuf(){
+    if(info||el)return;
+    infoVorher=document.activeElement;
+    info=document.createElement('div');info.id='sperre-info';
+    info.setAttribute('role','dialog');info.setAttribute('aria-modal','true');info.setAttribute('aria-labelledby','sperre-info-titel');
+    info.innerHTML='<div class="sperre-info-karte">'
+      +'<h2 id="sperre-info-titel">Lehrkraft</h2>'
+      +'<form id="sperre-info-form" autocomplete="off">'
+      +'<input id="sperre-info-wort" type="password" autocomplete="off" aria-label="Passwort" enterkeyhint="go"></form>'
+      +'<p id="sperre-info-code" hidden></p>'
+      +'<button class="btn btn-a" id="sperre-info-zu" type="button" hidden>Schließen</button>'
+      +'</div>';
+    document.body.appendChild(info);
+    for(const k of Array.from(document.body.children)){
+      if(k===info||k.id==='btn-voll'||k.classList.contains('pwa-hinweis')||k.inert||k.tagName==='SCRIPT')continue;
+      k.inert=true;infoTraege.push(k);
+    }
+    const f=$s('sperre-info-form'),wort=$s('sperre-info-wort');
+    f.addEventListener('submit',e=>{
+      e.preventDefault();
+      if(sha256Text(wort.value)!==ARENA_SIEGEL){infoZu();return;}
+      const b=block(),ende=new Date((b+GILT)*BLOCK);
+      const uhr=String(ende.getHours()).padStart(2,'0')+':'+String(ende.getMinutes()).padStart(2,'0');
+      const p=$s('sperre-info-code');
+      p.innerHTML='Code jetzt:<b></b>gilt bis '+uhr;     // b steht als eigene Zeile (sperre.css)
+      p.querySelector('b').textContent=schoen(code(b));
+      f.hidden=true;p.hidden=false;$s('sperre-info-zu').hidden=false;
+      try{$s('sperre-info-zu').focus({preventScroll:true});}catch(e){}
+      clog('Sperre: Code nachgesehen');
+    });
+    $s('sperre-info-zu').addEventListener('click',infoZu);
+    info.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();infoZu();}});
+    info.addEventListener('click',e=>{if(e.target===info)infoZu();});
+    try{wort.focus();}catch(e){}
+  }
+  function nachsehGeste(){
+    let n=0,erster=-Infinity;
+    NACHSEHEN.forEach(id=>{
+      const t=document.querySelector('#'+id+' .title');if(!t)return;
+      t.addEventListener('click',()=>{
+        if(el||info)return;
+        const a=document.querySelector('.screen.active');if(!a||NACHSEHEN.indexOf(a.id)<0)return;
+        const jetzt=performance.now();
+        if(jetzt-erster>FENSTER){n=0;erster=jetzt;}
+        if(++n>=TIPPER){n=0;infoAuf();}
+      });
+    });
+  }
+
   function nachsehen(){                               // abgelaufen? Im Menü sofort sperren, im Spiel erst beim Zurück
     if(!(ARENA_SPERRE&&ARENA_GEHEIM))return;           // SCORM, Einzeldatei: keine Sperre, also auch kein Abmelden (Z64)
     abmelden();
@@ -252,6 +314,7 @@ const Sperre=(()=>{
       ablauf=true;                                     // gesperrt gestartet: eine gespeicherte Anmeldung gilt nicht mehr (Z64)
       sperren();
     }
+    if(ARENA_SIEGEL)nachsehGeste();
     setInterval(nachsehen,60000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)nachsehen();});
     const mo=new MutationObserver(()=>{abmelden();if(wartet&&imMenue())sperren();});

@@ -1,13 +1,28 @@
 /* ════════════════ SPIEL 4 · PONG (nur 2 · Realtime) ═════════ */
 const PONG_GOAL=5;
+/* v16.65 FELDER (Liste S11, Codex P2): Im Raum wählt der Host das Feld über die Levelwahl (Muster Panzer-/Schlangen-
+   Arenen), im Solo sind es kleine Level mit Sternen. Jedes Feld ist spiegelgleich (links = rechts): Das Duell bleibt fair.
+   b: Blöcke [x,y,breite,höhe], der Ball prallt ab · t: offene Torbreite in px, der Rest der Torlinie ist Bande.
+   Die Bot-Liga zählt nur „Klassisch“ (solo.js soloWatch), wie bei Panzer nur die Arenen. Messung: _tests/pong_sim.js. */
+const PONG_LEVEL=[
+  {id:'P1',name:'Klassisch',kapitel:'Felder'},
+  {id:'P2',name:'Zwei Pfeiler',kapitel:'Felder',b:[[222,55,16,60],[222,185,16,60]]},
+  {id:'P3',name:'Enge Tore',kapitel:'Felder',t:150},
+];
+// Sterne aus Sicht des Kindes: Sieg 1, knapper Gegner 2, deutlich 3; verloren 0
+function pongSterne(ich,du){return ich>=PONG_GOAL?(du<=1?3:du<=3?2:1):0;}
 const gPong={
   title:'🏓 Pong',
+  level:PONG_LEVEL,levelFrei(){return true;},         // v16.65: alle Felder offen, der Host wählt
+  lv:0,
+  L(){return PONG_LEVEL[this.lv]||PONG_LEVEL[0];},
   W:460,H:300,PH:70,PW:10,R:7,
   st:null,myY:115,raf:0,lastPub:0,lastFrame:0,keys:{},over:false,
   net:null,dispB:null,hq:[],                           // v14.1 F1/F2: Extrapolations-Basis · Anzeige-Ball · Host-Eingabe-Queue
   amL(){return myJid===duellIds()[0];},              // v16.9: links spielt der Chef des Duells (Zuschauer: weder links noch rechts)
   spielt(){return imDuell();},
   init(){
+    this.lv=Math.max(0,Math.min(PONG_LEVEL.length-1,(typeof levelWahl==='function'?levelWahl():0)|0));
     this.st={bx:230,by:150,hy:115,jy:115,sh:0,sj:0,vx:0,vy:0,serve:60};
     this.myY=115;this.over=false;this.lastFrame=0;this.keys={};
     this.net=null;this.dispB=null;this.hq=[];this._ex=null;this._ey=null;
@@ -54,17 +69,9 @@ const gPong={
     if(istChef()&&!this.over){
       if(s.serve>0)s.serve-=dt;
       else{
-        s.bx+=s.vx*dt;s.by+=s.vy*dt;
-        if(s.by<this.R){s.by=this.R;s.vy=Math.abs(s.vy);}
-        if(s.by>this.H-this.R){s.by=this.H-this.R;s.vy=-Math.abs(s.vy);}
-        const PH=this.ph();
-        if(s.bx-this.R<28&&s.bx>18&&s.by>s.hy-6&&s.by<s.hy+PH+6&&s.vx<0){
-          s.vx=-s.vx*1.05;s.vy+=((s.by-(s.hy+PH/2))/PH)*3;}
-        if(s.bx+this.R>432&&s.bx<442&&s.by>s.jy-6&&s.by<s.jy+PH+6&&s.vx>0){
-          s.vx=-s.vx*1.05;s.vy+=((s.by-(s.jy+PH/2))/PH)*3;}
-        s.vx=Math.max(-11,Math.min(11,s.vx));s.vy=Math.max(-8,Math.min(8,s.vy));
-        if(s.bx<-10){s.sj++;this.score();if(s.sj>=PONG_GOAL)this.finish();else this.serve(1);}
-        if(s.bx>this.W+10){s.sh++;this.score();if(s.sh>=PONG_GOAL)this.finish();else this.serve(-1);}
+        const pkt=this.schritt(dt);
+        if(pkt==='j'){s.sj++;this.score();if(s.sj>=PONG_GOAL)this.finish();else this.serve(1);}
+        if(pkt==='h'){s.sh++;this.score();if(s.sh>=PONG_GOAL)this.finish();else this.serve(-1);}
       }
     }
     // v14.1 F1 (Plan Teil C): dead reckoning — der Gast rechnet den Ball mit der
@@ -94,16 +101,50 @@ const gPong={
     const iv=istChef()?33:40;
     if(this.spielt()&&t-this.lastPub>=iv){   // v16.9: Zuschauer senden nichts
       this.lastPub=Math.max(this.lastPub+iv,t-iv);   // v16.44 T1: Soll-Raster statt '>33' (24,8/s)
-      if(istChef())rtSendSchnell({t:'ps',s:{bx:s.bx,by:s.by,vx:s.vx,vy:s.vy,hy:s.hy,jy:s.jy,sh:s.sh,sj:s.sj,sv:s.serve>0?1:0}});
+      if(istChef())rtSendSchnell({t:'ps',s:{bx:s.bx,by:s.by,vx:s.vx,vy:s.vy,hy:s.hy,jy:s.jy,sh:s.sh,sj:s.sj,sv:s.serve>0?1:0,lv:this.lv}});
       else rtSendSchnell({t:'py',y:this.myY});
     }
     this.draw();
+  },
+  // Ballphysik eines Takts (nur Chef; ohne DOM, damit _tests/pong_sim.js sie misst). Rückgabe 'h'/'j' = Punkt links/rechts.
+  // Teilschritte halten den Ball auch bei großem dt aus Pfeilern und Banden heraus.
+  schritt(dt){
+    const s=this.st,R=this.R,H=this.H,W=this.W,L=this.L(),PH=this.ph();
+    const n=!(L.b||L.t)?1:Math.max(1,Math.ceil(Math.max(Math.abs(s.vx),Math.abs(s.vy))*dt/6)),d=dt/n;   // „Klassisch“: ein Schritt wie bis v16.64
+    for(let k=0;k<n;k++){
+      const px=s.bx,py=s.by;
+      s.bx+=s.vx*d;s.by+=s.vy*d;
+      if(s.by<R){s.by=R;s.vy=Math.abs(s.vy);}
+      if(s.by>H-R){s.by=H-R;s.vy=-Math.abs(s.vy);}
+      for(const [x,y,b,h] of (L.b||[])){                // Pfeiler: von der Seite → vx kippt, von oben/unten → vy kippt
+        if(s.bx+R>x&&s.bx-R<x+b&&s.by+R>y&&s.by-R<y+h){
+          if(px+R<=x||px-R>=x+b){s.vx=-s.vx;s.bx=s.vx<0?x-R:x+b+R;}
+          else{s.vy=-s.vy;s.by=s.vy<0?y-R:y+h+R;}}
+      }
+      if(L.t&&Math.abs(s.by-H/2)>L.t/2){                // Bande neben dem engen Tor
+        // Die Bande spielt den Ball auf die Mitte des Gegentors: Sonst läuft er als Billardbahn zwischen den Banden,
+        // keiner trifft, keiner punktet (Sim: Partien über 20 min). So muss der Gegner ihn halten.
+        // Ziel über Kreuz: von der oberen Bande in die untere Torhälfte und umgekehrt (genau Mitte hält ein stehender Schläger ewig)
+        const zumTor=v=>(H/2-Math.sign(s.by-H/2)*(L.t/2-15)-s.by)*Math.abs(v)/(W-2*R-8);
+        if(s.bx-R<4&&s.vx<0){s.bx=4+R;s.vx=Math.abs(s.vx);s.vy=zumTor(s.vx);}
+        if(s.bx+R>W-4&&s.vx>0){s.bx=W-4-R;s.vx=-Math.abs(s.vx);s.vy=zumTor(s.vx);}
+      }
+      if(s.bx-R<28&&s.bx>18&&s.by>s.hy-6&&s.by<s.hy+PH+6&&s.vx<0){
+        s.vx=-s.vx*1.05;s.vy+=((s.by-(s.hy+PH/2))/PH)*3;}
+      if(s.bx+R>432&&s.bx<442&&s.by>s.jy-6&&s.by<s.jy+PH+6&&s.vx>0){
+        s.vx=-s.vx*1.05;s.vy+=((s.by-(s.jy+PH/2))/PH)*3;}
+      s.vx=Math.max(-11,Math.min(11,s.vx));s.vy=Math.max(-8,Math.min(8,s.vy));
+      if(s.bx<-10)return 'j';
+      if(s.bx>W+10)return 'h';
+    }
+    return '';
   },
   onRt(from,d){
     const s=this.st;if(!s)return;
     if(d.t==='py'){if(istChef()&&from===duellGegner(myJid))s.jy=d.y;return;}   // v16.9: nur der Chef nimmt das Gegner-Paddel
     if(d.t==='ps'&&!istChef()){
       if(!this.spielt())s.jy=d.s.jy;                  // v16.9: Zuschauer sehen auch das rechte Paddel
+      if(d.s.lv!=null&&d.s.lv!==this.lv)this.lv=d.s.lv|0;   // v16.65: Feld des Hosts gilt
       const sc=(s.sh!==d.s.sh||s.sj!==d.s.sj);
       s.bx=d.s.bx;s.by=d.s.by;s.hy=d.s.hy;s.sh=d.s.sh;s.sj=d.s.sj;
       s.serve=d.s.sv?30:0;
@@ -111,7 +152,8 @@ const gPong={
       // Ein vx-Vorzeichenwechsel = Paddel-Treffer: EREIGNIS, hart übernehmen —
       // sonst zieht der Lerp den Ball sichtbar durchs Paddel (nur Wand-Bounces
       // simuliert der Gast selbst, die bleiben weich).
-      const flip=this.net&&Math.sign(this.net.vx)!==Math.sign(d.s.vx||0);
+      const flip=this.net&&(Math.sign(this.net.vx)!==Math.sign(d.s.vx||0)
+        ||(this.L().b&&Math.sign(this.net.vy)!==Math.sign(d.s.vy||0)));   // v16.65: Abprall am Pfeiler auch hart übernehmen
       this.net={bx:d.s.bx,by:d.s.by,vx:d.s.vx||0,vy:d.s.vy||0,at:performance.now()};
       if(sc||d.s.sv||flip)this.dispB=null;             // Punkt/Aufschlag/Treffer: hart neu aufsetzen
       if(sc)this.score();
@@ -133,6 +175,8 @@ const gPong={
     const sj=this.st.sh>=PONG_GOAL?duellIds()[0]:duellIds()[1];duellEnde(sj);   // v16.9
     const iWin=sj===myJid;
     const opp=sj;
+    const L=this.amL(),ich=L?this.st.sh:this.st.sj,du=L?this.st.sj:this.st.sh;
+    if(this.spielt()&&typeof kampagneErgebnis==='function')kampagneErgebnis(pongSterne(ich,du));   // v16.65: Sterne (nur Solo gespeichert)
     setTimeout(()=>{if(game===gPong)showOverlay(iWin?'🏆 Du gewinnst!':'✨ '+nameOf(opp)+' gewinnt!',
       this.st.sh+' : '+this.st.sj);},500);
   },
@@ -151,7 +195,11 @@ const gPong={
       Saft.schuettel(9);Saft.blitz(links?duellFarbe(0):duellFarbe(1),0.18);Klang.punkt();
     }
     f.score=key;
-    if(s.serve<=0&&f.vx&&dx&&Math.sign(dx)!==Math.sign(f.vx)){   // Schläger-Treffer
+    const PHe=this.ph(),aufHoehe=y=>s.by>y-8&&s.by<y+PHe+8;   // v16.65: Abprall an Pfeiler/Bande ist kein Treffer (kein Funke in Spielerfarbe)
+    const sp=this.spielt(),li=sp&&this.amL()?this.myY:s.hy,re=sp&&!this.amL()?this.myY:s.jy;   // wie gezeichnet
+    const amSchlaeger=(s.bx<70&&aufHoehe(li))||(s.bx>this.W-70&&aufHoehe(re));
+    if(s.serve<=0&&f.vx&&dx&&Math.sign(dx)!==Math.sign(f.vx)&&!amSchlaeger){Saft.funken(s.bx,s.by,'#c9c0ff',6,2,18);Klang.wand();}
+    if(s.serve<=0&&f.vx&&dx&&Math.sign(dx)!==Math.sign(f.vx)&&amSchlaeger){   // Schläger-Treffer
       const farbe=dx>0?duellFarbe(0):duellFarbe(1);
       Saft.funken(s.bx,s.by,farbe,18,3.5);Saft.schuettel(3.5);Klang.treffer(dx>0?520:600);
     }
@@ -175,6 +223,13 @@ const gPong={
     // Mittellinie leuchtend gestrichelt
     Saft.leucht(ctx,'#7d8db0',8,()=>{ctx.strokeStyle='rgba(160,175,215,.45)';ctx.lineWidth=2;ctx.setLineDash([8,10]);
       ctx.beginPath();ctx.moveTo(W/2,6);ctx.lineTo(W/2,H-6);ctx.stroke();ctx.setLineDash([]);});
+    const Lv=this.L();                                 // v16.65: Pfeiler und Banden des Felds
+    (Lv.b||[]).forEach(([x,y,b,h])=>Saft.leucht(ctx,'#9a8cff',14,()=>{ctx.fillStyle='rgba(154,140,255,.85)';
+      ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,b,h,5):ctx.rect(x,y,b,h);ctx.fill();}));
+    if(Lv.t){const o=H/2-Lv.t/2,u=H/2+Lv.t/2;
+      Saft.leucht(ctx,'#9a8cff',12,()=>{ctx.strokeStyle='rgba(154,140,255,.9)';ctx.lineWidth=5;ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(3,3);ctx.lineTo(3,o);ctx.moveTo(3,u);ctx.lineTo(3,H-3);
+        ctx.moveTo(W-3,3);ctx.lineTo(W-3,o);ctx.moveTo(W-3,u);ctx.lineTo(W-3,H-3);ctx.stroke();ctx.lineCap='butt';});}
     const L=this.amL(),PH=this.ph();
     const schl=(x,y,farbe)=>Saft.leucht(ctx,farbe,18,()=>{ctx.fillStyle=farbe;
       ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,this.PW,PH,5):ctx.rect(x,y,this.PW,PH);ctx.fill();});

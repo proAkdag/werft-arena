@@ -103,5 +103,6 @@
      und lief quer (Spalte 210 px) 20 px über (mobil_probe q844/q932). */
   #kp-stand .kp-krist .sym-punkt{margin:0 .06em}
   /* Teamaufgabe (Z64): ruhiger Chip, gedaempft; geschafft leuchtet er gold (kein Zaehler, nie Strafe) */
+  #kp-stand .kp-helden{display:contents}   /* Hülle der Helden-Chips; nur Handy quer eigene Spalte (joypad.css) */
   #kp-stand .kp-aufgabe{opacity:.78;border:1px dashed rgba(255,216,74,.35)}
   #kp-stand .kp-aufgabe.ok{opacity:1;color:#ffd84a;border:1px solid #ffd84a;box-shadow:0 0 10px rgba(255,216,74,.45)}

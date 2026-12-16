@@ -55,13 +55,28 @@
   @media (orientation:landscape) and (max-height:500px){
     .jpstick{width:136px;height:136px;left:max(6px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom))}
     html.jp-an #s-play>#g-panzer{padding-left:146px;--seite:150px;--frei:calc(100vw - 370px)}
-    /* Kristallwacht: rechts stehen sieben Chips, bei 150 px untereinander zu hoch → 210 px und Feld nach der Breite */
-    html.jp-an #s-play>#g-koop{padding-left:146px;--seite:210px;column-gap:72px}
+    /* Kristallwacht v16.65 (Feldbefund Zero, 915 × 412: Fähigkeiten deckten die Chips zu). Links 190 px für Stick und Helden-Chips,
+       rechts 224 px für die übrigen Chips, Lücke 14 px; das Feld bleibt so breit wie vorher (100vw − 460 px). */
+    html.jp-an #s-play>#g-koop{padding-left:190px;--seite:224px;column-gap:14px}
     html.jp-an #g-koop .kpbuehne{width:min(calc(100vw - 460px),calc((100dvh - 105px)*1.5))}
     html.jp-an #g-panzer>.hint,html.jp-an #g-koop>.hint{display:none}
     html.jp-an #pz-feuer{width:80px;height:80px;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
-    html.jp-an .kpfaeh{left:calc(100% + 8px);right:auto}
-    html.jp-an .kpf-name{left:auto;right:calc(100% + 6px)}
+    /* Fähigkeiten als Reihe fest unten rechts am rechten Daumen, gegenüber dem Stick, unter den Chips.
+       Namensschilder beim Lernen über dem Knopf, gestaffelt, damit zwei Schilder nicht aneinanderstoßen.
+       Prüfung: mobil_probe „Bedienelement überdeckt Anzeige“. */
+    html.jp-an .kpfaeh{position:fixed;left:auto;top:auto;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));
+      transform:none;flex-direction:row;gap:8px;z-index:30}
+    html.jp-an .kpf-name{right:auto;top:auto;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%)}
+    html.jp-an #kp-f1 .kpf-name{bottom:calc(100% + 52px)}
+    html.jp-an #kp-f2 .kpf-name{bottom:calc(100% + 28px)}
+    html.jp-an #kp-stand{gap:5px;align-self:start}
+    html.jp-an #kp-stand .chip{padding:4px 10px}
+    /* Helden-Chips (bis vier) links über dem Stick, wo quer sonst nichts steht; lange Namen kürzen, die Stufe bleibt sichtbar */
+    html.jp-an #kp-stand .kp-helden{position:fixed;left:max(6px,env(safe-area-inset-left));top:64px;width:178px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;z-index:2}
+    html.jp-an #kp-stand .kp-helden .chip{max-width:100%;min-width:0;white-space:nowrap}
+    html.jp-an #kp-stand .kp-helden .cd{flex:none}
+    html.jp-an #kp-stand .kp-txt{display:flex;align-items:center;min-width:0}
+    html.jp-an #kp-stand .kp-nm{overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:.25em}
     html.jp-an .botecke{left:146px;bottom:max(2px,env(safe-area-inset-bottom))}
     .jpkreuz{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}
     .jpkreuz button{width:46px;height:46px}

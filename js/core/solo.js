@@ -227,7 +227,7 @@ function soloWatch(t){
   }
   else if(gameId==='pong'&&gPong.over&&gPong.st){
     if(m.wPong!==gPong.st){m.wPong=gPong.st;
-      soloSieg('pong',gPong.st.sh>=PONG_GOAL);}        // Kind = roster[0] = links
+      if(!(gPong.lv|0))soloSieg('pong',gPong.st.sh>=PONG_GOAL);}   // Kind = roster[0] = links · v16.65: nur „Klassisch“ zählt für die Liga
   }
   else if(gameId==='tron'){
     if(!gTron.ended)m.wTron=false;

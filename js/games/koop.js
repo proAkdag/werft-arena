@@ -1061,9 +1061,10 @@ const gKoop={
       +'<div class="chip">'+kpSym('welle')+'Welle '+Math.min(st.welle,N)+' von '+N+'</div>'
       +(ich&&ich.held&&st.held?'<div class="chip">'+kpSym('gold')+Math.floor(ich.gold)+'</div>'+(ich.fp?'<div class="chip kp-punkt">'+kpSym('plus')+ich.fp+' Punkt'+(ich.fp>1?'e':'')+'</div>':''):'')
       +(st.held&&st.L.laden&&kpLadenOffen(st)&&this.ladenZu&&(st.welle>1||st.L.torWahl)?'<button type="button" class="chip kp-laden-auf">'+kpSym('laden')+'Laden</button>':'')
-      +this.kinder().map(j=>{const p=st.w[j],H=p&&p.held&&KP_HELDEN[p.held];
-        return '<div class="chip"><span class="cd" style="background:'+colorOf(j)+'"></span>'+(H?H.em+' ':'')+(j===myJid?'Du':esc(nameOf(j)))+
-          (H?': St. '+p.stufe+(p.tot>0?' '+kpSym('pause'):''):' '+((p&&p.pkt)||0))+'</div>';}).join('');
+      // Helden-Chips in eigener Hülle: sonst display:contents (wie vorher), Handy quer eine Spalte über dem Stick (joypad.css, v16.65)
+      +'<div class="kp-helden">'+this.kinder().map(j=>{const p=st.w[j],H=p&&p.held&&KP_HELDEN[p.held];
+        return '<div class="chip"><span class="cd" style="background:'+colorOf(j)+'"></span><span class="kp-txt">'+(H?H.em+' ':'')+'<span class="kp-nm">'+(j===myJid?'Du':esc(nameOf(j)))+'</span>'+
+          (H?': St. '+p.stufe+(p.tot>0?' '+kpSym('pause'):''):' '+((p&&p.pkt)||0))+'</span></div>';}).join('')+'</div>';
     const A=st.auf&&KP_AUFGABE[st.auf.id];
     if(A)html+='<div class="chip kp-aufgabe'+(st.auf.ok?' ok':'')+'" title="'+esc(A.text)+'" aria-label="Teamaufgabe: '+esc(A.text)+(st.auf.ok?' Geschafft.':'')+'">'+kpSym(A.sym)+esc(A.kurz)+(st.auf.ok?kpSym('stern'):'')+'</div>';
     if(html===this.standKey)return;this.standKey=html;

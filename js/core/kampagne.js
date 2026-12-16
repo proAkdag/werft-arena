@@ -93,7 +93,8 @@ function kampagneWahl(g){
     b.onclick=()=>{
       if(!frei){toast((typeof soloAllein!=='undefined'&&soloAllein)&&!alleinLevelOffen(G,i)?'Dieses Level braucht einen Gegner. Spiel es mit Bot oder Mitspielern.':'Erst das Level davor schaffen.');return;}
       $('lvwahl').style.display='none';
-      publishCtrl({c:'game',g,duell:null,lv:i});
+      if(typeof duellVorLevel==='function'&&duellVorLevel(g)){aufLv=i;publishCtrl({c:'auf',g});}   // v16.65: Zweierspiel bei 3+ → Aufstellung, Level reist mit
+      else publishCtrl({c:'game',g,duell:null,lv:i});
     };
     box.appendChild(b);
   });
@@ -104,7 +105,7 @@ function kampagneOverlay(){
   const r=kpgRunde,st=$('ov-sterne'),w=$('btn-ov-weiter');
   st.style.display='none';w.style.display='none';
   if(!r||r.g!==gameId||!kampagneHat(gameId))return;
-  if(/Rückspiel/.test($('btn-rematch').textContent))$('btn-rematch').textContent='🔁 Noch mal';   // v16.37 (Bestellung stern 6, bojen 3): dasselbe Level neu
+  if(/Rückspiel/.test($('btn-rematch').textContent))Sym.text($('btn-rematch'),'🔁 Noch mal');   // v16.65: Symbol statt Emoji   // v16.37 (Bestellung stern 6, bojen 3): dasselbe Level neu
   const L=kpgLevel(gameId,r.i);                        // v16.42 (Bestellung kristall K1): Level ohne Sterne zeigen keine
   if(!(L&&L.ohneSterne)){const mx=kpgMax(gameId,r.i);st.innerHTML=kpgSternHtml(r.s,mx);st.setAttribute('aria-label',r.s+' von '+mx+' Sternen');st.style.display='block';}
   const n=r.i+1;
@@ -114,5 +115,5 @@ function kampagneOverlay(){
 }
 function kampagneWeiter(){
   if(!kpgRunde)return;const g=gameId,n=kpgRunde.i+1;
-  publishCtrl({c:'game',g,duell:null,lv:n});
+  publishCtrl({c:'game',g,duell:(typeof duell!=='undefined'&&duell)||null,lv:n});   // v16.65: nächstes Level mit demselben Paar
 }

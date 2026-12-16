@@ -306,14 +306,14 @@
   .flbrett.mitbild .fz.t{background:linear-gradient(rgba(255,138,95,.35),rgba(255,138,95,.35)),var(--fl-w) center/cover}
   .flbrett.mitbild .fz.v{background:linear-gradient(rgba(185,70,58,.55),rgba(185,70,58,.55)),var(--fl-w) center/cover}
   .flbrett.mitbild .fz.t::after,.flbrett.mitbild .fz.v::after{content:'';position:absolute;inset:0;background:var(--fl-t) center/contain no-repeat}
-  .bobombe .bobild{display:block;width:120px;height:120px;background:var(--bo-n) 0 0/1440px 120px no-repeat;animation:bofunke .9s steps(12) infinite}
+  .bobombe .bobild{display:block;width:120px;height:120px;background:var(--bo-n) 0 0/1200% 100% no-repeat;animation:bofunke .9s steps(12) infinite}   /* v16.65: Prozent wie Pokal */
   .bobombe.heiss .bobild{background-image:var(--bo-h)}
   .bobombe.knall .bobild{background:var(--bo-p) center/contain no-repeat;animation:none}
-  @keyframes bofunke{to{background-position:-1440px 0}}
+  @keyframes bofunke{to{background-position:109.0909% 0}}
   .ovfigur{display:none;width:128px;height:128px;margin:0 auto 4px;background-repeat:no-repeat}
-  .ovfigur.pokal{display:block;background-size:3072px 128px;animation:ovpokal 2.2s steps(24) infinite}
+  .ovfigur.pokal{display:block;background-size:2400% 100%;animation:ovpokal 2.2s steps(24) infinite}   /* v16.65: in Prozent, sonst schneidet die kleinere Box (quer 84 px) das 128er-Bild ab (Feldbefund Zero) */
   .ovfigur.still{display:block;background-size:contain;background-position:center;animation:ovwipp 2.4s ease-in-out infinite}
-  @keyframes ovpokal{to{background-position:-3072px 0}}
+  @keyframes ovpokal{to{background-position:104.3478% 0}}   /* 24/23: Schritt k zeigt Bild k, unabhängig von der Boxgröße */
   @keyframes ovwipp{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
   @media (prefers-reduced-motion:reduce){.bobombe .bobild,.ovfigur{animation:none!important}}
 
@@ -325,6 +325,7 @@
   .botfig[data-bot="kuno"]{animation-duration:1.7s}.botfig[data-bot="omega"]{animation-duration:1.45s}
   .botfig[data-bot="flinka"]{animation-duration:.85s}.botfig[data-bot="pieps"]{animation-duration:1s}
   @keyframes botfig{from{background-position:0 0}to{background-position:109.0909% 0}}
+  .botfig.botmini{width:1.75em;height:1.75em;vertical-align:middle;margin:-.6em .1em -.5em -.15em;animation:none}   /* v16.63 Z66: Figur in der Textzeile, still (erstes Bild) */
   .botfig.botbild{width:46px;height:46px;vertical-align:middle;margin:-8px 8px -8px -4px}
   .botecke{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:40;pointer-events:none}
   .botecke .botfig{width:92px;height:92px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
