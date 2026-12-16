@@ -9,6 +9,10 @@
 // statt mit der (drift-anfälligen) Geräteuhr.
 let srvOffset=0;
 const srvNow=()=>Date.now()+srvOffset;
+// v16.63 Schulweg: In der PWA (andere Herkunft) ist der Date-Header nicht lesbar. Dann gleicht glRead die Uhr am
+// eigenen frischen Eintrag ab (glUhrAbgleich). Bis eine der beiden Quellen da war, rechnet der Sweep höchstens mit
+// dem jüngsten Eintrag als „jetzt“ (glSweepStale): Eine vorgehende Geräteuhr hielte sonst frische Einträge für verwaist.
+let srvUhrQuelle='';                                   // '' · 'date' · 'eintrag'
 function wsCall(fn,params){
   const url=cfg.base.replace(/\/+$/,'')+'/webservice/rest/server.php';
   const parts=['wstoken='+encodeURIComponent(cfg.token),
@@ -24,7 +28,7 @@ function wsCall(fn,params){
   return fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
     body:parts.join('&'),signal:ac?ac.signal:undefined}).then(r=>{done();
       try{const d=r.headers&&r.headers.get&&r.headers.get('date');
-        if(d){const p=Date.parse(d);if(p)srvOffset=p-Date.now();}}catch(e){}
+        if(d){const p=Date.parse(d);if(p){srvOffset=p-Date.now();srvUhrQuelle='date';}}}catch(e){}
       // Test-Gerüste kennen oft nur json(): dann ohne Größe
       return typeof r.text==='function'?r.text().then(t=>{bytes=t.length;return JSON.parse(t);}):r.json();}).then(j=>{
       if(j&&j.exception)throw new Error(j.message||j.exception);netGl(Date.now()-t0,true);if(typeof glMess==='function')glMess(fn,Date.now()-t0,true,bytes);return j;})
@@ -72,6 +76,28 @@ function glBuchstabe(bereich){
   return '';
 }
 function glPraefix(bereich){const b=glBuchstabe(bereich);return (b?b+'_':'')+MB+bereich+'_';}
+// ── v16.63 SCHULWEG + T8: Kurs statt Glossar, mehrere Arena-Glossare je Kurs (_arbeit/pwa/SCHULWEG_PLAN.md, Schnittstelle) ──
+// Arena-Glossar = „arena“ im Namen. Hat der gewählte Kurs mehrere, liegt die Lobby im ersten (kleinste ID) und jeder
+// Raum fest in arena[floor(code/24) % n]: alle Geräte rechnen dasselbe, ohne Lastwahl und ohne Glossar-ID im QR.
+// Genau ein Arena-Glossar = Verhalten wie vor v16.63. glId bleibt das Lobby-Glossar (0 = keins, auch: Kurs noch zu wählen).
+let glKurse=[],glKurs=0,glArena=[],glAlle=[],glLaden=null;
+const glRaumFest={};                                   // Raumcode → Glossar, in dem glFindRoom ihn fand
+function glFuer(bereich){
+  if(glRaumFest[bereich])return glRaumFest[bereich];
+  if(glArena.length>1&&/^\d{5}$/.test(bereich||''))return glArena[Math.floor(parseInt(bereich,10)/24)%glArena.length];
+  return glId;
+}
+// Uhr am eigenen Eintrag: Moodle stempelt timemodified beim Schreiben; die Geräte-Uhr beim Absenden kennt glPut.
+// Abweichung = Serverzeit − Geräte-Uhr (Fehler höchstens Laufzeit + 1 s Rundung). Nur ohne Date-Header.
+const glSchreibT={};
+function glUhrAbgleich(e){
+  if(srvUhrQuelle==='date')return;
+  const k=(e.concept||'').replace(/_\d+$/,''),t=glSchreibT[k];
+  if(!t||glIds[k]!==e.id||!e.timemodified||Date.now()-t>60000)return;
+  srvOffset=e.timemodified*1000-t;
+  if(srvUhrQuelle!=='eintrag')clog('Uhr am eigenen Eintrag abgeglichen:',Math.round(srvOffset/1000),'s');
+  srvUhrQuelle='eintrag';
+}
 // Begriff ohne Fach-Buchstaben, wenn er zur Arena gehört (WA2_…), sonst ''.
 function glKern(c){
   c=c||'';
@@ -93,11 +119,12 @@ async function glRead(bereich){
   let all=[];
   const letter=glBuchstabe(bereich)||'ALL';             // v16.61 Z59: nur das eigene Fach
   for(let from=0;from<GL_MAX;from+=200){
-    const r=await wsCall('mod_glossary_get_entries_by_letter',{id:glId,letter,from,limit:200});
+    const r=await wsCall('mod_glossary_get_entries_by_letter',{id:glFuer(bereich),letter,from,limit:200});
     const es=(r&&r.entries)||[];
     all=all.concat(es);
     if(es.length<200||(r&&r.count&&all.length>=r.count))break;
   }
+  for(const e of all)glUhrAbgleich(e);
   if(letter==='ALL')glZaehlung(all);                     // der Füllstand zählt nur volle Lesungen
   else if(typeof glFachGelesen==='function')glFachGelesen(letter,all);                       // glossar.js: Fachgröße, filtert der Server?
   if(all.length>=GL_MAX)clog('⚠ Glossar über Lesebudget ('+GL_MAX+') — Sweep/Aufräumen nötig, Einträge dahinter sind UNSICHTBAR');
@@ -138,10 +165,11 @@ async function glPut(bereich,slot,obj,alteForm){
   const prefix=(alteForm?MB+bereich+'_':glPraefix(bereich))+slot;
   const concept=prefix+'_'+now();
   const def='WADATA:'+b64enc(JSON.stringify(obj));
+  const t0=Date.now();
   const a=await wsCall('mod_glossary_add_entry',
-    {glossaryid:glId,concept:concept,definition:def,definitionformat:1});
+    {glossaryid:glFuer(bereich),concept:concept,definition:def,definitionformat:1});
   const eid=a&&a.entryid;
-  const old=glIds[prefix];if(eid)glIds[prefix]=eid;
+  const old=glIds[prefix];if(eid){glIds[prefix]=eid;glSchreibT[prefix]=t0;}
   if(old&&old!==eid){try{await wsCall('mod_glossary_delete_entry',{entryid:old});}catch(e){}}
   return eid;
 }
@@ -169,19 +197,25 @@ async function glSweepStale(excludeRoom){
   // zerstörte laufende Räume anderer Klassen. v12.0-Lehre (TermWarriors v0.5.1):
   // Auch EIGENE frische Einträge sind tabu — die Lobby schreibt laufend eigene
   // Slots. Es fällt NUR Verwaistes (10 min · DATA nie, egal von wem).
-  if(!glId)return 0;
+  // v16.63: beim Raumöffnen das Glossar des Raums (bei mehreren Arena-Glossaren nicht das der Lobby)
+  const gid=excludeRoom?glFuer(excludeRoom):glId;
+  if(!gid)return 0;
   const STALE_S=600;
   // v13.5 (Codex A8): volle Pagination — das 200er-Fenster übersah alte Leichen,
   // sobald das Glossar wuchs, und genau die sollten ja fallen. v13.8: Budget GL_MAX.
   let all=[];
   for(let from=0;from<GL_MAX;from+=200){
-    const r=await wsCall('mod_glossary_get_entries_by_letter',{id:glId,letter:'ALL',from,limit:200});
+    const r=await wsCall('mod_glossary_get_entries_by_letter',{id:gid,letter:'ALL',from,limit:200});
     const es=(r&&r.entries)||[];
     all=all.concat(es);
     if(es.length<200||(r&&r.count&&all.length>=r.count))break;
   }
-  glZaehlung(all);
-  let n=0;const nowS=Math.floor(srvNow()/1000);        // v13.5 (Codex A9): Serverzeit, nicht Geräteuhr
+  if(gid===glId)glZaehlung(all);                      // der Füllstand gilt dem Lobby-Glossar
+  let n=0;let nowS=Math.floor(srvNow()/1000);          // v13.5 (Codex A9): Serverzeit, nicht Geräteuhr
+  // v16.63: Uhr noch nicht abgeglichen (PWA ohne Date-Header, noch kein eigener Eintrag): „jetzt“ ist höchstens der
+  // jüngste Eintrag im Glossar. Der liegt nie nach der Serverzeit, also hält eine vorgehende Geräteuhr nichts Frisches
+  // für verwaist. Im leeren oder stillen Glossar fällt dann eben weniger.
+  if(!srvUhrQuelle)nowS=Math.min(nowS,all.reduce((m,e)=>Math.max(m,e.timemodified||e.timecreated||0),0));
   // v16.0: Schülerkonten dürfen nur EIGENE Einträge löschen. Früher feuerte jedes
   // Gerät für jede fremde Leiche einen (scheiternden) Lösch-Aufruf — bei einem nie
   // aufgeräumten Glossar Hunderte Aufrufe neben dem Raumaufbau. Jetzt: Scheitert
@@ -203,7 +237,7 @@ async function glSweepStale(excludeRoom){
   }
   if(n)clog('Sweep:',n);
   // v16.58 (Nebenbefund Zero 16.12.: „Füllstand 8, davon 7 älter“): die Zählung lief VOR dem Löschen — danach abziehen
-  if(glStand&&n){glStand.gesamt-=n;glStand.arena-=n;glStand.alt=Math.max(0,glStand.alt-n);glStand.geraeumt=n;}
+  if(glStand&&n&&gid===glId){glStand.gesamt-=n;glStand.arena-=n;glStand.alt=Math.max(0,glStand.alt-n);glStand.geraeumt=n;}
   return n;
 }
 // Alter eines Glossar-Werts in ms — Server-Schreibzeit bevorzugt, Client-t als Notnagel.
@@ -221,57 +255,146 @@ function glKursAusRahmen(){
   }catch(e){}                                           // fremde Herkunft: kein Zugriff
   return 0;
 }
-async function loadGlossaries(){
-  try{
-    const courses=await wsCall('core_enrol_get_users_courses',{userid:myUserId});
-    const cids=(courses||[]).map(c=>c.id);const cp={};cids.forEach((id,i)=>cp['courseids['+i+']']=id);
-    const kname={};(courses||[]).forEach(c=>{kname[c.id]=c.shortname||c.fullname||('Kurs '+c.id);});
-    const g=await wsCall('mod_glossary_get_glossaries_by_courses',cp);
-    let gl=((g&&g.glossaries)||[]).map(x=>({id:x.id,name:x.name,kurs:x.course,kursName:kname[x.course]||''}));
-    // v16.61 Z59: nur der eigene Kurs, wenn die Seite ihn kennt (sonst alle Kurse, mit Kursnamen in der Auswahl) ·
-    // darin nur Glossare mit „Arena“ im Namen, sobald es eins gibt (sonst alle wie bisher)
-    // Die Arena-Kennung zählt nur im erkannten Kurs: ohne Kurs würde ein „Arena“-Glossar eines anderen Kurses das
-    // Klassen-Glossar verdrängen, und die gespeicherte Wahl spränge still um.
-    const kurs=glKursAusRahmen();
-    let arena=[];
-    if(kurs){
-      const nur=gl.filter(x=>x.kurs===kurs);
-      if(nur.length){gl=nur;arena=gl.filter(x=>/arena/i.test(x.name||''));if(arena.length)gl=arena;}
-    }
-    glList=gl;
-    if(kurs)clog('Glossare: Kurs',kurs,'·',gl.length,'zur Wahl',arena.length?'(mit Arena-Kennung)':'');
-  }catch(e){glList=[];clog('gloss err',e.message||e);}
-  const saved=loadCfg().glId;
-  glId=(saved&&glList.some(x=>x.id===saved))?saved:(glList.length?glList[0].id:0);
-  syncServerUI();
+// v16.63 Schulweg: Nach dem Login kennt die Arena die Arena-Kurse des Kindes (glKurse). Kurs: Rahmen (SCORM) >
+// gemerkte Wahl > genau ein Arena-Kurs > keiner (dann wählt das Kind in der Auswahl „In welchem Kurs spielt ihr?“).
+// Ohne Arena-Kurs bleibt alles wie vor v16.63 (alle Glossare bzw. die des Rahmen-Kurses, Wahl gemerkt).
+function loadGlossaries(){
+  glLaden=(async()=>{
+    try{
+      const courses=await wsCall('core_enrol_get_users_courses',{userid:myUserId});
+      const cids=(courses||[]).map(c=>c.id);const cp={};cids.forEach((id,i)=>cp['courseids['+i+']']=id);
+      const kname={};(courses||[]).forEach(c=>{kname[c.id]=c.shortname||c.fullname||('Kurs '+c.id);});
+      const g=await wsCall('mod_glossary_get_glossaries_by_courses',cp);
+      glAlle=((g&&g.glossaries)||[]).map(x=>({id:x.id,name:x.name,kurs:x.course,kursName:kname[x.course]||''}));
+    }catch(e){glAlle=[];clog('gloss err',e.message||e);}
+    const k={};
+    glAlle.filter(x=>/arena/i.test(x.name||'')).forEach(x=>{
+      (k[x.kurs]=k[x.kurs]||{id:x.kurs,name:x.kursName||('Kurs '+x.kurs),arena:[]}).arena.push({id:x.id,name:x.name});});
+    glKurse=Object.values(k).sort((a,b)=>a.id-b.id);
+    glKurse.forEach(x=>x.arena.sort((a,b)=>a.id-b.id));
+    const rahmen=glKursAusRahmen(),gemerkt=+loadCfg().glKurs||0;
+    glKursAnwenden(rahmen||(gemerkt&&glKurse.some(x=>x.id===gemerkt)?gemerkt:(glKurse.length===1?glKurse[0].id:0)));
+  })();
+  return glLaden;
 }
-// Server-Auswahl an ZWEI Stellen (Startseite + Einstellungen) — immer synchron
+// Setzt Kurs, Glossarliste und glId (Lobby-Glossar). Speichert nichts.
+function glKursAnwenden(kurs){
+  glKurs=kurs||0;
+  const ak=glKurse.find(x=>x.id===glKurs);
+  glArena=ak?ak.arena.map(x=>x.id):[];
+  let gl;
+  if(ak)gl=glArena.map(id=>glAlle.find(x=>x.id===id));
+  else if(glKurs){gl=glAlle.filter(x=>x.kurs===glKurs);if(!gl.length)gl=glAlle;}   // Kurs ohne Arena-Glossar: dessen Glossare wie bisher
+  else gl=glKurse.length?[]:glAlle;                     // mehrere Arena-Kurse, keiner gewählt → erst wählen
+  glList=gl;
+  if(glArena.length)glId=glArena[0];                    // Lobby fest im ersten
+  else{const saved=loadCfg().glId;glId=(saved&&gl.some(x=>x.id===saved))?saved:(gl.length?gl[0].id:0);}
+  if(glKurs)clog('Glossare: Kurs',glKurs,'·',gl.length,glArena.length?'Arena-Glossare':'zur Wahl');
+  syncServerUI();
+  if(myUserId&&cfg&&cfg.token)glLehrerPruefen().catch(()=>{});
+}
+function glKursWahlNoetig(){return !glKurs&&glKurse.length>1;}
+// v16.63 Z64 (Zero: „Ja“, Leih-iPads): Läuft die Freigabe der PWA-Sperre ab, gilt die Logineo-Anmeldung nicht mehr,
+// damit das nächste Kind nicht als das vorige angemeldet ist. Wie „Abmelden“ (events.js), ohne Knopf: Lobby aus,
+// eigene Einträge weg (höchstens 5 s), Token und Kurswahl verwerfen; Adresse, Benutzername, Solo-Tafel und Schule
+// bleiben. Ruft sperre.js, nie mitten in einem Raum. → true, wenn eine Anmeldung da war.
+async function glTokenVerwerfen(){
+  const s=loadCfg();
+  if(!s.token&&!(cfg&&cfg.token))return false;
+  try{stopLobbyAll();}catch(e){}
+  if(cfg&&cfg.token){try{await Promise.race([glSweepMine(),new Promise(f=>setTimeout(f,5000))]);}catch(e){}}
+  cfg={};
+  const neu={base:s.base,user:s.user,solo:s.solo};if(s.schule)neu.schule=s.schule;
+  saveCfg(neu);
+  myUserId=null;glId=0;glKurs=0;glKurse=[];glArena=[];glList=[];glLehrer=false;glLehrerKurs=0;
+  try{
+    const a=document.querySelector('.screen.active');
+    if(a&&a.id==='s-home'){setStatus('login-status','Die Freigabe ist abgelaufen. Melde dich wieder an.','info');show('login');}
+  }catch(e){}
+  clog('Freigabe abgelaufen: Logineo-Anmeldung verworfen');
+  return true;
+}
+// v16.63 Lobby zuerst: Lehrkraft im Kurs? Moodle-Mobile-Dienst core_course_get_user_administration_options: „update“
+// (Kurs bearbeiten) haben Lehrkräfte mit Bearbeitungsrecht, Kinder nicht. Ein Aufruf je Kurswahl; Fehler → kein Lehrer.
+// Die Lehrkraft sieht damit in der Lobby auch laufende, volle und private Räume des Kurses (nur Anzeige).
+let glLehrer=false,glLehrerKurs=0;
+async function glLehrerPruefen(){
+  const k=glKursAktuell();
+  if(k===glLehrerKurs)return glLehrer;
+  glLehrer=false;glLehrerKurs=k;
+  if(!k||!myUserId)return false;
+  try{
+    const r=await wsCall('core_course_get_user_administration_options',{'courseids[0]':k});
+    const c=((r&&r.courses)||[]).find(x=>+x.id===k);
+    glLehrer=!!(c&&(c.options||[]).some(o=>o&&o.name==='update'&&o.available));
+    if(glLehrer)clog('Lehrkraft im Kurs',k,'– Lobby zeigt alle Räume');
+  }catch(e){clog('Rolle unbekannt:',e.message||e);}
+  return glLehrer;
+}
+function glKursAktuell(){
+  if(glKurs)return glKurs;
+  const g=glList.find(x=>x.id===glId);return g?g.kurs:0;
+}
+// Für QR/Link mit Kurs-ID: true = Kind ist im Kurs und der Kurs hat ein Glossar (dann gewählt und gemerkt).
+// false = nicht angemeldet, nicht im Kurs, Kurs ohne Glossar oder im SCORM ein anderer Kurs als der Rahmen.
+async function glKursSetzen(id){
+  id=parseInt(id,10)||0;
+  if(glLaden){try{await glLaden;}catch(e){}}
+  if(!id||!myUserId||!(cfg&&cfg.token))return false;
+  const rahmen=glKursAusRahmen();
+  if(rahmen)return id===rahmen&&!!glId;                 // SCORM: der Kurs aus dem Rahmen gilt fest (und braucht ein Glossar)
+  if(!glAlle.some(x=>x.kurs===id))return false;
+  if(id!==glKurs){
+    if(roomCode&&!glRaumFest[roomCode])glRaumFest[roomCode]=glFuer(roomCode);   // ein laufender Raum bleibt, wo er ist
+    glKursAnwenden(id);
+  }
+  saveCfg({...loadCfg(),glKurs:id});
+  return true;
+}
+// Server-Auswahl an ZWEI Stellen (Startseite + Einstellungen) — immer synchron.
+// v16.63: Gibt es Arena-Kurse (und keinen Rahmen), wählt das Kind den Kurs, nicht das Glossar (Werte „k<id>“).
 function syncServerUI(){
-  const mehrKurse=new Set(glList.map(x=>x.kurs)).size>1;   // v16.61: dann den Kurs dazuschreiben
-  const opts=glList.length
-    ?glList.map(x=>'<option value="'+x.id+'"'+(x.id===glId?' selected':'')+'>'+esc(x.name)
-      +(mehrKurse&&x.kursName?' ('+esc(x.kursName)+')':'')+'</option>').join('')
-    :'<option value="">Kein Server gefunden — Glossar im Kurs anlegen!</option>';
+  const kursWahl=glKurse.length&&!glKursAusRahmen();
+  let opts,mehr;
+  if(kursWahl){
+    opts=(glKurs?'':'<option value="" selected>In welchem Kurs spielt ihr?</option>')
+      +glKurse.map(x=>'<option value="k'+x.id+'"'+(x.id===glKurs?' selected':'')+'>'+esc(x.name)+'</option>').join('');
+    mehr=glKurse.length>1;
+  }else{
+    const mehrKurse=new Set(glList.map(x=>x.kurs)).size>1;   // v16.61: dann den Kurs dazuschreiben
+    opts=glList.length
+      ?glList.map(x=>'<option value="'+x.id+'"'+(x.id===glId?' selected':'')+'>'+esc(x.name)
+        +(mehrKurse&&x.kursName?' ('+esc(x.kursName)+')':'')+'</option>').join('')
+      :'<option value="">Kein Server gefunden — Glossar im Kurs anlegen!</option>';
+    mehr=glList.length>1;
+  }
   ['home-glossary','set-glossary'].forEach(id=>{const el=$(id);if(el)el.innerHTML=opts;});
   const h=$('home-glossary');
-  if(h)h.disabled=glList.length<=1;                    // nur 1 Server → nichts zu wählen
+  if(h)h.disabled=!mehr;                               // nur 1 Server/Kurs → nichts zu wählen
   const hint=$('server-hint');
-  if(hint)hint.style.display=glList.length>1?'block':'none';
+  if(hint)hint.style.display=mehr?'block':'none';
 }
 function onServerPick(v){
+  v=String(v||'');
+  if(v.charAt(0)==='k'){glKursSetzen(v.slice(1));return;}
+  if(!v&&glKurse.length&&!glKursAusRahmen())return;    // Platzhalter „In welchem Kurs …“
   glId=parseInt(v)||0;
   saveCfg({...loadCfg(),glId});
   syncServerUI();
 }
-// Joiner-Auto-Suche: Raum in allen Glossaren finden
+// Joiner-Auto-Suche: Raum zuerst im festen Raum-Glossar, dann in den übrigen
 function glName(){const g=glList.find(x=>x.id===glId);return g?g.name:('#'+glId);}
 // v16.61 Z59: mitAlt → findet der Fach-Buchstabe nichts, auch die alte Form lesen (Raum eines älteren Geräts,
 // ein Aufruf mehr je Glossar). Gefunden in alter Form → dieser Raum bleibt für Lesen und Schreiben in alter Form.
+// v16.63: Fundort merkt glRaumFest (glId bleibt das Lobby-Glossar). So finden sich auch Geräte mit verschiedenem
+// Glossar-Stand (Lehrkraft legte währenddessen eins an) und ältere Geräte.
 async function glFindRoom(mitAlt){
-  const order=[glId,...glList.map(g=>g.id).filter(id=>id&&id!==glId)].filter(Boolean);
+  delete glRaumFest[roomCode];
+  const fest=glFuer(roomCode);
+  const order=[...new Set([fest,glId,...glList.map(g=>g&&g.id)])].filter(Boolean);
   const echt=m=>m&&m.room&&m.room.room===roomCode;
   for(const gid of order){
-    const old=glId;glId=gid;
+    glRaumFest[roomCode]=gid;
     let m=await glReadRoom().catch(()=>null);
     // v10.7: nur ein ECHTER Raum zählt (room-Anker mit passendem Code) —
     // liegengebliebene sig_/st_-Leichen unter gleichem Code führten Joiner
@@ -284,9 +407,9 @@ async function glFindRoom(mitAlt){
       if(echt(m))clog('Raum',roomCode,'in alter Form (älteres Gerät)');
       else glAltForm.delete(roomCode);
     }
-    if(echt(m)){if(gid!==old)clog('Raum in Glossar #'+gid);return m;}
-    glId=old;
+    if(echt(m)){if(gid!==fest)clog('Raum in Glossar #'+gid);return m;}
   }
+  delete glRaumFest[roomCode];
   return null;
 }
 

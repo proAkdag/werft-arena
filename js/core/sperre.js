@@ -163,6 +163,7 @@ const Sperre=(()=>{
   }
   function sperren(){
     wartet=false;
+    abmelden();
     if(el)return;
     bauen();
     traege=[];
@@ -221,8 +222,21 @@ const Sperre=(()=>{
     clog('Sperre: Lehrkraft-Code gezeigt');
   }
   function nachsehen(){                               // abgelaufen? Im Menü sofort sperren, im Spiel erst beim Zurück
+    if(!(ARENA_SPERRE&&ARENA_GEHEIM))return;           // SCORM, Einzeldatei: keine Sperre, also auch kein Abmelden (Z64)
+    abmelden();
     if(el||frei())return;
+    ablauf=true;
     if(imMenue())sperren();else wartet=true;
+  }
+  // Z64 (Zero „Ja“, Leih-iPads): Ist die Freigabe abgelaufen, verwirft die Arena die Logineo-Anmeldung
+  // (moodle.js glTokenVerwerfen). Steht das Gerät noch in einem Raum, wartet das, bis der Raum verlassen ist
+  // (nachsehen läuft jede Minute und bei jedem Bildschirmwechsel), damit Mitspieler nicht herausfallen.
+  let ablauf=false;
+  function abmelden(){
+    if(!ablauf)return;
+    try{if(typeof roomCode!=='undefined'&&roomCode)return;}catch(e){return;}
+    ablauf=false;
+    try{if(typeof glTokenVerwerfen==='function')glTokenVerwerfen().catch(()=>{});}catch(e){}
   }
 
   // Ein Fehler hier darf Sperre nicht uninitialisiert lassen: init.js wartet über Sperre.warteFrei() und stünde sonst
@@ -235,11 +249,12 @@ const Sperre=(()=>{
         linkRest=location.hash;
         try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
       }
+      ablauf=true;                                     // gesperrt gestartet: eine gespeicherte Anmeldung gilt nicht mehr (Z64)
       sperren();
     }
     setInterval(nachsehen,60000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)nachsehen();});
-    const mo=new MutationObserver(()=>{if(wartet&&imMenue())sperren();});
+    const mo=new MutationObserver(()=>{abmelden();if(wartet&&imMenue())sperren();});
     document.querySelectorAll('.screen').forEach(s=>mo.observe(s,{attributes:true,attributeFilter:['class']}));
   }catch(e){try{clog('Sperre: Start fehlgeschlagen, Arena offen',String(e));}catch(_){}
     try{if(el){el.remove();el=null;}traege.forEach(k=>k.inert=false);traege=[];document.body.classList.remove('sperre-an');}catch(_){}}

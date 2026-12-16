@@ -230,6 +230,21 @@ const BOT_SPRUECHE={
     bot:['Gut gekämpft. Komm wieder.','Ich bin Omega. Doch du wirst stärker.','Ein würdiger Gegner. Nochmal?'],
     gemJa:['Gemeinsam sind wir unbesiegbar.','Ein königlicher Sieg für uns beide.'],gemNein:['Fast. Wir geben nicht auf.','Nächstes Mal halten wir stand.']}
 };
+// v16.63 (Liste S10, Codex P2): Sprüche passen zu Ergebnis UND Spielart. Gleichstand bekommt eigene Sätze (S1),
+// und in Denk-, Schätz- und Wortspielen redet niemand von Tempo (Befund: Flinka sprach beim Schätz-Gleichstand
+// von Schnelligkeit). Jeder Bot behält seinen Charakter: Pieps übt, Kuno denkt, Flinka riskiert, Robo rechnet, Omega wächst mit.
+BOT_SPRUECHE.pieps.gleich=['Piep! Gleich viele! Das ist ja lustig.','Unentschieden! Wir sind gleich gut.'];
+BOT_SPRUECHE.kuno.gleich=['Gleichstand. Wir haben beide gut überlegt.','Unentschieden. Das ist ein ehrliches Ergebnis.'];
+BOT_SPRUECHE.flinka.gleich=['Gleich viele? Nächstes Mal wage ich mehr!','Unentschieden. Ich wollte es zu genau wissen.'];
+BOT_SPRUECHE.robo.gleich=['Beep. Gleichstand. Die Werte sind identisch.','Unentschieden. Präzision auf beiden Seiten.'];
+BOT_SPRUECHE.omega.gleich=['Gleichstand. Du bist auf meiner Höhe.','Unentschieden. Nächstes Mal lege ich nach.'];
+const SPIEL_DENKEN={schaetz:1,wort:1,malen:1,schach:1,mu:1,vier:1,flotte:1,imp:1,leucht:1};   // kein Tempo-Gerede
+const BOT_SPRUECHE_DENKEN={
+  flinka:{kind:['Ich hab zu wild geraten. Du warst genauer!','Mutig war ich. Klug warst du.','Ui, zu viel riskiert!'],
+    bot:['Gewagt und gewonnen!','Ich hab einfach drauflosgetippt. Hat geklappt!','Risiko lohnt sich manchmal!']},
+  pieps:{kind:['Du hast besser aufgepasst als ich!','Piep! Da hab ich mich vertan.'],
+    bot:['Piep! Da hatte ich Glück beim Raten.','Juhu! Ich hab richtig gedacht!']}
+};
 // v16.41 (Bestellung panzer B5b): Solo, in dem der gewählte Kader-Bot wirklich mitspielt (nicht im Feldzug/allein: G.ohneBot(lv))
 function soloMitBot(){return typeof soloMode!=='undefined'&&soloMode&&!soloGeist&&!(typeof soloAllein!=='undefined'&&soloAllein)&&!(game&&typeof game.ohneBot==='function'&&game.ohneBot(levelNr));}
 // v16.60 (Liste S3, Codex P0): Das Ergebnis ist ein Wert, nicht der Titeltext.
@@ -268,8 +283,10 @@ function ovSpruch(title,erg){
   if(solo){const gem=SIEG_GEMEINSAM[gameId];
     if(gem)art=(e.art==='andere'||e.art==='fast')?'gemNein':'gemJa';
     else if(e.art==='sieg')art='kind';
-    else if(e.art==='andere'&&e.gewinner.includes('bot'))art='bot';}
-  const liste=art&&(BOT_SPRUECHE[BotFig.name()]||{})[art],k=BOT_KADER[soloStufe];
+    else if(e.art==='andere'&&e.gewinner.includes('bot'))art='bot';
+    else if(e.art==='gleich')art='gleich';}                // v16.63 (S10): eigener Satz beim Gleichstand
+  const b=BotFig.name(),denk=SPIEL_DENKEN[gameId]&&(BOT_SPRUECHE_DENKEN[b]||{})[art];
+  const liste=art&&(denk||(BOT_SPRUECHE[b]||{})[art]),k=BOT_KADER[soloStufe];
   sp.textContent=liste&&k?k.emoji+' '+k.name+': „'+liste[Math.floor(Math.random()*liste.length)]+'“':'';
   sp.style.display=sp.textContent?'block':'none';
 }

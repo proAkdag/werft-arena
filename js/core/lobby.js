@@ -26,10 +26,30 @@ function lbStatus(){                                   // Presence aus dem globa
   if(roomCode)return 'raum';
   return 'frei';
 }
+// v16.63 Lobby zuerst (Zero 16.12.): Der Host-Eintrag trägt auch Spiel (g), Alter des Raums (alt, ms beim Schreiben;
+// der Leser rechnet die Server-Schreibzeit dazu, so stört keine Geräteuhr) und h=1. Laufende und private Räume stehen
+// mit h=1 in der Lobby, aber ohne Raumcode: Kinder sehen sie nicht, die Lehrkraft (glLehrer) sieht sie zur Übersicht.
+let lbSeit={code:'',t:0};
 function lbPresence(){
   const p={name:myName||myFullname.split(' ')[0]||'Spieler',uid:myUserId,s:lbStatus(),t:now()};
-  if(p.s==='host'&&!roomPrivat){p.room=roomCode;p.n=roster.length;p.max=MAXPLAYERS;}   // v14.0: privat = kein Lobby-Angebot
+  if(isHost&&roomCode){
+    if(lbSeit.code!==roomCode)lbSeit={code:roomCode,t:now()};
+    p.h=1;p.n=roster.length;p.max=MAXPLAYERS;p.alt=now()-lbSeit.t;if(gameId)p.g=gameId;
+    if(p.s==='host'&&!roomPrivat)p.room=roomCode;     // v14.0: privat = kein Lobby-Angebot
+    else if(roomPrivat)p.pr=1;
+  }
   return p;
+}
+function lbSpielName(g){
+  try{const t=g&&document.querySelector('.tile[data-g="'+g+'"] .nm');if(t&&t.textContent)return t.textContent.trim();}catch(e){}
+  return g||'';
+}
+// „Raum von Anna (2/8), Viererreihe, seit 3 min“ — ohne Malpunkt als Trenner (U7)
+function lbRaumText(v){
+  const min=Math.floor(((v.alt||0)+glAge(v))/60000);
+  return 'Raum von '+esc(safeName(v.name))+' ('+(v.n||1)+'/'+(v.max||MAXPLAYERS)+')'
+    +(v.g?', '+esc(lbSpielName(v.g)):'')
+    +(v.alt!==undefined?(min>=1?', seit '+min+' min':', gerade eröffnet'):'');
 }
 function lbWriteHb(){
   if(!myUserId||!glId)return;
@@ -78,7 +98,7 @@ async function lbPoll(){
 }
 // Baut beide Listen als HTML-String (esc-Pflicht: Namen sind Fremd-Strings).
 function renderLobby(pres){
-  const leute=[],raeume=[];
+  const leute=[],raeume=[],uebersicht=[];             // uebersicht: nur für die Lehrkraft (laufend, privat, voll)
   for(const slot in pres){
     const v=pres[slot];
     if(!v||!v.uid)continue;
@@ -87,17 +107,21 @@ function renderLobby(pres){
     if(glAge(v)>=((v.s==='spiel'||v.s==='raum')?LB_STALE_RUHIG:LB_STALE))continue;   // offline ab 25 s (im Raum/Spiel 60 s) — v13.5 (Codex A9): SERVER-Schreibzeit statt Client-t
     leute.push(v);
     if(v.s==='host'&&v.room&&(v.n||1)<(v.max||MAXPLAYERS))raeume.push(v);
+    else if(v.h&&typeof glLehrer!=='undefined'&&glLehrer)uebersicht.push(v);
   }
   leute.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   raeume.sort((a,b)=>(a.t||0)-(b.t||0));
+  uebersicht.sort((a,b)=>(b.alt||0)-(a.alt||0));
 
   const rEl=$('lobby-rooms');
   if(rEl){
-    rEl.innerHTML=raeume.length
-      ?raeume.map(v=>'<div class="lobrow"><span>Raum von '+esc(safeName(v.name))+' ('
-        +(v.n||1)+'/'+(v.max||MAXPLAYERS)
-        +')</span><button class="btn-join-lobby" data-room="'+esc(String(v.room))+'">Beitreten</button></div>').join('')
-      :'<div class="lobhint">Kein offener Raum — eröffne einen!</div>';
+    const zu=v=>v.s==='spiel'?'im Spiel':(v.n||1)>=(v.max||MAXPLAYERS)?'voll':'wartet';
+    rEl.innerHTML=(raeume.length
+      ?raeume.map(v=>'<div class="lobrow"><span>'+lbRaumText(v)
+        +'</span><button class="btn-join-lobby" data-room="'+esc(String(v.room))+'">Beitreten</button></div>').join('')
+      :'<div class="lobhint">Kein offener Raum — eröffne einen!</div>')
+      +uebersicht.map(v=>'<div class="lobrow lob-lehrer"><span>'+lbRaumText(v)+'</span><span class="lobstate busy">'
+        +(v.pr?'privat, ':'')+zu(v)+'</span></div>').join('');
     rEl.querySelectorAll('.btn-join-lobby').forEach(b=>{
       b.onclick=()=>{myName=$('my-name').value.trim()||'Spieler';joinerJoinRoom(b.dataset.room);};
     });

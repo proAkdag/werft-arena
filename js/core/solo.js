@@ -314,45 +314,7 @@ function botMuTief(mu,zuege){                          // v13.1 (tiefe≥2): 2-P
   const wahl=droh.length?droh:pool;
   return wahl[Math.floor(Math.random()*wahl.length)];
 }
-// v16.16 Schlangen-Bot: sichere Richtung zum nächsten Apfel; klug = prüft auch den freien Raum dahinter
-function botSchlange(t){
-  const m=botMerk,st=gSchlange.st;
-  if(!gSchlange.lauf||gSchlange.over||!st||!st.sn||!st.sn.bot||!st.sn.bot.length)return;
-  if(m.snT&&t-m.snT<Math.max(SN_TAKT*0.9,botP().sternMs))return;m.snT=t;   // Reaktionszeit je Stufe (Pieps 700 ms) — vorher immer blitzschnell, Pieps gewann 107:24
-  const k=st.sn.bot,h=k[0],d0=st.dir.bot,belegt=new Set();
-  Object.values(st.sn).forEach(o=>o.forEach((i,n)=>{if(n<o.length-1)belegt.add(i);}));
-  const nach=(i,d)=>{const c=i%SN_C+SN_DIR[d][0],r=Math.floor(i/SN_C)+SN_DIR[d][1];return (c<0||c>=SN_C||r<0||r>=SN_R)?-1:r*SN_C+c;};
-  const raum=start=>{const g=new Set([start]),q=[start];while(q.length&&g.size<40){const i=q.shift();
-    for(let d=0;d<4;d++){const n=nach(i,d);if(n>=0&&!belegt.has(n)&&!g.has(n)){g.add(n);q.push(n);}}}return g.size;};
-  const klug=botKlug();
-  let best=d0,bestW=-1e9;
-  for(let d=0;d<4;d++){
-    if((d+2)%4===d0)continue;
-    const n=nach(h,d);if(n<0||belegt.has(n))continue;
-    let w=0;
-    if(st.f.length){const dist=Math.min(...st.f.map(f=>Math.abs(f%SN_C-n%SN_C)+Math.abs(Math.floor(f/SN_C)-Math.floor(n/SN_C))));w-=dist;}
-    if(klug){const r=raum(n);if(r<k.length+4)w-=200;}
-    w+=Math.random()*(klug?0.5:3);
-    if(w>bestW){bestW=w;best=d;}
-  }
-  botRt({t:'sd',d:best});
-}
-// v16.15 Air-Hockey-Bot (rechte Seite): Puck in der eigenen Hälfte → hinter den Puck und Richtung
-// Tor stoßen; sonst vor dem eigenen Tor bleiben. Schlägt nur über den normalen Eingabeweg {t:'hm'}.
-function botHockey(t){
-  const m=botMerk,s=gHockey.s;
-  if(!s||gHockey.over)return;
-  if(m.hkT&&t-m.hkT<Math.max(50,botP().sternMs/3))return;m.hkT=t;   // Reaktionszeit je Stufe
-  const klug=botKlug(),zitter=klug?4:16;
-  let zx,zy;
-  if(s.px>HK_W/2-10){                                  // angreifen: von rechts hinter den Puck
-    // in den Puck hineinstoßen (Ziel liegt im Puck, leicht rechts davon) — vorher zielte er knapp daneben
-    // und berührte einen ruhenden Puck nie (Fund Browser-Probe v16.15). Kommt der Puck schnell aufs Tor: dazwischen.
-    if(s.vx>4&&s.px>HK_W*0.75){zx=Math.min(s.px+HK_MR,HK_W-HK_MR-4);zy=s.py;}
-    else{zx=s.px+(HK_MR+HK_PR)*0.4;zy=s.py+(s.py-HK_H/2)*0.1;}
-  }else{zx=HK_W-55;zy=HK_H/2+(s.py-HK_H/2)*(klug?0.6:0.3);}
-  botRt({t:'hm',x:zx+(Math.random()-.5)*zitter,y:zy+(Math.random()-.5)*zitter});
-}
+// botSchlange und botHockey stehen seit v16.63 in schlange.js und hockey.js (joypad)
 // v16.13 Wortjagd-Bot: findet je Kategorie ein Wort aus seinem kleinen Wortschatz (klug = öfter), zweifelt nie
 function botWort(t){
   const m=botMerk,L=gWort.L;
@@ -370,6 +332,19 @@ function botWort(t){
   }
   botUp({id:'wort',gen:L.gen,r:L.r,ant:m.wAnt.map(x=>x==='-'?'':x),fertig:m.wFertig,zw:[]});
 }
+// v16.63 S10: Falsche Antwort mit Charakter, gleiche Fehlerquote (klug). Pieps macht Fehler, die ein Kind kennt:
+// Zehner vergessen, nicht entbündelt, Zeichen vertauscht, mal und plus verwechselt. Die anderen liegen knapp daneben.
+function botBombeFehler(a,stufe){
+  const e=a.erg,k=[];
+  if(stufe===1){
+    if(a.op==='+'){if(a.n%10+a.b>=10)k.push(e-10);k.push(a.n-a.b);}
+    if(a.op==='−'){if(a.n%10<a.b)k.push(e+10);k.push(a.n+a.b);}
+    if(a.op==='·')k.push(a.n+a.b);
+    if(a.op===':')k.push(a.n-a.b);
+  }
+  const ok=k.filter(x=>x!==e&&x>=0);
+  return ok.length?ok[Math.floor(Math.random()*ok.length)]:e+(Math.random()<.5?-1:1);
+}
 // v16.12 Zahlenbombe-Bot: rechnet nach Denkzeit, klug = richtig, sonst knapp daneben
 function botBombe(t){
   const m=botMerk,L=gBombe.L;
@@ -378,7 +353,7 @@ function botBombe(t){
   if(m.bSeq!==L.gen+'.'+L.seq){m.bSeq=L.gen+'.'+L.seq;m.bAt=t+botRnd(...botP().denkMs);m.bDone=false;}
   if(m.bDone||t<m.bAt)return;
   m.bDone=true;
-  const ant=botKlug()?L.auf.erg:L.auf.erg+(Math.random()<.5?-1:1);
+  const ant=botKlug()?L.auf.erg:botBombeFehler(L.auf,soloStufe);
   botUp({id:'bombe',gen:L.gen,seq:L.seq,ant});
 }
 // v16.11 Flottenjagd-Bot: eigene Flotte bleibt im Bot; beantwortet Schüsse, jagt Treffer nach (klug)
@@ -436,6 +411,18 @@ function botWaage(t){
   const f=[null,0.55,0.10,0.35,0.06,0][soloStufe];
   g.annehmen('bot',waageBotZug(lg,{waageFehler:f==null?0.15:f}));
 }
+// Punkte-Schätzung als reine Funktion (Bot-Messung): ziel 12–60, stufe Kader 1–5.
+// v16.63 S10: Pieps unterschätzt große Mengen (typischer Kinderfehler), Flinka setzt alles auf einen Blick
+// (oft fast genau, sonst weit daneben), Kuno nennt vorsichtig eine runde Zahl. Stärke gemessen gleich.
+const SCH_CHARAKTER={pieps:{unter:0.3,streu:0.36},flinka:{nah:0.1,weit:0.8},kuno:{streu:0.18}};
+function botSchaetzPunkte(ziel,stufe){
+  const C=SCH_CHARAKTER,z=()=>Math.random()*2-1;
+  if(stufe===1)return Math.round(ziel*(1-C.pieps.unter*(ziel-12)/48+z()*C.pieps.streu));
+  if(stufe===3)return Math.round(ziel*(1+z()*(Math.random()<0.5?C.flinka.nah:C.flinka.weit)));
+  if(stufe===2)return Math.max(5,Math.round(ziel*(1+z()*C.kuno.streu)/5)*5);
+  const streu=([0,0.45,0.2,0.32,0.13,0.06][stufe]||0.25)*(0.4+Math.random()*1.2);
+  return Math.round(ziel*(1+z()*streu));
+}
 function botSchaetz(t){
   const m=botMerk,L=gSchaetz.L;
   if(!L||L.phase!=='tippen')return;
@@ -445,37 +432,80 @@ function botSchaetz(t){
     m.sAt=t+(L.typ==='zeit'?L.ziel*1000*(1+(Math.random()*2-1)*m.sStreu):SCH_ZEIGEN+botRnd(...botP().denkMs));}
   if(m.sDone||t<m.sAt)return;
   m.sDone=true;
-  const streu=m.sStreu*(0.4+Math.random()*1.2);
-  let v=L.typ==='zeit'?Math.round((t-L.t)/100)/10:Math.round(L.ziel*(1+(Math.random()*2-1)*streu));
+  let v=L.typ==='zeit'?Math.round((t-L.t)/100)/10:botSchaetzPunkte(L.ziel,soloStufe);
   botUp({id:'schaetz',gen:L.gen,r:L.r,tipp:Math.max(0,v)});
+}
+/* v16.63 S10 CHARAKTER IM ZUG (Liga-Stärke gemessen gleich: _tests/bot_charakter_sim.js, Basis vorher).
+   BOT_KADER-Zahlen bleiben, sie speisen auch die Joypad-Bots. Der Charakter steckt nur in der Art der Fehler
+   und in der Wahl unter gleich guten Zügen:
+   Pieps sieht Schrägen nicht (Anfängerfehler), dafür gerade Reihen öfter (VIER_GERADE).
+   Flinka baut lieber eigene Dreier, als sich abzusichern. Robo wählt ohne Zufall die mittigste Spalte.
+   Omega antwortet dort, wo das Kind zuletzt geworfen hat (passt sich dem Spiel des Kindes an).
+   Kuno zeigt sich in der Denkzeit: Er zögert, wenn eine Reihe droht (botVier).                       */
+const VIER_GERADE=0.38;                                // Pieps: so oft prüft er gerade Reihen (gemessen, gleiche Siegquote)
+function vierGeradeSieg(b,wer){                        // nur waagerecht und senkrecht, die Schräge übersieht Pieps
+  for(let r=0;r<VIER_R;r++)for(let c=0;c<VIER_C;c++){const i=r*VIER_C+c;if(b[i]!==wer)continue;
+    if(c+3<VIER_C&&b[i+1]===wer&&b[i+2]===wer&&b[i+3]===wer)return true;
+    if(r+3<VIER_R&&b[i+VIER_C]===wer&&b[i+2*VIER_C]===wer&&b[i+3*VIER_C]===wer)return true;}
+  return false;
+}
+function vierDreier(b,wer){                            // Zahl offener Dreier (drei eigene + ein freies Feld in einer Linie)
+  let n=0;const d=[[0,1],[1,0],[1,1],[1,-1]];
+  for(let r=0;r<VIER_R;r++)for(let c=0;c<VIER_C;c++)for(const [dr,dc] of d){
+    const rr=r+3*dr,cc=c+3*dc;if(rr<0||rr>=VIER_R||cc<0||cc>=VIER_C)continue;
+    let e=0,f=0;for(let k=0;k<4;k++){const x=b[(r+k*dr)*VIER_C+c+k*dc];if(x===wer)e++;else if(!x)f++;}
+    if(e===3&&f===1)n++;}
+  return n;
+}
+// Zugwahl als reine Funktion (Bot-Messung _tests/bot_charakter_sim.js): b Brett, frei Spalten, stufe Kader 1–5,
+// zuletzt = Spalte des letzten Kinderzugs (Omega)
+function botVierWahl(b,frei,stufe,zuletzt){
+  const st=BOT_KADER[stufe]||BOT_KADER[2],klug=()=>Math.random()<st.klug;
+  const probe=(c,wer)=>{const n=b.slice();n[vierZiel(n,c)]=wer;return n;};
+  let wahl=null;
+  if(stufe===1){                                       // Pieps: nur gerade Reihen, die aber öfter
+    if(Math.random()<VIER_GERADE)wahl=frei.find(c=>vierGeradeSieg(probe(c,'J'),'J'));
+    if(wahl==null&&Math.random()<VIER_GERADE)wahl=frei.find(c=>vierGeradeSieg(probe(c,'H'),'H'));
+  }else{
+    if(klug())wahl=frei.find(c=>vierSieg(probe(c,'J'),'J'));
+    if(wahl==null&&klug())wahl=frei.find(c=>vierSieg(probe(c,'H'),'H'));
+  }
+  if(wahl==null){
+    let pool=frei;
+    if(stufe!==1&&stufe!==3&&klug()){const sicher=frei.filter(c=>{const n=probe(c,'J');
+      return !frei.some(d=>vierZiel(n,d)>=0&&vierSieg((()=>{const x=n.slice();x[vierZiel(x,d)]='H';return x;})(),'H'));});
+      if(sicher.length)pool=sicher;}
+    else if(stufe===1&&Math.random()<st.klug){const sicher=frei.filter(c=>{const n=probe(c,'J');
+      return !frei.some(d=>vierZiel(n,d)>=0&&vierSieg((()=>{const x=n.slice();x[vierZiel(x,d)]='H';return x;})(),'H'));});
+      if(sicher.length)pool=sicher;}
+    let gew;
+    if(stufe===4)gew=pool.map(c=>4-Math.abs(3-c)+Math.random()*0.6);         // Robo: kaum Zufall, mittig
+    else if(stufe===3)gew=pool.map(c=>4-Math.abs(3-c)+Math.random()*2+2*vierDreier(probe(c,'J'),'J'));   // Flinka: Angriff
+    else if(stufe===5&&zuletzt!=null)gew=pool.map(c=>4-Math.abs(3-c)+Math.random()*2+(Math.abs(c-zuletzt)<=1?0.4:0)); // Omega: antwortet beim Kind
+    else gew=pool.map(c=>4-Math.abs(3-c)+Math.random()*2);   // Mitte zählt mehr
+    wahl=pool[gew.indexOf(Math.max(...gew))];
+  }
+  return wahl;
 }
 // v16.7 Viererreihe-Bot: gewinnen › blocken › keine Steilvorlage › Mitte bevorzugt
 function botVier(t){
   const m=botMerk,g=gVier;
   if(!g.v)return;
-  if(m.vGen!==g.gen){m.vGen=g.gen;m.vDenk=0;m.vWahl=null;botUp({id:'vier',v:g.v,rdy:g.gen});return;}
+  if(m.vGen!==g.gen){m.vGen=g.gen;m.vDenk=0;m.vWahl=null;m.vBrett=null;m.vKind=null;botUp({id:'vier',v:g.v,rdy:g.gen});return;}
   if(!g.los||g.over||g.v.win||g.v.turn!=='J')return;
-  if(!m.vDenk){m.vDenk=t+botRnd(...botP().denkMs);return;}
+  if(!m.vDenk){                                        // Kuno zögert, wenn eine Reihe droht; Flinka wirft schnell
+    const bb=g.v.board,droht=[...Array(VIER_C).keys()].some(c=>{const z=vierZiel(bb,c);if(z<0)return false;const n=bb.slice();n[z]='H';return !!vierSieg(n,'H');});
+    m.vDenk=t+botRnd(...botP().denkMs)*(soloStufe===2&&droht?1.7:soloStufe===3?0.6:1);return;}
   if(t<m.vDenk)return;
   m.vDenk=0;
   const v={...g.v,board:g.v.board.slice(),line:[]},b=v.board;
+  if(m.vWahl==null){const k=b.findIndex((x,i)=>x==='H'&&!(m.vBrett&&m.vBrett[i]==='H'));if(k>=0)m.vKind=k%VIER_C;}
   const frei=[];for(let c=0;c<VIER_C;c++)if(vierZiel(b,c)>=0)frei.push(c);
   if(!frei.length)return;
-  const probe=(c,wer)=>{const n=b.slice();n[vierZiel(n,c)]=wer;return n;};
-  let wahl=null;
-  if(botKlug())wahl=frei.find(c=>vierSieg(probe(c,'J'),'J'));
-  if(wahl==null&&botKlug())wahl=frei.find(c=>vierSieg(probe(c,'H'),'H'));
-  if(wahl==null){
-    let pool=frei;
-    if(botKlug()){const sicher=frei.filter(c=>{const n=probe(c,'J');
-      return !frei.some(d=>vierZiel(n,d)>=0&&vierSieg((()=>{const x=n.slice();x[vierZiel(x,d)]='H';return x;})(),'H'));});
-      if(sicher.length)pool=sicher;}
-    const gew=pool.map(c=>4-Math.abs(3-c)+Math.random()*2);   // Mitte zählt mehr
-    wahl=pool[gew.indexOf(Math.max(...gew))];
-  }
+  let wahl=botVierWahl(b,frei,soloStufe,m.vKind);
   if(m.vWahl==null){m.vWahl=wahl;m.vDenk=t+900;vierSchweben(wahl);return;}   // erst zeigen, dann werfen
   wahl=m.vWahl;m.vWahl=null;vierSchweben(-1);
-  const i=vierZiel(b,wahl);b[i]='J';
+  const i=vierZiel(b,wahl);b[i]='J';m.vBrett=b.slice();
   const L=vierSieg(b,'J');
   if(L){v.win='J';v.line=L;}else if(b.every(x=>x))v.win='D';else v.turn='H';
   v.seq++;
@@ -624,49 +654,6 @@ function botTeam(t){
   botUp({id:'team',tg:g.tg,lvl:g.level,c:m.teamC,fin:false,rdy:g.level});
 }
 
-/* ── 🌀 Lichtspur: fährt selbst — Lookahead voraus, weicht aus, stirbt ehrlich ── */
-function botTronFrei(x,y){                             // frei? (Wand + alle Spuren, wie hit())
-  if(x<3||x>gTron.W-3||y<3||y>gTron.H-3)return false;
-  for(const jid in gTron.trails){
-    const tr=gTron.trails[jid],skip=jid==='bot'?8:0;   // eigene jüngste Punkte ausnehmen
-    for(let i=0;i<tr.length-skip;i++)
-      if(Math.hypot(x-tr[i].x,y-tr[i].y)<3.2)return false;
-  }
-  return true;
-}
-function botTronRay(x,y,d,max){                        // freie Strecke in Richtung d (px)
-  const v=[[0,-1],[1,0],[0,1],[-1,0]][d];
-  for(let s=4;s<=max;s+=4)if(!botTronFrei(x+v[0]*s,y+v[1]*s))return s-4;
-  return max;
-}
-function botTron(t){
-  const m=botMerk,g=gTron;
-  if(g.ended)return;
-  if(!g.roundOn){                                      // vor dem Start: auf Startplatz syncen
-    const p=g.pos&&g.pos['bot'];
-    if(p&&g.starts){m.tron={x:p.x,y:p.y,dir:g.starts[idxOf('bot')%4].d,dead:false};m.tronT=0;}
-    return;
-  }
-  if(!m.tron||m.tron.dead||!g.alive['bot'])return;
-  const look=botP().tronLook;
-  const dt=m.tronT?Math.min(200,t-m.tronT):60;m.tronT=t;
-  let steps=Math.max(1,Math.round(dt/16.67)),turned=false;
-  const b=m.tron;
-  while(steps-->0&&!b.dead){
-    if(!turned&&botTronRay(b.x,b.y,b.dir,look)<look){  // Gefahr voraus → links/rechts abwägen
-      const L=(b.dir+3)%4,R=(b.dir+1)%4;
-      const rl=botTronRay(b.x,b.y,L,look*2),rr=botTronRay(b.x,b.y,R,look*2);
-      if(botKlug())b.dir=rl>rr?L:(rr>rl?R:(Math.random()<0.5?L:R));
-      else b.dir=Math.random()<0.5?L:R;
-      turned=true;                                     // max 1 Drehung pro Tick — kein Zickzack
-    }
-    const w=[[0,-1],[1,0],[0,1],[-1,0]][b.dir];
-    b.x+=w[0]*g.SP;b.y+=w[1]*g.SP;
-    if(!botTronFrei(b.x,b.y)){                         // ehrlich gestorben — wie ein echter Peer
-      b.dead=true;botRt({t:'tp',x:b.x,y:b.y});botRt({t:'td'});return;
-    }
-  }
-  botRt({t:'tp',x:b.x,y:b.y});
-}
+/* botTronFrei, botTronRay, botTron stehen seit v16.63 in tron.js (joypad) */
 
 /* ── 🚀 Sternenflug: Co-Pilot ↕ — zielt auf die Mitte des nächsten Tors (v13.0) ── */

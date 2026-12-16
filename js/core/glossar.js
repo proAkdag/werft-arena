@@ -43,10 +43,10 @@ async function glRoh(fn,params){
   }catch(e){glMess(fn,Date.now()-t0,false,0);return {fehler:{code:'netz',text:(ac&&ac.signal.aborted)?'Zeitüberschreitung':String(e.message||e)},ms:Date.now()-t0};}
   finally{if(to)clearTimeout(to);}
 }
-async function glTestLies(letter){
+async function glTestLies(letter,gid){
   let n=0,b=0,seiten=0,fremd=0,ms=0;
   for(let from=0;from<GL_MAX;from+=200){
-    const r=await glRoh('mod_glossary_get_entries_by_letter',{id:glId,letter,from,limit:200});
+    const r=await glRoh('mod_glossary_get_entries_by_letter',{id:gid||glId,letter,from,limit:200});
     ms+=r.ms;if(r.fehler)return {fehler:r.fehler,ms};
     const es=(r.j&&r.j.entries)||[];n+=es.length;b+=r.b;seiten++;
     if(letter!=='ALL')fremd+=es.filter(e=>String(e.concept||'').charAt(0).toUpperCase()!==letter).length;
@@ -60,16 +60,19 @@ function glTestZeile(name,r){
 }
 async function glossarTest(){
   if(!(cfg&&cfg.token&&glId))return 'Nicht angemeldet oder kein Glossar gewählt.';
-  const L=['Glossar-Test: '+glName()+' (#'+glId+')'];
-  const alle=await glTestLies('ALL');L.push(glTestZeile('Ganzes Glossar',alle));
+  // v16.63 (T8): im Raum dessen Glossar (bei mehreren Arena-Glossaren nicht unbedingt das der Lobby)
+  const gid=roomCode&&typeof glFuer==='function'?glFuer(roomCode):glId;
+  const gn=(glList.find(x=>x&&x.id===gid)||{}).name||('#'+gid);
+  const L=['Glossar-Test: '+gn+' (#'+gid+')'];
+  const alle=await glTestLies('ALL',gid);L.push(glTestZeile('Ganzes Glossar',alle));
   const fach=roomCode&&glBuchstabe(roomCode)?glBuchstabe(roomCode):'L';   // im Raum dessen Fach, sonst die Lobby
-  const f=await glTestLies(fach);L.push(glTestZeile('Fach '+fach+(fach==='L'?' (Lobby)':' (dieser Raum)'),f));
+  const f=await glTestLies(fach,gid);L.push(glTestZeile('Fach '+fach+(fach==='L'?' (Lobby)':' (dieser Raum)'),f));
   if(!alle.fehler&&!f.fehler){
     if(f.fremd)L.push('→ Der Server filtert NICHT nach dem Buchstaben: '+f.fremd+' fremde Einträge im Fach. Die Arena läuft trotzdem richtig, spart aber nichts.');
     else if(alle.n>f.n)L.push('→ Der Server filtert nach dem Buchstaben: das Fach liefert '+Math.round(100*f.b/Math.max(1,alle.b))+' % der Daten.');
     else L.push('→ Filter nicht beurteilbar: im Glossar liegt nur dieses Fach.');
   }
-  const s=await glRoh('mod_glossary_get_entries_by_search',{id:glId,query:'WA2',fullsearch:0,from:0,limit:20});
+  const s=await glRoh('mod_glossary_get_entries_by_search',{id:gid,query:'WA2',fullsearch:0,from:0,limit:20});
   L.push('Suche (get_entries_by_search): '+(s.fehler?glTestFehler(s.fehler):'erreichbar, '+(((s.j&&s.j.entries)||[]).length)+' Treffer, '+s.ms+' ms'));
   // ungültige Eintragsnummer: ändert nichts, sagt aber, ob der Aufruf beim Glossar ankommt
   const u=await glRoh('mod_glossary_update_entry',{entryid:0,concept:'WA2_TEST',definition:'-',definitionformat:1});

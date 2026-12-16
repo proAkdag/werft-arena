@@ -213,6 +213,7 @@
   .flbrett.flziel.kann{border-color:var(--gold);box-shadow:0 0 22px -8px var(--glow-gold)}
   .flbrett.flziel.kann .fz:not(.w):not(.t):not(.v):not(.o){cursor:pointer}
   .flbrett.flziel.kann .fz:not(.w):not(.t):not(.v):not(.o):hover{background:rgba(255,209,102,.25)}
+  .flbrett.flziel .fz.wahl{box-shadow:inset 0 0 0 3px var(--gold),0 0 12px -2px var(--glow-gold);z-index:1}   /* v16.63 (U15): angepeilt */
 
   /* v16.12 Zahlenbombe */
   .bobombe{font-size:72px;line-height:1;filter:drop-shadow(0 8px 14px rgba(0,0,0,.6));animation:bowipp 1.1s ease-in-out infinite}
@@ -249,6 +250,11 @@
   .wjzw{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:8px;padding:4px 9px;font-size:14px;cursor:pointer}
   .wjzw.an{background:rgba(160,170,190,.25);border-color:var(--muted)}
   .wjzwz{font-size:13px;color:var(--muted)}
+  /* v16.63 (S11): Rückblick der besonderen Antworten (Gold = Erfolg, leise) */
+  .wjbes{margin-top:10px;font-size:14px;color:var(--muted);text-align:center;max-width:520px;line-height:1.7}
+  .wjbes b{color:var(--gold);font-weight:800}
+  .wjbesw{display:inline-flex;align-items:center;gap:5px;margin:0 6px;color:var(--text);font-weight:700}
+  .wjbesw i{color:var(--muted);font-weight:400;font-style:normal;font-size:12.5px}
 
   /* v16.14 Malen & Raten */
   .malhinweis{font:800 26px var(--mono);letter-spacing:4px;min-height:32px;color:var(--gold)}

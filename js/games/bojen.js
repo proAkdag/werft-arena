@@ -461,7 +461,7 @@ const gBojen={
     h.textContent='Ziehen und loslassen, überall im Feld (kurz ziehen = abbrechen)'+(pc?'. Tasten: ↑ ↓ Winkel, ← → Kraft, Leertaste wirft':'');},
   starteAnzeige(L){
     this.st=bojeNeu(L.ids,L.seed,L.lv|0);this.angewandt=0;this.gesendet=-1;this.over=false;
-    this.zieh=null;this.flug=null;this.botVorschau=null;this.floaters=[];this.wellen=[];
+    this.zieh=null;this.flug=null;this.botVorschau=null;this.floaters=[];this.wellen=[];this.bahnen={};
     this.t0=performance.now();this.lastTs=this.t0;Saft.reset();this.updateHud();
   },
   takt(){
@@ -578,6 +578,7 @@ const gBojen={
     if(!f)return;
     this.angewandt++;
     const erg=bojeWurfAnwenden(this.st,f.turnIdx,f.vx,f.vy);
+    (this.bahnen=this.bahnen||{})[f.wer]={pfad:f.erg.pfad,farbe:f.farbe};   // S11: letzte Bahn je Werfer bleibt als Geist stehen
     if(erg.treffer!=null){
       Klang.boje();
       Saft.funken(erg.ort.x,erg.ort.y,erg.gold?'#ffd166':f.farbe,erg.gold?26:18,4.2,32);
@@ -836,6 +837,12 @@ const gBojen={
       }
     }
 
+    // 7b. S11 (Codex P2): die letzte Flugbahn des Werfers, der dran ist, als blasse Punktlinie zum Nachjustieren
+    const geist=!this.flug&&!this.over&&this.st&&this.bahnen&&this.bahnen[this.st.ids[this.st.turnIdx]];
+    if(geist&&geist.pfad.length>1){
+      ctx.save();ctx.globalAlpha=0.3;ctx.strokeStyle=geist.farbe;ctx.lineWidth=2;ctx.setLineDash([2,7]);ctx.lineCap='round';
+      ctx.beginPath();geist.pfad.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();
+    }
     // 8. Fliegender Wasserballon (ruhiges, weiches Bogen-Tempo mit Interpolation + Richtung-Stretch!)
     if(this.flug){
       const f=this.flug;

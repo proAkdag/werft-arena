@@ -14,5 +14,7 @@
 .sym-meldung{min-height:22px;margin-top:6px;font:600 15px system-ui}
 .sym-meldung.err{color:#ff9aa8}
 /* W1 · Bestellung O6: in der PWA keine Anmeldung (Z35, QR ist der Hauptweg). Schlägt den Inline-Stil des Aufklappers. */
-/* v16.57 (Zero 16.12., ?schule=): mit gemerkter Schule (html.schule, blick.js schuleKlasse) gibt es die Anmeldung. */
+/* v16.57 (Zero 16.12., ?schule=): mit gemerkter Schule (html.schule, blick.js schuleKlasse) gibt es die Anmeldung.
+   v16.63 (Z63): html.schule hängt nur noch am Schalter PWA_SCHULE (an): Anmeldung mit Schulcode-Feld immer sichtbar.
+   Die Regel bleibt als Sicherung: Schalter aus = Anmeldung weg wie in W1. */
 html:not(.schule) #btn-login-zeigen,html:not(.schule) #login-karte{display:none!important}

@@ -147,12 +147,19 @@ function glStandText(){
 // dürfen nur eigene löschen — dann bleibt der Rest liegen, und die Zahl sagt es).
 async function glAufraeumen(fortschritt){
   if(!glId)throw new Error('Kein Glossar gewählt');
+  // v16.63 (Hinweis glossar, T8): Räume liegen über alle Arena-Glossare des Kurses verteilt → alle lesen und räumen
+  const ids=(typeof glArena!=='undefined'&&glArena.length)?glArena.slice():[glId];
   let all=[];
-  for(let from=0;from<GL_MAX;from+=200){
-    const r=await wsCall('mod_glossary_get_entries_by_letter',{id:glId,letter:'ALL',from,limit:200});
-    const es=(r&&r.entries)||[];all=all.concat(es);
-    if(es.length<200||(r&&r.count&&all.length>=r.count))break;
+  for(const gid of ids){
+    let eig=[];
+    for(let from=0;from<GL_MAX;from+=200){
+      const r=await wsCall('mod_glossary_get_entries_by_letter',{id:gid,letter:'ALL',from,limit:200});
+      const es=(r&&r.entries)||[];eig=eig.concat(es);
+      if(es.length<200||(r&&r.count&&eig.length>=r.count))break;
+    }
+    all=all.concat(eig);
   }
+  if(ids.length>1)nlog('Aufräumen über',ids.length,'Arena-Glossare des Kurses');
   glZaehlung(all);
   const nowS=Math.floor(srvNow()/1000);
   const ziel=all.filter(e=>{const c=glKern(e.concept);if(c.indexOf(MB)!==0||c.indexOf(MB+'DATA')===0)return false;
@@ -194,7 +201,8 @@ function netZustand(){
   L.push('Werft-Arena '+APP_VERSION+' · '+new Date().toLocaleString('de-DE'));
   L.push('Gerät: '+(navigator.userAgent||'?').replace(/\s*\(KHTML, like Gecko\)/,''));
   const b=cfg&&cfg.base;                                 // v16.57: Schule per Link, Rahmen, Moodle-App
-  L.push('Moodle: '+(!b?'—':(schuleBase()&&b===schuleBase()?'Schule per Link':(b===SCHUL_LOGINEO?'Schul-Logineo':'andere Adresse')))+' · Glossar #'+glId);
+  L.push('Moodle: '+(!b?'—':(schuleBase()&&b===schuleBase()?'Schulcode':(b===SCHUL_LOGINEO?'Schul-Logineo':'andere Adresse')))+' · Glossar #'+glId
+    +' · Kurs '+((typeof glKursAktuell==='function'&&glKursAktuell())||'—'));   // v16.63: Kurs für QR und Link
   L.push('Im Rahmen: '+(imRahmen()?'ja':'nein')+' · Moodle-App: '+(moodleApp()?'ja':'nein')+' · Schule gemerkt: '+(schuleBase()?'ja':'nein'));
   L.push(rahmenText());                                // v16.59 (rahmen, Entscheidung B): Rahmenhöhe im Feld sehen
   L.push('Blitz-Freigabe (Mikrofon): '+(boostDone?'ja':'nein')+' · Einstellung '+(loadCfg().boost===false?'aus':'an'));

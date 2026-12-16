@@ -153,6 +153,11 @@ const gFlotte={
     const r=this.rolle();if(!r||!this.los||this.over)return;
     const L=this.lage();if(L.dran!==r)return;
     if(this.s.some(x=>x.i===i)){Klang.daneben();return;}
+    // v16.63 (Liste U15): Sind die Felder kleiner als 36 px (Handy quer, gemessen 27 px bei 844 × 390), peilt das
+    // erste Tippen nur an (goldener Rahmen), erst das zweite auf dasselbe Feld schießt — ein Fehltipp kostet keinen Schuss.
+    const z0=$('fl-ziel').children[i],klein=z0&&typeof z0.getBoundingClientRect==='function'&&z0.getBoundingClientRect().width>0&&z0.getBoundingClientRect().width<36;
+    if(klein&&this.zielWahl!==i){this.zielWahl=i;Klang.tipp();this.render();return;}
+    this.zielWahl=null;
     this.s=[...this.s,{n:L.n,i}];Klang.tipp();
     this.pub();this.render();
   },
@@ -199,6 +204,7 @@ const gFlotte={
     }
     for(let i=0;i<zellen.length;i++){
       let c='fz';if(schiff.has(i))c+=' schiff';if(stand[i])c+=' '+stand[i];
+      if(!flotte&&id==='fl-ziel'&&this.zielWahl===i&&!stand[i])c+=' wahl';   // v16.63 (U15): angepeilt, zweites Tippen schießt
       zellen[i].className=c;
       if(bild)zellen[i].style.background=teil[i]?teil[i]+',var(--fl-w) center/cover':'';
     }

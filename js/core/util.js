@@ -15,7 +15,9 @@ function setStatus(el,msg,cls){const e=$(el);if(!e)return;
   const p=typeof Sym!=='undefined'?Sym.praefix(msg):[null,msg];
   e.innerHTML=(cls==='info'?'<span class="dot"></span> ':'')+(p[0]?Sym.html(p[0])+p[1]:msg);}
 let toastT=null;
-function toast(msg,ms){const t=$('toast');if(typeof Sym!=='undefined')Sym.text(t,msg);else t.textContent=msg;t.style.display='block';   // v16.60: Präfix → Symbol, Rest Textknoten
+function toast(msg,ms){
+  if(msg==null||msg===''){clog('toast ohne Text, nichts gezeigt',(new Error().stack||'').split('\n')[2]||'');return;}   // v16.63: nie „undefined“ zeigen; Aufrufer steht im Log
+  const t=$('toast');if(typeof Sym!=='undefined')Sym.text(t,msg);else t.textContent=msg;t.style.display='block';   // v16.60: Präfix → Symbol, Rest Textknoten
   clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms||3200);}
 // v16.54 Versionsabgleich (Zero 16.12.): Gast und Gastgeber tragen APP_VERSION in jeder Meldung.
 // Fremde Angaben gelten nur in der Form „arena-v16.54“ (sie landen auch in innerHTML), sonst als ältere Fassung.

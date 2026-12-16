@@ -197,3 +197,47 @@ addEventListener('keydown',e=>{
 })();
 
 registerGame('tron',gTron);
+// ── Bot (v16.62 aus solo.js hierher verlegt, Muster v16.36; gehört dem Gewerk joypad) ──
+function botTronFrei(x,y){                             // frei? (Wand + alle Spuren, wie hit())
+  if(x<3||x>gTron.W-3||y<3||y>gTron.H-3)return false;
+  for(const jid in gTron.trails){
+    const tr=gTron.trails[jid],skip=jid==='bot'?8:0;   // eigene jüngste Punkte ausnehmen
+    for(let i=0;i<tr.length-skip;i++)
+      if(Math.hypot(x-tr[i].x,y-tr[i].y)<3.2)return false;
+  }
+  return true;
+}
+function botTronRay(x,y,d,max){                        // freie Strecke in Richtung d (px)
+  const v=[[0,-1],[1,0],[0,1],[-1,0]][d];
+  for(let s=4;s<=max;s+=4)if(!botTronFrei(x+v[0]*s,y+v[1]*s))return s-4;
+  return max;
+}
+function botTron(t){
+  const m=botMerk,g=gTron;
+  if(g.ended)return;
+  if(!g.roundOn){                                      // vor dem Start: auf Startplatz syncen
+    const p=g.pos&&g.pos['bot'];
+    if(p&&g.starts){m.tron={x:p.x,y:p.y,dir:g.starts[idxOf('bot')%4].d,dead:false};m.tronT=0;}
+    return;
+  }
+  if(!m.tron||m.tron.dead||!g.alive['bot'])return;
+  const look=botP().tronLook;
+  const dt=m.tronT?Math.min(200,t-m.tronT):60;m.tronT=t;
+  let steps=Math.max(1,Math.round(dt/16.67)),turned=false;
+  const b=m.tron;
+  while(steps-->0&&!b.dead){
+    if(!turned&&botTronRay(b.x,b.y,b.dir,look)<look){  // Gefahr voraus → links/rechts abwägen
+      const L=(b.dir+3)%4,R=(b.dir+1)%4;
+      const rl=botTronRay(b.x,b.y,L,look*2),rr=botTronRay(b.x,b.y,R,look*2);
+      if(botKlug())b.dir=rl>rr?L:(rr>rl?R:(Math.random()<0.5?L:R));
+      else b.dir=Math.random()<0.5?L:R;
+      turned=true;                                     // max 1 Drehung pro Tick — kein Zickzack
+    }
+    const w=[[0,-1],[1,0],[0,1],[-1,0]][b.dir];
+    b.x+=w[0]*g.SP;b.y+=w[1]*g.SP;
+    if(!botTronFrei(b.x,b.y)){                         // ehrlich gestorben — wie ein echter Peer
+      b.dead=true;botRt({t:'tp',x:b.x,y:b.y});botRt({t:'td'});return;
+    }
+  }
+  botRt({t:'tp',x:b.x,y:b.y});
+}

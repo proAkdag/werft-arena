@@ -1,8 +1,8 @@
 // ── Events ───────────────────────────────────────────────────
 $('btn-login').onclick=async()=>{
-  const base=($('cfg-base').value.trim().replace(/\/+$/,''))||moodleBase();   // v16.0: Schul-Logineo als Rückfall
   const user=$('cfg-user').value.trim(),pass=$('cfg-pass').value;
   if(!user||!pass){setStatus('login-status','Benutzername und Passwort eingeben.','err');return;}
+  const base=loginBasis();if(!base)return;              // v16.63 (verbindung, Freigabe Orchestrator): PWA aus dem Schulcode (blick.js), sonst Adressfeld/moodleBase wie bisher
   cfg={base,token:''};
   setStatus('login-status','Melde an …','info');
   const btn=$('btn-login');btn.disabled=true;
@@ -14,11 +14,7 @@ $('btn-login').onclick=async()=>{
     saveCfg({...loadCfg(),base,token:cfg.token,user});
     await afterLogin();
   }catch(e){
-    let m=e.message||String(e);
-    if(/fetch|CORS|Failed/i.test(m))m=istPwa()?'Die Schule antwortet nicht. Prüfe das WLAN. Versuche es dann noch einmal.'   // v16.57: PWA mit ?schule=
-      :'Die Seite muss aus Moodle heraus geöffnet werden.';
-    else if(/invalidlogin|Invalid/i.test(m))m='Benutzername oder Passwort stimmt nicht.';
-    setStatus('login-status',m,'err');
+    setStatus('login-status',await loginFehlerText(e),'err');   // v16.63 (verbindung): blick.js, Schulcode/WLAN/Zugang
   }finally{btn.disabled=false;}
 };
 async function afterLogin(){
@@ -41,6 +37,7 @@ $('btn-logout').onclick=()=>{
 };
 $('btn-host').onclick=()=>{
   myName=$('my-name').value.trim()||'Spieler 1';
+  if(typeof glKursWahlNoetig==='function'&&glKursWahlNoetig()){toast('Wähle zuerst oben deinen Kurs.');return;}   // v16.63: Lehrkraft in mehreren Kursen
   if(!glId){toast('Kein Glossar im Kurs gefunden — bitte eins anlegen.');return;}
   roomPrivat=$('host-privat').checked;                 // v14.0 (Zero): privater Raum
   hostOpenRoom();
@@ -56,6 +53,7 @@ $('btn-join').onclick=()=>{
   myName=$('my-name').value.trim()||'Spieler';
   const code=$('join-code').value.trim();
   if(!/^\d{5}$/.test(code)){toast('Gib den 5-stelligen Code ein.');return;}
+  if(typeof glKursWahlNoetig==='function'&&glKursWahlNoetig()){toast('Wähle zuerst oben deinen Kurs.');return;}   // v16.63: Lehrkraft in mehreren Kursen
   if(!glId){toast('Kein Glossar im Kurs gefunden.');return;}
   joinerJoinRoom(code);
 };

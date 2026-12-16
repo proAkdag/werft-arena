@@ -13,7 +13,7 @@
   $('start-name').value=s.gname||'';                   // v16.1: Name für den Blick-Beitritt
   // v16.45: mit Einladungs-Link geöffnet → direkt beitreten. v16.57: mit gespeichertem Zugang erst anmelden
   // (afterLogin tritt dann über das Glossar bei), sonst sofort.
-  if(typeof Sperre!=='undefined')await Sperre.warteFrei();       // Z57: Start (Auto-Login, Lobby, Einladungs-Link) erst nach dem Freischalten
+  if(typeof Sperre!=='undefined'){await Sperre.warteFrei();if(!loadCfg().token)s.token='';}   // Z57: Start erst nach dem Freischalten · Z64: verworfene Anmeldung nicht wiederbeleben
   if(!s.token&&blickLinkStart())return;
   if(s.base&&s.base!==base&&s.token){clog('Gespeicherte Adresse',s.base,'≠',base,'— Token verworfen');
     saveCfg({base,user:s.user,solo:s.solo});if(s.schule)saveCfg({...loadCfg(),schule:s.schule});s.token='';}

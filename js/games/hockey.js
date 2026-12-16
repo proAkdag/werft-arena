@@ -184,3 +184,34 @@ const gHockey={
 })();
 
 registerGame('hockey',gHockey);
+// ── Bot (v16.62 aus solo.js hierher verlegt, Muster v16.36; gehört dem Gewerk joypad) ──
+// v16.62 (S10, Codex P2): Charakter je Kader im Stellungsspiel, Stärke (Siegquote gegen das Kind-Modell) wie vorher,
+// gemessen mit _tests/hockey_sim.js (Tabelle in _arbeit/orch/spiele_joypad.meldung.md).
+//  Pieps: jagt dem Puck nach und lässt dabei das Tor offen (Anfängerfehler)
+//  Kuno: hütet das Tor, stößt erst, wenn der Puck nah am Tor ist
+//  Flinka: lauert an der Mittellinie und greift früh an
+//  Robo: stößt den Puck genau auf die Mitte des Gegentors, kaum Zittern
+//  Omega: liegt er hinten, spielt er wie Flinka, liegt er vorn, wie Kuno, sonst wie Robo
+const HK_BOT_ART={1:'jagd',2:'tor',3:'lauer',4:'genau',5:'anpassen'};
+const HK_BOT_STELL={torSchwelle:0.55,genauAnteil:0.5};   // Kuno: ab hier stößt er · Robo: Anteil der Tor-Linie am Stoß (Kennlinie in der Meldung)
+function botHockey(t){
+  const m=botMerk,s=gHockey.s;
+  if(!s||gHockey.over)return;
+  if(m.hkT&&t-m.hkT<Math.max(50,botP().sternMs/3))return;m.hkT=t;   // Reaktionszeit je Stufe
+  const klug=botKlug();let art=HK_BOT_ART[soloStufe]||'genau';
+  if(art==='anpassen')art=s.sb<s.sa?'lauer':s.sb>s.sa?'tor':'genau';
+  const zitter=art==='genau'?2:klug?4:16;
+  let zx,zy;
+  const angriff=art==='tor'?s.px>HK_W*HK_BOT_STELL.torSchwelle:s.px>HK_W/2-10;
+  if(angriff){                                         // von rechts hinter den Puck
+    // in den Puck hineinstoßen (Ziel liegt im Puck, leicht rechts davon) — vorher zielte er knapp daneben
+    // und berührte einen ruhenden Puck nie (Fund Browser-Probe v16.15). Kommt der Puck schnell aufs Tor: dazwischen.
+    if(s.vx>4&&s.px>HK_W*0.75){zx=Math.min(s.px+HK_MR,HK_W-HK_MR-4);zy=s.py;}
+    else if(art==='genau'){const dx=s.px,dy=s.py-HK_H/2,d=Math.hypot(dx,dy)||1;   // hinter den Puck auf der Linie zur Tormitte links
+      const g=HK_BOT_STELL.genauAnteil;zx=s.px+(HK_MR+HK_PR)*0.4*(g*dx/d+(1-g));zy=s.py+g*dy/d*(HK_MR+HK_PR)*0.4+(1-g)*(s.py-HK_H/2)*0.1;}
+    else{zx=s.px+(HK_MR+HK_PR)*0.4;zy=s.py+(s.py-HK_H/2)*0.1;}
+  }else if(art==='jagd'){zx=Math.max(HK_W/2+HK_MR,s.px+40);zy=s.py;}   // bleibt am Puck, das Tor steht offen
+  else if(art==='lauer'){zx=HK_W/2+HK_MR+6;zy=HK_H/2+(s.py-HK_H/2)*0.8;}
+  else{zx=HK_W-55;zy=HK_H/2+(s.py-HK_H/2)*(klug?0.6:0.3);}
+  botRt({t:'hm',x:zx+(Math.random()-.5)*zitter,y:zy+(Math.random()-.5)*zitter});
+}

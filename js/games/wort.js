@@ -162,12 +162,21 @@ const gWort={
           +'<span class="wjwort">'+(t?esc(t):'—')+'</span>'
           +(pk!=null?'<b>+'+pk+'</b>':(ok&&ich&&j!==myJid?'<button type="button" class="wjzw'+(meinZw?' an':'')+'" data-z="'+j+':'+ki+'">👎'+(zw?' '+zw:'')+'</button>':(zw?'<span class="wjzwz">👎 '+zw+'</span>':'')))
           +'</div>';}).join('')).join('')+'</div>'
+      +this.besonders(L,fertig,ids)
       +(isHost&&!fertig?'<button class="btn btn-c" id="wj-weiter" style="max-width:320px;margin-top:10px">Weiter ▶</button>':'');
     $('wj-pruef').querySelectorAll('.wjzw').forEach(b=>b.onclick=()=>{
       const k=b.dataset.z,z=this.eigen.zw;
       this.eigen.zw=z.includes(k)?z.filter(x=>x!==k):[...z,k];this.senden();Klang.tipp();
       this._pruefSig='';this.pruefZeichnen(this.leiter());});
     const w=$('wj-weiter');if(w)w.onclick=()=>{if(this.L)this.L.weiter=true;};
+  },
+  // v16.63 (Liste S11, Codex P2): Rückblick am Rundenende — die besonderen Antworten (gültig und nur einmal gefunden, 10 Punkte)
+  besonders(L,fertig,ids){
+    if(!fertig||!L.erg||!L.erg.det)return '';
+    const b=[];ids.forEach(j=>L.kat.forEach((k,ki)=>{if((L.erg.det[j]||[])[ki]===10)b.push({j,k,t:(L.antw[j]||[])[ki]});}));
+    if(!b.length)return '<div class="wjbes">Diesmal hatte niemand etwas ganz für sich allein.</div>';
+    return '<div class="wjbes"><b>Besonders, nur einmal gefunden:</b> '+b.map(x=>'<span class="wjbesw"><span class="cd" style="background:'+colorOf(x.j)+'"></span>'
+      +esc(x.t)+' <i>('+esc(x.k)+')</i></span>').join(' ')+'</div>';
   },
   stand(L){
     return orderIds().map(j=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p)

@@ -37,10 +37,14 @@ const gSchaetz={
       if(alle||(!laeuft&&t-L.t>SCH_FRIST+(L.typ==='zeit'?L.ziel*2000+4000:SCH_ZEIGEN)))this.aufloesen();
     }
     else if(L.phase==='auf'&&t-L.t>SCH_AUF){
-      if(L.r>=SCH_RUNDEN){L.phase='ende';L.t=t;publishG({...L});}
+      // v16.63 (Liste S11, Codex P2): Teilen sich mehrere die Spitze, gibt es EINE Stechrunde für alle.
+      // Bleibt es danach gleich, ist es ein ehrlicher Gleichstand (S1).
+      if(L.r>=SCH_RUNDEN&&!L.stechen&&this.spitzeGeteilt(L)){L.stechen=1;this.neueRunde();}
+      else if(L.r>=SCH_RUNDEN){L.phase='ende';L.t=t;publishG({...L});}
       else this.neueRunde();
     }
   },
+  spitzeGeteilt(L){const p=roster.map(([j])=>L.pkt[j]||0),m=Math.max(...p);return p.filter(x=>x===m).length>1;},
   neueRunde(){
     const L=this.L;L.r++;L.typ=L.r%2===1?'punkte':'zeit';
     L.seed=Math.floor(Math.random()*1e9);
@@ -72,7 +76,7 @@ const gSchaetz={
   },
   startRunde(L){
     this.meinTipp=null;
-    $('sch2-runde').textContent='Runde '+L.r+' von '+SCH_RUNDEN;
+    $('sch2-runde').textContent=L.r>SCH_RUNDEN?'Stechen! Gleichstand an der Spitze, eine Runde mehr':'Runde '+L.r+' von '+SCH_RUNDEN;
     $('sch2-erg').innerHTML='';
     const cv=$('sch2-cv'),ein=$('sch2-ein'),stopp=$('sch2-stopp');
     ein.style.display='none';stopp.style.display='none';cv.style.display='none';

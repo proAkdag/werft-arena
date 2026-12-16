@@ -33,7 +33,8 @@ function istPwa(){return !SCHUL_LOGINEO;}
 function schuleBase(){if(!PWA_SCHULE)return '';let n='';try{n=String(loadCfg().schule||'');}catch(e){}
   return /^\d{1,9}$/.test(n)?'https://'+n+'.logineonrw-lms.de':'';}
 function schulNr(){const m=/^https:\/\/(\d{1,9})\.logineonrw-lms\.de$/.exec(moodleBase()||'');return m?m[1]:'';}
-function anmeldbar(){return !!moodleBase();}         // PWA ohne Schule: keine Anmeldung möglich
+function anmeldbar(){return !!moodleBase()||(PWA_SCHULE&&istPwa());}   // PWA ohne Schulweg: keine Anmeldung möglich
+function pwaSchulweg(){return PWA_SCHULE&&istPwa();}   // v16.63: Anmeldung in der PWA über den Schulcode
 function schuleAusLink(){
   if(!PWA_SCHULE)return;                               // v16.58: Schulweg aus → Zusatz bleibt unbeachtet
   let q;try{q=new URLSearchParams(location.search);}catch(e){return;}
@@ -44,17 +45,68 @@ function schuleAusLink(){
   q.delete('schule');const rest=q.toString();
   try{history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash);}catch(e){}
 }
-function schuleKlasse(){try{document.documentElement.classList.toggle('schule',!!schuleBase());}catch(e){}}   // PWA-Hülle zeigt damit die Anmeldung
+function schuleKlasse(){try{document.documentElement.classList.toggle('schule',PWA_SCHULE);}catch(e){}   // PWA-Hülle zeigt damit die Anmeldung
+  schulFeldEinrichten();}
+// v16.63 (Zero 16.12. Z63, SCHULWEG_PLAN): In der PWA tippt das Kind den Schulcode (6 Ziffern) statt einer Adresse.
+// Vorbefüllt aus ?schule= oder der letzten Anmeldung. Die Adresse entsteht erst zur Laufzeit (Z54: keine Schuladresse im Repo).
+function schulFeldEinrichten(){
+  const sf=$('schule-feld'),bf=$('basis-feld'),inp=$('cfg-schule');if(!sf||!inp)return;
+  const an=pwaSchulweg();sf.style.display=an?'':'none';if(bf)bf.style.display=an?'none':'';
+  if(!an)return;
+  let n='';try{n=String(loadCfg().schule||'');}catch(e){}
+  if(!inp.value&&/^\d{6}$/.test(n)){inp.value=n;inp.dataset.vorbefuellt=n;}   // aus ?schule= oder der letzten Anmeldung
+  inp.oninput=()=>{const v=inp.value.replace(/\D/g,'').slice(0,6);if(v!==inp.value)inp.value=v;};
+}
+// Adresse für den Login (events.js). PWA: aus dem Schulcode; ungültig → Fehlertext, keine Anfrage. Sonst wie bis v16.62.
+function loginBasis(){
+  if(!pwaSchulweg())return ($('cfg-base').value.trim().replace(/\/+$/,''))||moodleBase();
+  const code=(($('cfg-schule')||{}).value||'').trim();
+  if(!/^\d{6}$/.test(code)){setStatus('login-status','Der Schulcode hat 6 Ziffern. Du bekommst ihn von deiner Lehrkraft.','err');return '';}
+  // v16.63 Z64 (Zero: „Eintippen bleibt“): von Hand getippter oder geänderter Code → einmal bestätigen, bevor Name und
+  // Passwort an diese Schule gehen (ein Tippfehler träfe sonst eine fremde Schule). Vorbefüllt: keine Rückfrage.
+  const inp=$('cfg-schule');
+  if(code!==(inp.dataset.vorbefuellt||'')&&code!==(inp.dataset.bestaetigt||'')){
+    let ja=true;try{ja=window.confirm('Schule '+code+', stimmt das?');}catch(e){}
+    if(!ja){setStatus('login-status','Prüfe den Schulcode. Du bekommst ihn von deiner Lehrkraft.','info');try{inp.focus();}catch(e){}return '';}
+    inp.dataset.bestaetigt=code;nlog('Schulcode von Hand bestätigt');
+  }
+  const s=loadCfg();
+  if(s.schule!==code){delete s.token;delete s.glKurs;delete s.glId;s.schule=code;saveCfg(s);nlog('Schulcode neu gemerkt');}   // andere Schule: alter Zugang gilt nicht
+  return 'https://'+code+'.logineonrw-lms.de';
+}
+// Fehlertext zum Login. Ein Code ohne Schule hat keinen DNS-Eintrag und sieht im Browser aus wie „offline“ (curl 16.12.):
+// darum fragt eine zweite Anfrage ohne Daten die Logineo-Hauptseite. Kommt sie durch, liegt es am Schulcode.
+async function loginFehlerText(e){
+  const m=(e&&e.message)||String(e);
+  const netz=/fetch|CORS|Failed|NetworkError|Load failed|Zeitüberschreitung|abort/i.test(m);
+  if(netz&&!pwaSchulweg())return istPwa()?'Die Schule antwortet nicht. Prüfe das WLAN. Versuche es dann noch einmal.'
+    :'Die Seite muss aus Moodle heraus geöffnet werden.';
+  if(netz){
+    let erreichbar=false;
+    try{await Promise.race([fetch('https://logineonrw-lms.de/',{mode:'no-cors',cache:'no-store'}),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),6000))]);erreichbar=true;}catch(x){}
+    nlog('Login gescheitert: Netz · Logineo-Hauptseite',erreichbar?'erreichbar → Schulcode':'nicht erreichbar → WLAN');
+    return erreichbar?'Diesen Schulcode gibt es nicht. Prüfe die 6 Ziffern.'
+      :'Die Schule ist nicht erreichbar. Prüfe das WLAN. Versuche es dann noch einmal.';
+  }
+  if(/invalidlogin|Invalid|Ungültige Anmeld/i.test(m))
+    return pwaSchulweg()?'Benutzername, Passwort oder Schulcode stimmt nicht.':'Benutzername oder Passwort stimmt nicht.';
+  return m;
+}
 function schuleVergessen(){const s=loadCfg();delete s.schule;delete s.token;saveCfg(s);schuleKlasse();nlog('Schule vergessen');}
+// Z56 (Zero 16.12.): Aus dem SCORM-Rahmen führt kein Weg in die PWA, auch wenn der Schulweg (PWA_SCHULE) an ist.
+const RAHMEN_ZUR_PWA=false;
 function imRahmen(){try{return window.top!==window;}catch(e){return true;}}
 function moodleApp(){return /MoodleMobile/i.test(navigator.userAgent||'');}
 const BLICK_HINWEIS_MS=10000,BLICK_HOST_HINWEIS_MS=8000;
 const BLICK_SERIELL=true;   // v16.61: ein QR = ein Platz (false: alle freien Plätze, Zufallswahl beim Kind wie bis v16.60)
-let blickWartRaum=null;    // v16.56: gescannter Raum, der auf die Anmeldung wartet ({code,host})
+let blickWartRaum=null;
+const BLICK_WART_MS=10*60*1000;   // v16.63: so lange führt eine spätere Anmeldung in den gescannten Raum    // v16.56: gescannter Raum, der auf die Anmeldung wartet ({code,host})
 let raumHinweis='';        // v16.56: Host-Warteraum zeigt diesen Hinweis statt „Warte auf Mitspieler …“
 const SCHUL_WLAN='Im Schul-WLAN klappt das oft nicht.';
 function blickHinweisText(){
   if(!anmeldbar())return SCHUL_WLAN+' Öffne die Arena im Moodle-Kurs.';
+  if(pwaSchulweg()&&!myUserId)return SCHUL_WLAN+' Meldet euch mit Logineo an (Schulcode von der Lehrkraft). Dann eröffnet den Raum neu.';
   if(myUserId)return SCHUL_WLAN+' Wer den Raum eröffnet, meldet sich mit Logineo an. Dann geht es über Moodle.';
   return SCHUL_WLAN+' Meldet euch mit Logineo an. Dann eröffnet den Raum neu.';
 }
@@ -103,7 +155,8 @@ function blickRaumCode(){
   const sl=frei.map(k=>{const S=blick.slots[k];
     return [k,S.u,S.p,S.n,S.cands.map(c=>ai(c.a)+':'+c.port).join('.')].concat(einFp?[]:[S.fp]).join('~');});
   const teile=[BR,'1',encodeURIComponent(myName||''),einFp?fps[0]:'',adr.join(','),sl.join(';')];
-  if(raum)teile.push(raum);                              // ältere Fassungen lesen nur Feld 1–6
+  if(raum){teile.push(raum);                             // ältere Fassungen lesen nur Feld 1–6
+    const kurs=blickKurs();if(kurs)teile.push(String(kurs));}   // v16.63: Feld 8 Kurs-ID (Fassungen bis v16.62 lesen bis Feld 7)
   return teile.join('|');
 }
 function blickRaumLesen(txt){
@@ -116,8 +169,12 @@ function blickRaumLesen(txt){
       cands:(f[4]||'').split('.').filter(Boolean).map(x=>{const q=x.split(':');return {a:adr[+q[0]],port:q[1]};}).filter(c=>c.a)};})
     .filter(s=>s.k&&s.u&&s.p&&s.fp);
   const room=/^\d{5}$/.test(p[6]||'')?p[6]:'';
-  return (slots.length||room)?{host,slots,room}:null;
+  const kurs=(room&&/^\d{1,9}$/.test(p[7]||''))?+p[7]:0;
+  return (slots.length||room)?{host,slots,room,kurs}:null;
 }
+
+// v16.63: Kurs des Hosts für QR und Link (moodle.js glKursAktuell; ältere moodle.js ohne Kurse → 0)
+function blickKurs(){try{return typeof glKursAktuell==='function'?(+glKursAktuell()||0):0;}catch(e){return 0;}}
 
 // ═══ HOST ═══
 async function blickHostStart(){
@@ -228,7 +285,7 @@ async function blickAntwort(txt){
 function blickHostHinweis(name){
   const wer=name||'Ein Mitspieler';
   if(!blickMode&&roomCode&&anmeldbar())              // angemeldeter Host: der Raum-Code trägt über das Glossar
-    return wer+' kommt nicht direkt rein. '+SCHUL_WLAN+' '+wer+' soll sich im Moodle-Kurs anmelden und den Code '+roomCode+' eingeben.';
+    return wer+' kommt nicht direkt rein. '+SCHUL_WLAN+' '+wer+(istPwa()?' soll sich mit Logineo anmelden und den Code ':' soll sich im Moodle-Kurs anmelden und den Code ')+roomCode+' eingeben.';
   return wer+' kommt nicht direkt rein. '+blickHinweisText();
 }
 // „Nächster Platz“: für ein Kind, das gescannt hat und nicht wiederkommt, oder wenn zwei zugleich anstehen.
@@ -343,9 +400,23 @@ async function blickRaumGescannt(txt){
   const R=blickRaumLesen(txt);
   if(!R){toast('Das war kein Raum-Code.');return;}
   // v16.56: Trägt der Code einen Raum, geht der Beitritt über das Glossar (Zero 16.12.: „Der Logineo weg war stabiler“).
-  if(R.room&&myUserId&&glId){blickNachGlossar(R.room);return;}
-  if(R.room&&!myUserId&&anmeldbar()){blickAnmeldungAnbieten(R);return;}   // angemeldet ohne Glossar → Direktweg
+  // v16.63 (SCHULWEG_PLAN Punkt 6): Trägt der Code einen Kurs, entscheidet der Kurs. Im Kurs → Glossar. Nicht im Kurs
+  // oder nicht angemeldet (PWA) → direkt über das WLAN, mit Satz. Ohne Kurs-Feld (älterer Host) wie bis v16.62.
+  let warum='';
+  if(R.room&&myUserId){
+    if(R.kurs&&typeof glKursSetzen==='function'){
+      if(await glKursSetzen(R.kurs)&&glId){blickNachGlossar(R.room);return;}
+      nlog('QR-Raum',R.room,'· Kurs passt nicht · direkter Weg');
+      if(!R.slots.length){toast('Der Raum gehört zu einem anderen Kurs. Bitte um einen neuen QR-Code.');return;}
+      warum='Du bist nicht in diesem Kurs. Du kommst direkt über das WLAN rein.';
+    }else if(glId){blickNachGlossar(R.room);return;}
+  }
+  if(R.room&&!myUserId&&anmeldbar()&&(!istPwa()||!R.slots.length)){blickAnmeldungAnbieten(R);return;}   // SCORM: erst anmelden
+  if(R.room&&!myUserId&&!warum)warum='Du bist nicht angemeldet. Du kommst direkt über das WLAN rein.';
   if(!R.slots.length){toast('Alle Plätze sind belegt.');return;}
+  if(warum){nlog('QR-Raum',R.room,'· direkter Weg:',myUserId?'nicht im Kurs':'nicht angemeldet');toast(warum,7000);}
+  // Nicht angemeldet: Meldet sich das Kind danach doch an (Hinweis nach 10 s), tritt afterLogin über das Glossar bei.
+  if(R.room&&!myUserId)blickWartRaum={code:R.room,host:R.host||'',kurs:R.kurs||0,t:now()};
   const S=R.slots[Math.floor(Math.random()*R.slots.length)];
   if(hostPC){try{hostPC.close()}catch(e){}}
   blickMode=true;guestMode=true;isHost=false;started=false;roster=[];players={};joinAck=false;
@@ -358,7 +429,7 @@ async function blickRaumGescannt(txt){
     const dc=e.channel;hostDC=dc;
     dc.onopen=()=>{
       if(!blickJoin||blickJoin.run!==run)return;
-      joinConnected=true;joinAck=true;lastHostMsg=now();
+      joinConnected=true;joinAck=true;lastHostMsg=now();blickWartRaum=null;   // v16.63: direkt drin, kein Glossar-Beitritt mehr
       hostDCs=schnellKanal(pc,joinOnMsg);              // v16.44: schneller Kanal
       nlog('⚡ Blick-Beitritt offen · Platz',S.k);
       $('room-code-wrap').style.display='none';$('btn-start').style.display='none';
@@ -406,7 +477,7 @@ function blickNachGlossar(code){
 function blickAnmeldungAnbieten(R){
   nlog('QR-Raum',R.room,'· nicht angemeldet · Anmeldung angeboten');
   cleanupRoom();blickMode=false;guestMode=false;
-  blickWartRaum={code:R.room,host:R.host||''};
+  blickWartRaum={code:R.room,host:R.host||'',kurs:R.kurs||0,t:now()};
   show('login');$('login-karte').style.display='block';
   setStatus('login-status','Melde dich mit deinem Logineo-Zugang an. Dann kommst du in den Raum von '+esc(R.host||'deinem Mitspieler')+'.','info');
   try{$('cfg-user').focus();}catch(e){}
@@ -416,7 +487,7 @@ function blickAnmeldungAnbieten(R){
 let blitzLinkGezeigt=false;
 function blitzLinkHinweis(ohneIp){
   // v16.58 (Zero 16.12.: die Moodle-App fragt nach dem Mikrofon, sie ist kein Hindernis): nur im Browser-Rahmen ohne echte IP
-  if(!PWA_SCHULE||blitzLinkGezeigt||boostDone||!ohneIp||!imRahmen()||moodleApp())return;   // v16.58: nur mit Schulweg
+  if(!RAHMEN_ZUR_PWA||!PWA_SCHULE||blitzLinkGezeigt||boostDone||!ohneIp||!imRahmen()||moodleApp())return;   // Z56: aus
   const basis=blickLinkBasis();if(!basis||basis.indexOf(ARENA_PWA)!==0)return;
   blitzLinkGezeigt=true;
   const b=$('btn-blitz-link');
@@ -446,9 +517,18 @@ function freigabeHinweis(alsHost){
 }
 function blickWartRaumBetreten(){                       // aus afterLogin()
   if(!blickWartRaum)return false;
-  const c=blickWartRaum.code;blickWartRaum=null;
-  if(!glId)return false;
-  blickNachGlossar(c);return true;
+  const W=blickWartRaum;blickWartRaum=null;
+  if(W.t&&now()-W.t>BLICK_WART_MS){nlog('Wartender Raum',W.code,'verfallen');return false;}   // v16.63: alter Scan führt nicht mehr in den Raum
+  if(!glId&&!W.kurs)return false;
+  // v16.63: trägt der Raum einen Kurs, erst den Kurs setzen (wählt das Raum-Glossar); nicht im Kurs → klar sagen
+  (async()=>{
+    if(W.kurs&&typeof glKursSetzen==='function'&&!(await glKursSetzen(W.kurs))){
+      nlog('Wartender Raum',W.code,'· nicht im Kurs');
+      toast('Du bist nicht im Kurs von '+(W.host||'deinem Mitspieler')+'. Scanne den Raum-Code. Dann geht es direkt über das WLAN.',8000);return;}
+    if(!glId)return;
+    blickJoinStop();blickNachGlossar(W.code);
+  })();
+  return true;
 }
 
 // ═══ EINLADEN PER LINK (v16.45 · Zero 15.12.: „wenn man drauf klickt, dass die passende Teilen-Oberfläche kommt“) ═══
@@ -462,8 +542,9 @@ function blickLinkBasis(){
   let oben=false;try{oben=window.top===window;}catch(e){}
   const nr=schulNr();
   // v16.57: aus dem Rahmen (SCORM, Moodle-App) in die PWA nur, wenn die Schule mitreist; ohne sie kein Link nach draußen
-  let b=(oben&&/^https?:$/.test(location.protocol))?location.origin+location.pathname:((istPwa()||(PWA_SCHULE&&nr))?ARENA_PWA:'');   // v16.58: ohne Schulweg kein Link vom Rahmen in die PWA
-  if(PWA_SCHULE&&nr&&b&&!/logineonrw-lms\.de\//.test(b))b+='?schule='+nr;   // Schule reist mit, außer zur Logineo selbst
+  let b=(oben&&/^https?:$/.test(location.protocol))?location.origin+location.pathname:((istPwa()||(RAHMEN_ZUR_PWA&&PWA_SCHULE&&nr))?ARENA_PWA:'');   // Z56: kein Link vom Rahmen in die PWA
+  // v16.63: nur ein bestätigter Schulcode reist mit (angemeldet); ein vertippter, ungeprüfter bliebe sonst beim Gast hängen
+  if(PWA_SCHULE&&nr&&myUserId&&b&&!/logineonrw-lms\.de\//.test(b))b+='?schule='+nr;   // Schule reist mit, außer zur Logineo selbst
   return b;
 }
 // v16.46 (Befund Antigravity A1): Code als Base64url (nur A–Z a–z 0–9 - _), damit kein Teilen-Weg „|“, „~“ oder „%20“
@@ -519,7 +600,7 @@ function blickLinkStart(){
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   if(!code){toast('Der Einladungs-Link ist beschädigt — bitte neu schicken lassen.');return false;}
   if(myUserId){blickRaumGescannt(code);return true;}   // v16.57: angemeldet (Auto-Login) → Glossar-Weg
-  {const R0=blickRaumLesen(code);if(R0&&R0.room&&anmeldbar()){blickRaumGescannt(code);return true;}}   // v16.58: erst anmelden, kein Namensfeld
+  {const R0=blickRaumLesen(code);if(R0&&R0.room&&anmeldbar()&&(!istPwa()||!R0.slots.length)){blickRaumGescannt(code);return true;}}   // v16.58: erst anmelden (SCORM), kein Namensfeld
   if(!($('start-name').value||'').trim()&&!loadCfg().gname){   // v16.46 (Befund Antigravity B1): erster Besuch → Name statt „Spieler“
     let n='';try{n=(prompt('Wie heißt du?','')||'').trim();}catch(e){}
     if(n)$('start-name').value=n;
