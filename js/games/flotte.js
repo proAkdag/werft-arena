@@ -67,12 +67,69 @@ const gFlotte={
   init(){
     for(const id of ['fl-meer','fl-ziel']){const b=$(id);
       if(!b.children.length)for(let i=0;i<FL_N*FL_N;i++){const z=document.createElement('div');z.className='fz';z.dataset.i=i;
-        if(id==='fl-ziel')z.onclick=()=>this.schuss(i);b.appendChild(z);}}
-    this.gen=spielGen();this.s=[];this.a=[];this.myRdy=false;this.los=false;this.over=false;this._ton='';
+        if(id==='fl-ziel')z.onclick=()=>this.schuss(i);b.appendChild(z);}
+      this.rand(b);}
+    this.gen=spielGen();this.s=[];this.a=[];this.myRdy=false;this.los=false;this.over=false;this._ton='';this._wahl=null;this._zugVorher=undefined;
     this.flotte=this.rolle()?flotteSetzen():null;
     const sp=!!this.rolle();
     $('fl-ready').style.display=sp?'':'none';$('fl-neu').style.display=sp?'':'none';
     this.pub();this.render();
+  },
+  // fein C4 (Betatest 2A): Koordinaten A–H oben, 1–8 links. Ein Rahmen UM das Brett, denn meer() zählt
+  // die Kinder des Bretts als Felder. Aus JS mit Inline-Stil, weil games.css geteilt ist.
+  rand(b){
+    if(!b||!b.parentNode||!document.createElement||(b.parentNode.dataset&&b.parentNode.dataset.flrand))return;
+    const r=document.createElement('div');r.dataset.flrand='1';
+    r.style.cssText='display:grid;grid-template-columns:14px auto;grid-template-rows:15px auto;gap:2px 3px;position:relative';
+    const schrift='font:700 11px var(--mono);color:var(--muted);display:grid;place-items:center';
+    const oben=document.createElement('div');oben.style.cssText='grid-column:2;display:grid;grid-template-columns:repeat('+FL_N+',1fr);gap:3px;padding:0 7px';
+    const links=document.createElement('div');links.style.cssText='grid-column:1;grid-row:2;display:grid;grid-template-rows:repeat('+FL_N+',1fr);gap:3px;padding:7px 0';
+    for(let k=0;k<FL_N;k++){
+      const o=document.createElement('span');o.style.cssText=schrift;o.textContent='ABCDEFGH'[k];oben.appendChild(o);
+      const l=document.createElement('span');l.style.cssText=schrift;l.textContent=String(k+1);links.appendChild(l);}
+    b.parentNode.insertBefore(r,b);
+    r.appendChild(oben);r.appendChild(links);b.style.gridColumn='2';b.style.gridRow='2';r.appendChild(b);
+  },
+  // fein C4: kurzes Schild über dem Meer, in dem der Schuss landete (1 s, Gold, nie Rot)
+  schild(brettId,text){
+    const b=$(brettId),r=b&&b.parentNode;if(!r||!r.dataset||!r.dataset.flrand||!document.createElement)return;
+    const s=document.createElement('div');s.textContent=text;
+    s.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;white-space:nowrap;'
+      +'padding:8px 16px;border-radius:999px;background:rgba(11,16,28,.88);border:2px solid #ffd166;color:#ffd166;font:900 20px system-ui;box-shadow:0 6px 22px rgba(0,0,0,.5)';
+    r.appendChild(s);
+    if(s.animate)s.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.8)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.15},
+      {opacity:1,offset:.8},{opacity:0}],{duration:1000,easing:'ease-out'});
+    setTimeout(()=>s.remove(),1000);
+  },
+  // fein M3 (Smartphone-Inventur): unter 640 px Breite nur EIN Meer, umschaltbar über die Reiter
+  // „🎯 Zielmeer“ / „⚓ Meine Flotte“. Im eigenen Zug das Zielmeer, im Zug des Gegners die eigene Flotte,
+  // ein Tipp auf einen Reiter gilt bis zum nächsten Zugwechsel. Vor dem Kampf die eigene Flotte.
+  // Klassen fürs Aussehen (CSS beim Gewerk mobil): #fl-tabs.fltabs, button.fltab[data-t=ziel|meer], .fltab.an,
+  // #g-flotte.fl-schmal, #g-flotte.fl-zeigt-ziel / .fl-zeigt-meer. Ein- und Ausblenden macht dieser Code selbst (Inline).
+  // iPad und PC (breiter als 640 px) bleiben unverändert.
+  reiter(r,L){
+    const g=$('g-flotte'),meere=g&&g.querySelector&&g.querySelector('.flmeere');if(!meere||!meere.parentNode||!document.createElement)return;
+    let tabs=$('fl-tabs');
+    if(!tabs||!tabs.parentNode){
+      tabs=document.createElement('div');tabs.id='fl-tabs';tabs.className='fltabs';tabs.setAttribute('role','tablist');
+      tabs.innerHTML='<button type="button" class="fltab" data-t="ziel" role="tab">🎯 Zielmeer</button><button type="button" class="fltab" data-t="meer" role="tab">⚓ Meine Flotte</button>';
+      tabs.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-t]');if(b){this._wahl=b.dataset.t;this.render();}});
+      meere.parentNode.insertBefore(tabs,meere);
+      if(typeof matchMedia==='function'){const mq=matchMedia('(max-width:640px)');
+        if(mq.addEventListener)mq.addEventListener('change',()=>{if(gameId==='flotte'&&game===gFlotte)this.render();});}
+    }
+    const schmal=typeof matchMedia==='function'&&matchMedia('(max-width:640px)').matches;
+    const aktiv=schmal&&!!r&&!this.over;
+    if(this.los&&L.dran!=null&&L.dran!==this._zugVorher){this._zugVorher=L.dran;this._wahl=L.dran===r?'ziel':'meer';}
+    const zeig=!this.los?'meer':(this._wahl||'ziel');
+    tabs.style.display=aktiv&&this.los?'':'none';
+    g.classList.toggle('fl-schmal',aktiv);
+    g.classList.toggle('fl-zeigt-ziel',aktiv&&zeig==='ziel');g.classList.toggle('fl-zeigt-meer',aktiv&&zeig==='meer');
+    tabs.querySelectorAll('.fltab').forEach(b=>{const an=b.dataset.t===zeig;b.classList.toggle('an',an);b.setAttribute('aria-selected',an?'true':'false');});
+    const seite=id=>{const b=$(id);return b&&b.closest?b.closest('.flseite'):null;};
+    const sm=seite('fl-meer'),sz=seite('fl-ziel');
+    if(sm)sm.style.display=aktiv&&zeig!=='meer'?'none':'';
+    if(sz)sz.style.display=aktiv&&zeig!=='ziel'?'none':'';
   },
   pub(){if(this.rolle())publishG({id:'flotte',gen:this.gen,rdy:this.myRdy?this.gen:0,s:this.s,a:this.a});},
   neu(){if(this.myRdy||!this.rolle())return;this.flotte=flotteSetzen();Klang.tipp();this.render();},
@@ -154,23 +211,30 @@ const gFlotte={
     }
     const kann=!!(r&&this.los&&!this.over&&L.dran===r);
     $('fl-ziel').classList.toggle('kann',kann);
+    this.reiter(r,L);
     // Ton zum letzten Ergebnis (eigener wie fremder Schuss)
     const alle=x.aA.concat(x.aB),ton={n:alle.length,t:alle.filter(a=>a!=='w').length,v:flotteVersenkt(alle),
-      tA:x.aB.filter(a=>a!=='w').length,tB:x.aA.filter(a=>a!=='w').length};
+      tA:x.aB.filter(a=>a!=='w').length,tB:x.aA.filter(a=>a!=='w').length,vA:flotteVersenkt(x.aB),vB:flotteVersenkt(x.aA)};
     if(this._ton&&ton.n>this._ton.n){                   // neue Antwort: versenkt › Treffer › Wasser
       if(ton.v>this._ton.v){Klang.treffer(420);Saft.schuettel(6);}
       else if(ton.t>this._ton.t)Klang.treffer(780);else Klang.wand();
+      // fein C4: Schild über dem Meer, in das geschossen wurde (Schüsse von A liegen bei B auf „fl-meer“, sonst auf „fl-ziel“).
+      // Spieler sehen es nur für eigene Schüsse (kein goldenes „versenkt“ über der eigenen Flotte), Zuschauer für beide.
+      const brett=sch=>(r==='B')===(sch==='A')?'fl-meer':'fl-ziel';
+      for(const sch of ['A','B']){if(r&&sch!==r)continue;
+        if(ton['v'+sch]>(this._ton['v'+sch]||0))this.schild(brett(sch),'Schiff versenkt! ⚓');
+        else if(ton['t'+sch]>(this._ton['t'+sch]||0))this.schild(brett(sch),'Treffer! 💥');}
       if(ton.tA>(this._ton.tA||0))BotFig.punkt(this.jid('A'));else if(ton.tB>(this._ton.tB||0))BotFig.punkt(this.jid('B'));
     }
     this._ton=ton;
     const info=$('fl-info');
     const rest=a=>FL_SCHIFFE.length-flotteVersenkt(a);
-    $('fl-stand').textContent=r?('Deine Schiffe: '+rest(this.a)+' · Gegner: '+rest(ich==='A'?x.aB:x.aA)):
-      (nameOf(this.jid('A'))+': '+rest(x.aA)+' Schiffe · '+nameOf(this.jid('B'))+': '+rest(x.aB)+' Schiffe');
+    $('fl-stand').textContent=r?('Deine Schiffe: '+rest(this.a)+', Schiffe von '+nameOf(this.jid(geg))+': '+rest(ich==='A'?x.aB:x.aA)):
+      (nameOf(this.jid('A'))+': '+rest(x.aA)+' Schiffe, '+nameOf(this.jid('B'))+': '+rest(x.aB)+' Schiffe');
     if(this.over){info.textContent='';return;}
     if(!this.los){info.textContent=r?(this.myRdy?'Warte auf '+nameOf(this.jid(geg))+' …':'Deine Flotte steht. Neu verteilen oder bereit?'):'Gleich geht es los …';return;}
     if(L.dran===null)info.textContent='Der Schuss fliegt …';
-    else if(r&&L.dran===r)info.textContent='Du bist dran — tippe ins Meer rechts!';
+    else if(r&&L.dran===r)info.textContent='Du bist dran — tippe ins Zielmeer!';
     else info.textContent=nameOf(this.jid(L.dran))+' zielt …';
   },
   finish(sieger){

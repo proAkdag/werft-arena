@@ -95,3 +95,100 @@
     .screen{gap:20px}
   }
   .gear.vollbild{right:52px}   /* v16.6 */
+
+  /* ═══ v16.48 SMARTPHONE (Gewerk mobil, Zero Z50: „passt sich dem Bildschirm gar nicht an“) ═══
+     Zwei eigene Abfragen, damit iPad (1080 × 810 / 700) und PC per Konstruktion unberührt bleiben:
+     hochkant = schmaler als 640 px · quer = Querformat und höchstens 500 px hoch.
+     Messung und Gegenprobe: _tests/mobil_probe.py, Befunde in _arbeit/mobil/. */
+  @media (max-width:639px),(orientation:landscape) and (max-height:500px){
+    /* Lesetext mindestens 14 px (gemessen: Hinweise 13, Chips 12, Kachel-Text 11,5, Kapitel 13, Kopf der Gruppen 10,5–12).
+       Ausnahmen mit Absicht: Schriftzug .logo (Zierde), Brett-Koordinaten der Flottenjagd (A–H, Platz), Zielflagge 🏁 der Rennbahn, Netzprotokoll in ⚙ (für Lehrkräfte). */
+    .hint,.lobhint,.lobstate,.lobhead,.chip,.playhead .chip,.playhead .mid,.tile .ds,.gcat-head,.gcat-head .gc-n,.bar-name,.lf-num,.flkopf,.pzschild,.schstand,
+    .lv-btn .lv-nr,.lv-kap,.lv-schwelle,.wjfelder span,.blickschritt b,#set-lautst-w,.tonregler b{font-size:14px}
+    label{font-size:14px}
+    #settings label,label:has(>input[type=checkbox]){font-size:14px!important}   /* Schriftgröße steht dort inline (12,5–13 px) */
+    /* Tippziele mindestens 44 px (gemessen: Überrasch mich 33, Kamera wechseln 32, Uhr-Wahl im Schach 41, Wortwahl beim Malen 43, Malwerkzeug 38, Kästchen 13) */
+    .zufallbtn,.camwechsel,#sch-mode .btn,.malwahl .btn,.tonregler input[type=range]{min-height:44px}
+    .malwerkzeug button{width:44px;height:44px}
+    #sch-resign,.mathin{min-height:44px}
+    input[type=checkbox]{width:24px!important;height:24px;flex-shrink:0}
+    label:has(>input[type=checkbox]){min-height:44px;align-items:center!important}
+    .botecke .botfig{width:56px;height:56px}
+    /* Notch und Statusleiste (PWA „black-translucent“): wirkt erst mit viewport-fit=cover, sonst ist env() 0 */
+    .gear{top:max(4px,env(safe-area-inset-top,0px));right:max(6px,env(safe-area-inset-right,0px))}
+    .gear.vollbild{right:calc(max(6px,env(safe-area-inset-right,0px)) + 46px)}
+  }
+  /* Flottenjagd-Reiter (fein M3, flotte.js:107: unter 640 px nur ein Meer, Aussehen beim Gewerk mobil).
+     Ohne Abfrage, weil flotte.js die Reiter selbst nur unter 640 px einblendet (sonst display:none). */
+  .fltabs{display:flex;gap:6px;width:100%;max-width:360px;padding:4px;border:1px solid var(--border);border-radius:14px;background:#0b101c}
+  .fltab{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:var(--muted);font:700 15px system-ui,-apple-system,sans-serif;cursor:pointer}
+  .fltab.an{background:linear-gradient(180deg,var(--surface2),var(--surface));color:var(--text);box-shadow:inset 0 0 0 1.5px var(--a)}
+  @media (max-width:639px){
+    /* quadratische Felder: volle Breite statt fester 320 px */
+    #tron-cv,#stern-cv{width:min(96vw,calc(100dvh - 330px))}
+    /* Spielkopf: ⚙ und ⛶ stehen fest oben rechts (top 4, 44 px). Gemessen v16.46 bei 360 px: ⛶ lag über 🔊 und ✕, ⚙ über ✕.
+       Darum beginnt der Kopf unter der Ecke; Titel, 🔊, ✕ in der ersten Zeile, die Spieler darunter in einer eigenen Zeile. */
+    #s-play{padding-top:calc(52px + env(safe-area-inset-top,0px))}
+    .playhead{flex-wrap:wrap;row-gap:6px}
+    .playhead #play-chips{order:3;flex-basis:100%}
+    .playhead .mid{flex:1;min-width:0}
+    /* Zahlenbombe: Ziffernblock ragte bei 740 px Höhe 9 px unter die Kante */
+    #s-play>#g-bombe{gap:6px!important}
+    #s-play>#g-bombe .bobombe{zoom:.7}
+    #g-bombe .numpad button{min-height:50px;padding:8px 0}
+  }
+  /* Ergebnis-Karte: höher als der Bildschirm → scrollen statt abschneiden (Handy quer: 1 Knopf unerreichbar) */
+  @media (max-width:639px),(orientation:landscape) and (max-height:500px){
+    #overlay.active{overflow-y:auto;align-items:flex-start}
+    #overlay .ovcard,.kamhilfe-box{margin:auto}
+    .kamhilfe{overflow-y:auto;align-items:flex-start}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    :root{--feldH:calc(100vh - 72px);--feldH:calc(100dvh - 72px);--seite:min(290px,32vw);
+      --frei:calc(100vw - var(--seite) - 54px)}
+    .screen{padding:8px 14px;gap:8px}
+    .title{font-size:30px}
+    .title::after{margin-top:6px}
+    .ovcard{padding:20px 20px 18px;gap:10px}
+    .ovfigur,.ovfigur.botjubel{width:84px;height:84px}
+    .botecke .botfig{width:48px;height:48px}
+    /* Spiel: Kopf schmal, Feld links in voller Höhe, Text und Knöpfe rechts in Daumennähe */
+    #s-play{padding:6px 10px;gap:6px}
+    .playhead{max-width:none;padding:3px 8px;width:calc(100% - 100px);align-self:flex-start}   /* rechts 100 px frei für ⛶ und ⚙ */
+    #s-play>[id^="g-"]:not([style*="display:none"]):not([style*="display: none"]){display:grid!important;grid-template-columns:auto var(--seite);grid-auto-flow:row dense;
+      column-gap:14px;row-gap:6px;align-items:center;align-content:center;justify-content:center;justify-items:center;
+      width:100%!important;max-width:none!important}
+    #s-play>[id^="g-"]>*{grid-column:2;max-width:100%}
+    #s-play>[id^="g-"]>:is(canvas,.kpbuehne,.schboard,.vbrett,.muboard,.flmeere,.lf-stage,.wjfelder,#sch2-ein){grid-column:1;grid-row:1/span 9}
+    /* Rechenspiele: Ziffernblock rechts, Aufgabe links */
+    #s-play>:is(#g-run,#g-team,#g-bombe){grid-template-columns:minmax(220px,1fr) auto}
+    #s-play>:is(#g-run,#g-team,#g-bombe)>*{grid-column:1}
+    #s-play>:is(#g-run,#g-team)>.numpad,#s-play>#g-bombe>#bo-ein{grid-column:2;grid-row:1/span 9}
+    .numpad{width:min(270px,34vw);gap:8px}
+    .numpad button{min-height:52px;padding:8px 0}
+    .problem{font-size:34px;margin:0}
+    .mathin{padding:6px;font-size:24px!important}
+    #team-count{font-size:24px!important}
+    #team-problem{font-size:28px!important}
+    /* Felder nach der Höhe: Breite = verfügbare Höhe × Seitenverhältnis, nie breiter als die linke Spalte */
+    #pong-cv{width:min(var(--frei),calc(var(--feldH)*460/300));max-width:none}
+    .hkcv{width:min(var(--frei),calc(var(--feldH)*8/5))}
+    .sncv,#g-schlange .sncv{width:min(var(--frei),calc(var(--feldH)*4/3))}
+    .pzcv{width:min(var(--frei),calc(var(--feldH)*3/2))}
+    .wgcv{width:min(var(--frei),calc(var(--feldH)*16/9));max-width:none}
+    #tron-cv,#stern-cv{width:min(var(--frei),var(--feldH));max-width:none!important}   /* tron.js setzt max-width inline (100dvh - 265px) */
+    .schcv{width:min(var(--frei),calc(var(--feldH)*1.4))}
+    .malcv{width:min(var(--frei),calc(var(--feldH)*4/3))}
+    #g-schach .schboard,.schboard{width:min(var(--frei),var(--feldH))}
+    .muboard{width:min(var(--frei),var(--feldH));max-width:none}
+    .vbrett{width:min(var(--frei),calc(var(--feldH)*7/6))}
+    .lf-stage{width:var(--frei)}
+    .flbrett{width:min(calc(var(--feldH) - 30px),calc(var(--frei)/2 - 12px))}
+    .flmeere{flex-wrap:nowrap;gap:10px}
+    /* Raum eröffnen: QR links, Kamera rechts — dieselbe Zwei-Spalten-Regel wie am iPad quer (v16.46) */
+    .blickwrap[style*="flex"]{display:grid!important;grid-template-columns:auto auto;column-gap:18px;row-gap:6px;align-items:start;justify-content:center}
+    .blickwrap>*{grid-column:1}
+    .blickwrap>#room-cam-wrap{grid-column:2;grid-row:1/span 6;align-self:center}
+    .blickqr{width:min(34vw,calc(100dvh - 120px))}
+    #s-room .card:has(.blickwrap[style*="flex"]){max-width:760px}
+  }

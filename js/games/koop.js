@@ -741,6 +741,26 @@ function kpBotAnwenden(st,j,akt,ev,z){
 // Netz-Kürzel: Gegnerart als Zahl
 const KP_ART=['s1','s2','s3','f','p','t','h','g','b','j'];
 const kpArt=s=>s.typ==='b'?'b':s.typ==='g'?'g':s.k||('s'+Math.min(3,s.max||1));
+// Gegner verdichtet (Antigravity T2, 16.12.): Der Zustand reist ungesichert über den schnellen Kanal; über ~1200 B zerlegt
+// SCTP ihn, und ein verlorenes Stück kostet den ganzen Schnappschuss. Je normalem Gegner 4 Zeichen aus einem JSON-sicheren
+// Alphabet (93 Zeichen, ohne " und \): Lage auf 1 px (−16 … 495 × −16 … 335), Art × Eis/Frost, Leben in 6 Stufen, Bit „Balken“
+// (Leben über 4 wie bisher). Bosse und Glieder reisen genau (wenige, großer Balken).
+const KP_Z93=(()=>{let s='';for(let c=32;c<127;c++)if(c!==34&&c!==92)s+=String.fromCharCode(c);return s;})();
+const kpGegnerBoss=s=>s.typ==='b'||s.typ==='g';
+function kpGegnerPacken(liste){let out='';
+  for(const s of liste){if(kpGegnerBoss(s))continue;
+    const x=Math.max(0,Math.min(511,Math.round(s.x)+16)),y=Math.max(0,Math.min(351,Math.round(s.y)+16));
+    const a=Math.max(0,KP_ART.indexOf(kpArt(s))),z=s.eis>0?2:s.frost>0?1:0;
+    const hq=s.hp<=0?0:Math.max(1,Math.min(5,Math.round(s.hp/(s.max||1)*5))),gross=s.max>4?1:0;
+    let v=((((y*512+x)*30+a*3+z)*6+hq)*2+gross);
+    for(let i=0;i<4;i++){out+=KP_Z93[v%93];v=Math.floor(v/93);}}
+  return out;}
+function kpGegnerEntpacken(t){const out=[];
+  for(let i=0;i+3<t.length;i+=4){let v=0;for(let k=3;k>=0;k--)v=v*93+KP_Z93.indexOf(t[i+k]);
+    const gross=v%2;v=Math.floor(v/2);const hq=v%6;v=Math.floor(v/6);const az=v%30;v=Math.floor(v/30);
+    const x=v%512-16,y=Math.floor(v/512)-16,k=KP_ART[Math.floor(az/3)]||'s1',z=az%3;
+    out.push({x,y,hp:gross?hq:1,max:gross?5:1,k,typ:k[0]==='s'?'s':k,eis:z===2?1:0,frost:z===1?1:0,boss:false});}
+  return out;}
 const gKoop={
   title:'💎 Kristallwacht',
   level:KP_LEVEL,
@@ -783,14 +803,14 @@ const gKoop={
     this.lastPub=performance.now();const st=this.st,w={};
     for(const j in st.w){const p=st.w[j];
       w[j]=[Math.round(p.x),Math.round(p.y),p.held?KP_HELDEN_LISTE.indexOf(p.held):-1,Math.ceil(p.lp),kpLpMax(p),p.stufe,Math.ceil(p.tot/60),p.pkt,
-        Math.floor(p.xp),p.fp,Math.floor(p.gold),p.rang.join(''),p.cd.map(c=>Math.ceil(c/6)).join(','),p.items.join(','),p.trank,p.kraft,p.glueh>0?1:0,p.schutzW===st.welle?1:0];}
+        Math.floor(p.xp),p.fp,Math.floor(p.gold),p.rang.join(''),p.cd.map(c=>Math.ceil(c/6)).join(','),p.items.map(id=>String.fromCharCode(97+KP_ITEM_LISTE.indexOf(id))).join(''),p.trank,p.kraft,p.glueh>0?1:0,p.schutzW===st.welle?1:0];}
     const b=st.buff;
     const fest=ev?ev.filter(e=>e[0]!=='zap'):[],zaps=ev?ev.filter(e=>e[0]==='zap'):[];
     // v16.44: Ereignisse zuverlässig (Treffer, Welle, gewonnen/verloren …), Zustand schnell. Beim Schluss
     // reist der Zustand zuverlässig VOR dem Ereignis: der Gast rechnet ende() mit dem letzten Stand.
     const schluss=fest.some(e=>e[0]==='gewonnen'||e[0]==='verloren');
     if(fest.length&&!schluss)rtSend({t:'ke',ev:fest});
-    (schluss?rtSend:rtSendSchnell)({t:'ks',lv:this.lv,w,s:st.s.map(s=>[Math.round(s.x),Math.round(s.y),Math.ceil(s.hp),s.max,KP_ART.indexOf(kpArt(s)),s.eis>0?2:s.frost>0?1:0]),
+    (schluss?rtSend:rtSendSchnell)({t:'ks',lv:this.lv,w,s:kpGegnerPacken(st.s),sb:st.s.filter(kpGegnerBoss).map(s=>[Math.round(s.x),Math.round(s.y),Math.ceil(s.hp),s.max,KP_ART.indexOf(kpArt(s)),s.eis>0?2:s.frost>0?1:0]),
       k:st.k,km:st.kMax,welle:st.welle,p:Math.ceil(st.pause/60),ph:st.phase==='held'?1:0,ber:Object.keys(st.bereit),
       z:st.zonen.map(z=>[z[0],Math.round(z[1]),Math.round(z[2]),z[3]]),bf:[b.kschild>0?1:0,b.gold>0?1:0,b.leucht>0?1:0],
       to:st.tore,au:st.aufw,ka:st.kasse,ev:zaps.length?zaps:undefined});
@@ -835,9 +855,10 @@ const gKoop={
       for(const j in d.w){const q=st.w[j]||(st.w[j]=kpHeldNeu(st,0,0));const a=d.w[j];let h,r,cd,it;
         [q.zx,q.zy,h,q.lp,q.lpm,q.stufe,q.totS,q.pkt,q.xp,q.fp,q.gold,r,cd,it,q.trank,q.kraft,q.glueh,q.schutz]=a;
         q.held=h>=0?KP_HELDEN_LISTE[h]:null;q.rang=String(r).split('').map(Number);q.cd=String(cd).split(',').map(c=>(+c||0)*6);
-        q.items=it?String(it).split(','):[];q.tot=q.totS*60;if(q.x==null||!q.x){q.x=q.zx;q.y=q.zy;}}
+        q.items=it?(String(it).includes(',')||String(it).length>KP_PLAETZE?String(it).split(','):String(it).split('').map(c=>KP_ITEM_LISTE[c.charCodeAt(0)-97]).filter(Boolean)):[];q.tot=q.totS*60;if(q.x==null||!q.x){q.x=q.zx;q.y=q.zy;}}
       for(const j in st.w)if(!d.w[j])delete st.w[j];
-      st.s=d.s.map(([x,y,hp,max,a,z])=>{const k=KP_ART[a]||'s1';return {x,y,hp,max,k,typ:k[0]==='s'?'s':k,eis:z===2?1:0,frost:z===1?1:0,boss:k==='b'||k==='g'};});
+      const genau=([x,y,hp,max,a,z])=>{const k=KP_ART[a]||'s1';return {x,y,hp,max,k,typ:k[0]==='s'?'s':k,eis:z===2?1:0,frost:z===1?1:0,boss:k==='b'||k==='g'};};   // Bosse, Glieder (und Hosts vor 16.12.: alles)
+      st.s=typeof d.s==='string'?kpGegnerEntpacken(d.s).concat((d.sb||[]).map(genau)):(d.s||[]).map(genau);
       st.k=d.k;st.kMax=d.km;st.welle=d.welle;if(d.to)st.tore=d.to;st.aufw=d.au||{};st.kasse=d.ka||{};st.pause=d.p*60;st.phase=d.ph?'held':'spiel';
       st.bereit={};(d.ber||[]).forEach(j=>st.bereit[j]=1);
       st.zonen=(d.z||[]).map(z=>[z[0],z[1],z[2],z[3],1]);st.buff={kschild:d.bf[0],gold:d.bf[1],leucht:d.bf[2]};

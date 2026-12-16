@@ -125,7 +125,7 @@ const gTeam={
       const g=this.gOf(jid);
       const nm=jid===myJid?'Du':(this.crewNames&&this.crewNames[jid])||nameOf(jid);
       return nm+': '+(g?(g.c||0):(this.seen[jid]||0));   // v13.5: Ausgetretene behalten ihren Beitrag sichtbar
-    }).join(' · ');
+    }).join(', ');
   },
   judge(){
     if(this.ended)return;
@@ -150,6 +150,8 @@ const gTeam={
     $('team-ready').style.display='none';}
 };
 $('team-input').addEventListener('keydown',e=>{if(e.key==='Enter')gTeam.submit();});
+// fein B11 (Betatest 2B): am PC nimmt das Feld nur Ziffern an (Ergebnisse sind nie negativ)
+$('team-input').addEventListener('input',e=>{const i=e.target,v=i.value.replace(/\D/g,'').slice(0,4);if(v!==i.value)i.value=v;});
 bindNumpad('team-pad','team-input',()=>gTeam.submit());   // v13.7: eigenes Pad statt iPad-Tastatur
 $('team-ready').onclick=()=>gTeam.ready();
 

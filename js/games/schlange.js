@@ -67,7 +67,7 @@ const gSchlange={
     clearInterval(this.takt);
     runCountdown(()=>{if(game!==gSchlange)return;this.lauf=true;this.start=now();this.ende=this.start+SN_ZEIT;
       if(isHost)this.takt=setInterval(()=>this.schritt(),SN_TAKT);});
-    this.punkte();
+    this.punkte();this.hinweis();
   },
   senden(rest,sicher){(sicher?rtSend:rtSendSchnell)({t:'ss',s:{sn:this.st.sn,f:this.st.f,pk:this.st.pk,tot:this.st.tot,dir:this.st.dir},r:rest==null?SN_ZEIT:rest});},   // v16.44: laufender Takt schnell
   schritt(){
@@ -83,9 +83,19 @@ const gSchlange={
   },
   richtung(d){
     if(!this.lauf||this.over)return;
-    this.meinD=d;
+    this.meinD=d;this.knopfLicht(d);
     if(!isHost)rtSend({t:'sd',d});
   },
+  // fein B9 (Betatest 2A): der gedrückte Richtungsknopf leuchtet kurz gold auf, auch bei Taste und Wischen
+  knopfLicht(d){
+    const b=document.querySelector&&document.querySelector('#sn-pad [data-d="'+d+'"]');
+    if(!b||!b.animate)return;
+    b.animate([{background:'rgba(255,209,102,.55)',borderColor:'#ffd166'},{background:'#0b101c'}],{duration:SAFT_RUHIG?120:260,easing:'ease-out'});
+  },
+  hinweis(){const g=$('g-schlange'),h=g&&g.querySelector&&g.querySelector('.hint');if(!h)return;
+    const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
+    h.textContent=(pc?'Pfeiltasten, W A S D oder die Knöpfe lenken.':'Wische auf dem Feld oder tippe die Knöpfe.')
+      +' Friss Äpfel! Wer anstößt, kommt nach 3 Sekunden zurück.';},
   onRt(from,d){
     if(d.t==='sd'&&isHost){this.wunsch[from]=d.d;return;}
     if(d.t==='ss'&&!isHost){
@@ -120,7 +130,7 @@ const gSchlange={
     this.punkte();
     const st=orderIds().map(j=>({j,p:this.st.pk[j]||0})).sort((a,b)=>b.p-a.p);
     setTimeout(()=>{if(game===gSchlange)showOverlay(st[0]&&st[0].j===myJid?'🏆 Du hast am meisten gefressen!':'✨ '+nameOf(st[0]?st[0].j:'')+' hat am meisten gefressen!',
-      st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(' · '));},700);
+      st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '));},700);
   },
   zeichne(){
     const cv=$('sn-cv'),x=cv.getContext('2d'),W=SN_C*15,H=SN_R*15,st=this.st;
@@ -154,8 +164,11 @@ const gSchlange={
     });
     if(this.lauf&&!this.over){const rest=isHost?Math.max(0,this.ende-now()):(this.rest||0);
       x.fillStyle='rgba(255,255,255,.6)';x.font='700 13px system-ui';x.textAlign='right';x.fillText(Math.ceil(rest/1000)+' s',W-8,16);}
-    if((st.tot||{})[myJid]>0&&this.lauf){x.fillStyle='rgba(255,255,255,.8)';x.font='800 18px system-ui';x.textAlign='center';
-      x.fillText('Gleich bist du wieder da …',W/2,H/2);}
+    if((st.tot||{})[myJid]>0&&this.lauf){                // fein B9: sichtbarer Countdown 3, 2, 1 bis zum Wiedererscheinen
+      const sek=Math.max(1,Math.ceil(st.tot[myJid]/1000));
+      x.fillStyle='rgba(255,255,255,.8)';x.font='800 18px system-ui';x.textAlign='center';
+      x.fillText('Gleich bist du wieder da!',W/2,H/2-34);
+      x.fillStyle='#ffd166';x.font='900 56px system-ui';x.fillText(String(sek),W/2,H/2+30);}
     Saft.zeichne(x,1,W,H);
     x.restore();
   },

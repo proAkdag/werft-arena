@@ -144,7 +144,7 @@ const gLeucht={
   starteRunde(L){
     this.clearTimers();
     this.folge=leuchtFolge(L.r,L.seed);this.eingaben=[];this.meinErg=null;this.phase='zeigen';
-    $('lf-runde').textContent='Runde '+L.r+' von '+LF_RUNDEN+' · '+this.folge.length+' Signale';
+    $('lf-runde').textContent='Runde '+L.r+' von '+LF_RUNDEN+': '+this.folge.length+' Signale';
     $('lf-info').textContent='Schau genau hin und merk dir das Muster …';
     $('lf-erg').innerHTML='';this.setBojenAktiv(false);this.punkteZeigen(-1);this.stand(L);
     const schritt=lfSchrittMs(L.r);
@@ -163,18 +163,29 @@ const gLeucht={
       if(this.eingaben.length===this.folge.length)this.abgeben();
     }else{
       // sanft: kein Buzzer, die gesuchte Boje blinkt kurz als Hilfe
-      Klang.daneben();this.punkteZeigen(idx);
+      Klang.daneben();this.punkteZeigen(idx);this.daneben(id);
       const h=document.querySelector('#lf-bojen .lf-boje[data-b="'+soll+'"]');
       if(h){h.classList.add('hilfe');this.later(()=>h.classList.remove('hilfe'),700);}
       this.abgeben();
     }
+  },
+  // fein B10 (Betatest 2A): die falsch getippte Boje wackelt kurz und blinkt bernsteinfarben, nie rot.
+  // Deckkraft steht in den Schlüsselbildern, weil abgeben() die Bojen gleich danach dimmt.
+  daneben(id){
+    const b=document.querySelector&&document.querySelector('#lf-bojen .lf-boje[data-b="'+id+'"]');
+    if(!b||!b.animate)return;
+    const glanz='0 0 26px 5px rgba(255,177,77,.75)',rand='#ffb14d';
+    b.animate(SAFT_RUHIG?[{opacity:1,borderColor:rand,boxShadow:glanz},{opacity:1,borderColor:rand,boxShadow:glanz,offset:.7},{}]
+      :[{opacity:1,transform:'translateX(0)',borderColor:rand,boxShadow:glanz},{opacity:1,transform:'translateX(-7px) rotate(-3deg)',offset:.2},
+        {opacity:1,transform:'translateX(7px) rotate(3deg)',offset:.4},{opacity:1,transform:'translateX(-5px) rotate(-2deg)',offset:.6},
+        {opacity:1,transform:'translateX(3px)',borderColor:rand,boxShadow:glanz,offset:.8},{}],{duration:SAFT_RUHIG?500:560,easing:'ease-out'});
   },
   abgeben(){
     const L=this.leiter();if(!L)return;
     const e=leuchtWerten(this.folge,this.eingaben);
     this.phase='warten';this.setBojenAktiv(false);this.meinErg=e;this.ergR=this.r;
     if(e.perfekt){Klang.punkt();LF_BOJEN.forEach((b,i)=>this.later(()=>this.leuchteBoje(b.id,180,false),i*55));}
-    $('lf-info').textContent=(e.perfekt?'Stark! Volle Folge + Bonus!':'Gut gemerkt: '+e.ok+' von '+e.len+'.')+(playerCount()>1?' Warte auf die anderen …':'');
+    $('lf-info').textContent=(e.perfekt?'Stark! Volle Folge + Bonus!':e.ok?'Gut gemerkt: '+e.ok+' von '+e.len+'.':'Knapp daneben! Unten siehst du das Muster.')   // fein: nie „0 von 3“ loben+(playerCount()>1?' Warte auf die anderen …':'');
     if(!e.perfekt)$('lf-erg').innerHTML=this.musterHtml();
     if(!isHost)publishG({id:'leucht',gen:L.gen,r:this.r,erg:e});
   },
@@ -200,7 +211,7 @@ const gLeucht={
   ende(L){
     this.phase='ende';this.setBojenAktiv(false);this.stand(L);
     const st=roster.map(([j])=>({j,p:(L.pkt||{})[j]||0})).sort((a,b)=>b.p-a.p);
-    const sub=st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(' · ');
+    const sub=st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', ');
     setTimeout(()=>{if(game!==gLeucht)return;
       if(st.length>1&&st[0].p===st[1].p)showOverlay('🤝 Gleichauf!',sub);
       else showOverlay(st[0]&&st[0].j===myJid?'🏆 Du merkst dir am meisten!':'✨ '+nameOf(st[0]?st[0].j:'')+' merkt sich am meisten!',sub);},400);

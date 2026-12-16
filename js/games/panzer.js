@@ -286,6 +286,14 @@ function pzKI(st,j,P,m,t){
    Finger bekommen eine Rolle über ihre pointerId: der erste fährt (z), jeder weitere zielt und schießt (w).
    Ein Finger, der losgelassen wird, räumt nur seine eigene Rolle. Die Maus fährt nicht: Bewegen zielt, Klick schießt.
    Tasten (WASD/Pfeile) stehen als Menge, gleichzeitige ergeben die Schräge, Gegentasten heben sich auf. */
+/* Scharfes Feld: Der Zeichenpuffer folgt der angezeigten Größe × devicePixelRatio, gedeckelt auf PZ_DPR_MAX
+   (iPad 8 zeichnet bei DPR 2 viermal so viele Pixel wie früher; Messung in _arbeit/panzer/dpr_messung.txt).
+   Nie kleiner als das Spielfeld 480 × 320; gezeichnet wird weiter in Spielfeld-Koordinaten (setTransform). */
+const PZ_DPR_MAX=2;
+function pzPuffer(cssB,dpr){
+  const k=Math.max(1,(cssB||0)*Math.min(dpr||1,PZ_DPR_MAX)/PZ_W);
+  return {w:Math.round(PZ_W*k),h:Math.round(PZ_H*k),k};
+}
 const PZ_TASTE={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};
 const pzEingabeNeu=()=>({z:null,r:null,w:null,zw:null,f:0,fahrId:null,zielId:null,tasten:new Set()});
 // art 'down' | 'move' | 'up' (auch cancel) · pos = [x,y] im Spielmaß · Rückgabe 'feuer' | 'senden' | 'ziel' (nur Zielpunkt) | null
@@ -447,6 +455,9 @@ const gPanzer={
   },
   zeichne(){
     const cv=$('pz-cv'),x=cv.getContext('2d'),st=this.st;if(!st)return;
+    const pu=pzPuffer(cv.clientWidth,window.devicePixelRatio);
+    if(cv.width!==pu.w||cv.height!==pu.h){cv.width=pu.w;cv.height=pu.h;}
+    x.setTransform(pu.w/PZ_W,0,0,pu.h/PZ_H,0,0);
     if(!isHost)for(const j in st.p){const q=st.p[j];if(q.zx!=null){q.x+=(q.zx-q.x)*0.4;q.y+=(q.zy-q.y)*0.4;}}
     if(st.art==='scheiben'&&performance.now()-(this.uhrT||0)>500){this.uhrT=performance.now();this.stand();}   // Uhr im Stand
     x.save();Saft.ruckAnwenden(x);

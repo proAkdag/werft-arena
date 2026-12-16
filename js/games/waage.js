@@ -237,7 +237,7 @@ const gWaage={
       publishG({...this.L,zuege:[]});
     }else publishG({id:'waage',gen:0,zug:null});
     $('wg-info').textContent='Gleich geht es los …';$('wg-stand').innerHTML='';
-    this.bindInputs();
+    this.bindInputs();this.hinweis();
     clearInterval(this.loop);this.loop=setInterval(()=>this.takt(),200);
     if(this.raf)cancelAnimationFrame(this.raf);
     const loop=(ts)=>{this.schrittAnim(ts);this.zeichne(ts);this.raf=requestAnimationFrame(loop);};
@@ -315,6 +315,7 @@ const gWaage={
   },
 
   bindInputs(){
+    this.bindKeys();                                   // fein A11: Tasten bei jedem Start neu, destroy() meldet sie ab
     const cv=$('wg-cv');if(!cv||cv.dataset.bound)return;
     cv.dataset.bound='1';
     const xVonEvent=e=>{
@@ -332,6 +333,11 @@ const gWaage={
       const s=this.naechsterGueltigerSlot(xVonEvent(e));
       if(s>=0)this.tippeSlot(s);
     });
+  },
+  // fein A11 (Betatest #14): vorher hing der Tasten-Hörer hinter dem Guard cv.dataset.bound; destroy() meldet
+  // ihn ab, also war ab dem Rückspiel die Tastatur tot. Jetzt eigene Anmeldung, Muster leucht.js bindKeys().
+  bindKeys(){
+    if(this._onKey)return;
     this._onKey=e=>{
       if(game!==gWaage||!this.kannLegen())return;
       const zuege=waageGueltigeZuege(this.st).map(z=>z.slot);
@@ -418,14 +424,22 @@ const gWaage={
     this.updateHud();
   },
 
+  // fein (Malpunkt, Tafel 14): Hinweis je Gerät ohne „·“ als Trenner (der Text in shell.html wird hier überschrieben)
+  hinweis(){const g=$('g-waage'),h=g&&g.querySelector&&g.querySelector('.hint');if(!h)return;
+    const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
+    h.textContent=(pc?'← → wählt den Platz, die Leertaste lässt los. Klicken geht auch.':'Tippe links oder rechts der Brücke.')
+      +' ↔ belegt 2 Plätze. ↕ stapelt 2 hoch, das kippelt mehr.';},
   updateHud(){
     if(!this.st)return;
     const st=this.st,cfg=waageStage(st.level);
     const wer=st.ids[st.turnIdx];
+    // fein C3: Neigung färbt sich wie die Libelle (Anteil an maxKipp: unter 55 % Mint, bis 82 % Gold, darüber warmes Orange, nie Rot);
+    // Schwellen als Anteil, weil maxKipp je Schiff 18–23° ist (bei 23° also ab 12,7° Gold, ab 18,9° Orange)
+    const kq=Math.abs(st.zielWinkel)/(cfg.maxKipp||WG_MAX_KIPP),kf=kq<0.55?'#3ddc97':(kq<0.82?'#ffd166':'#ff8a5f');
     $('wg-stand').innerHTML=
-      `<span class="lf-pill">🚢 <b>${cfg.name}</b>&nbsp;· Schiff ${st.level}&nbsp;von&nbsp;${WG_STAGES.length}</span>`+
+      `<span class="lf-pill">🚢 <b>${cfg.name}</b>,&nbsp;Schiff ${st.level}&nbsp;von&nbsp;${WG_STAGES.length}</span>`+
       `<span class="lf-pill">📦 <b>${st.verladen}</b>/${cfg.anzahl}</span>`+
-      `<span class="lf-pill">⚖️ <b>${Math.round(Math.abs(st.zielWinkel))}°</b>/${cfg.maxKipp}°</span>`;
+      `<span class="lf-pill" id="wg-neigung" style="border-color:${kf};color:${kf}">⚖️ <b>${Math.round(Math.abs(st.zielWinkel))}°</b>/${cfg.maxKipp}°</span>`;
     const k=st.queue[0];
     const kTyp=k?(k.span===2?' (breit: 2 Plätze!)':(k.hoch===2?' (Turm: 2 hoch!)':(k.anker?' (Anker: stabilisiert!)':''))):'';
     if(this.over)$('wg-info').textContent='';
@@ -511,9 +525,15 @@ const gWaage={
       ctx.beginPath();ctx.roundRect(WG_W-126,8,116,40,10);ctx.fill();ctx.stroke();
       ctx.fillStyle='#7d8db0';ctx.font='600 10px system-ui,sans-serif';ctx.textAlign='left';
       ctx.fillText('DANACH:',WG_W-118,21);
-      const tag=nk.anker?'⚓ ':nk.span===2?'↔ 2×1 · ':nk.hoch===2?'↕ 1×2 · ':'';
-      ctx.fillStyle=nk.anker?'#ffd166':(WG_KISTEN_COL[nk.g]||'#5aa7ff');ctx.font='800 13px system-ui,sans-serif';
-      ctx.fillText(tag+'Gew. '+nk.g,WG_W-118,38);
+      const nCol=nk.anker?'#ffd166':(WG_KISTEN_COL[nk.g]||'#5aa7ff');
+      ctx.fillStyle=nCol;ctx.font='800 13px system-ui,sans-serif';
+      ctx.fillText((nk.anker?'⚓ ':'')+'Gew. '+nk.g,WG_W-118,38);
+      // fein C3 (Betatest 2A): Mini-Form statt Text-Kürzel, breit = 2 Kästchen nebeneinander, Turm = 2 übereinander
+      const mb=13,mh=10,sp=nk.span===2?2:1,ho=nk.hoch===2?2:1,mx=WG_W-18-sp*mb,my=43-ho*mh;
+      ctx.strokeStyle='#0a1322';ctx.lineWidth=1.5;
+      for(let i=0;i<sp;i++)for(let j=0;j<ho;j++){ctx.fillStyle=nCol;ctx.beginPath();ctx.roundRect(mx+i*mb,my+j*mh,mb-1,mh-1,2);ctx.fill();ctx.stroke();}
+      if(sp===2||ho===2){ctx.fillStyle='#7d8db0';ctx.font='700 11px system-ui,sans-serif';ctx.textAlign='right';
+        ctx.fillText(sp===2?'↔':'↕',mx-4,40);ctx.textAlign='left';}
     }
 
     // 3. Kran-Schiene + Laufkatze + aktuelle Kiste

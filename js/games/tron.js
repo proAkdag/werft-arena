@@ -13,6 +13,7 @@ const gTron={
     this.W=this.H=Math.min(440,320+60*Math.max(0,playerCount()-2));
     const cv=$('tron-cv');cv.width=this.W;cv.height=this.H;
     this.starts=tronStarts(this.W,this.H);
+    this.knoepfe();                                    // fein B7: Richtungsknöpfe, größeres Feld, Hinweis je Gerät
     this.wins={};roster.forEach(([jid])=>this.wins[jid]=0);
     this.ended=false;
     this.score();
@@ -38,7 +39,29 @@ const gTron={
         if(game===gTron&&!this.ended)this.roundOn=true;}
     },600);
   },
-  turn(d){if((d+2)%4!==this.dir)this.nextDir=d;},
+  turn(d){if((d+2)%4!==this.dir)this.nextDir=d;this.knopfLicht(d);},
+  // fein B7 (Betatest 2A): dieselben ◀ ▲ ▼ ▶ wie in der Schlangen-Arena (Klasse snpad), aus JS gebaut,
+  // weil shell.html geteilt ist. Die Anzeigegröße regelt games.css (Gewerk mobil, Betatest T1: kein Inline-Stil,
+  // er schlug die Querformat-Regeln); die Feldgröße für die Logik (this.W) bleibt.
+  knoepfe(){
+    const g=$('g-tron'),cv=$('tron-cv');if(!g||!cv||!g.querySelector)return;
+    if(!$('tron-pad')&&document.createElement){
+      const pad=document.createElement('div');pad.className='snpad';pad.id='tron-pad';
+      pad.innerHTML='<button type="button" data-d="3" aria-label="links">◀</button><button type="button" data-d="0" aria-label="hoch">▲</button>'
+        +'<button type="button" data-d="2" aria-label="runter">▼</button><button type="button" data-d="1" aria-label="rechts">▶</button>';
+      pad.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-d]');if(b&&gameId==='tron'){gTron.turn(+b.dataset.d);e.preventDefault();}});
+      const h=g.querySelector('.hint');if(h&&h.parentNode===g)g.insertBefore(pad,h);else g.appendChild(pad);
+    }
+    const h=g.querySelector('.hint');if(!h)return;
+    const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
+    h.textContent=(pc?'Pfeiltasten, W A S D oder die Knöpfe lenken.':'Wische auf dem Feld oder tippe die Knöpfe.')
+      +' Berühre keine Spur! Wer 3 Runden gewinnt, hat gewonnen.';
+  },
+  knopfLicht(d){
+    const b=document.querySelector&&document.querySelector('#tron-pad [data-d="'+d+'"]');
+    if(!b||!b.animate)return;
+    b.animate([{background:'rgba(255,209,102,.55)',borderColor:'#ffd166'},{background:'#0b101c'}],{duration:SAFT_RUHIG?120:260,easing:'ease-out'});
+  },
   tick(){
     const t=performance.now();
     const dt=this.lastFrame?Math.min(3,(t-this.lastFrame)/16.67):1;this.lastFrame=t;
@@ -105,7 +128,7 @@ const gTron={
       this.ended=true;
       const iWin=w===myJid;
       setTimeout(()=>{if(game===gTron)showOverlay(iWin?'🏆 Du gewinnst!':'✨ '+nameOf(w)+' gewinnt!',
-        roster.map(([j])=>(j===myJid?'Du':nameOf(j))+': '+(this.wins[j]||0)).join(' · '));},600);
+        roster.map(([j])=>(j===myJid?'Du':nameOf(j))+': '+(this.wins[j]||0)).join(', '));},600);
     }else setTimeout(()=>{if(game===gTron)this.resetRound();},1100);
   },
   score(){

@@ -59,16 +59,23 @@ const gHockey={
   init(){
     this.s={px:HK_W/2,py:HK_H/2,vx:0,vy:0,a:[60,HK_H/2,0,0],b:[HK_W-60,HK_H/2,0,0],sa:0,sb:0,pause:90};
     this.ziel=null;this.gegnerZiel=null;this.over=false;this.lastFrame=0;this.fx={t:0};Saft.reset();
-    this.punkte();
+    this.punkte();this.hinweis();
     if(this.raf)cancelAnimationFrame(this.raf);
     const loop=()=>{this.tick();this.raf=requestAnimationFrame(loop);};this.raf=requestAnimationFrame(loop);
   },
+  // fein B8: Hinweis je Gerät (Muster panzer.hinweis); die Maus führt den Schläger auch ohne Klick
+  hinweis(){const g=$('g-hockey'),h=g&&g.querySelector&&g.querySelector('.hint');if(!h)return;
+    const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
+    h.textContent=(pc?'Dein Schläger folgt der Maus.':'Zieh deinen Schläger mit dem Finger.')+' Wer zuerst 7 Tore hat, gewinnt.';},
   // Anzeige-Koordinate ↔ Spielfeld: der zweite Spieler sieht gespiegelt
   spiegel(){return this.spielt()&&!this.links();},
   tick(){
     const t=performance.now(),dt=this.lastFrame?Math.min(3,(t-this.lastFrame)/16.67):1;this.lastFrame=t;
     const s=this.s;
     if(istChef()&&!this.over){
+      // fein B8 (Betatest 2A): beim Anstoß gleitet der Bot in die Mitte seiner Hälfte (x 0,8 statt 0,75, damit er
+      // den Puck nicht berührt, der nach einem Tor gegen ihn bei 0,7 liegt). Menschliche Gegner bleiben frei.
+      if(s.pause>0&&duellIds()[1]==='bot')this.gegnerZiel=[HK_W*0.8,HK_H/2];
       if(this.ziel)hkSchlaeger(s.a,this.ziel[0],this.ziel[1],true,dt);else{s.a[2]=0;s.a[3]=0;}
       if(this.gegnerZiel)hkSchlaeger(s.b,this.gegnerZiel[0],this.gegnerZiel[1],false,dt);else{s.b[2]=0;s.b[3]=0;}
       const ev=hkSchritt(s,dt);this.ereignisse(ev);

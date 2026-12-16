@@ -74,3 +74,24 @@
     .kpbuehne{width:min(96vw,690px,calc((100vh - 230px)*1.5));width:min(96vw,690px,calc((100dvh - 230px)*1.5))}
     .kpw-karte{min-height:80px;padding:8px 10px}.kpw-em{font-size:24px}
   }
+  /* Smartphone hochkant (Antigravity M2, 16.12.): Feld nur ~374 × 250 px, darunter ist Platz. Daumen-Knöpfe als Reihe unter das Feld,
+     Namensschild beim Lernen über dem Knopf statt daneben. iPad und PC (≥ 641 px oder quer) bleiben unverändert. */
+  @media (max-width:640px) and (orientation:portrait){
+    .kpfaeh{position:static;flex-direction:row;justify-content:center;gap:18px;margin-top:26px}
+    .kpfaeh .kpf{width:64px;height:64px}
+    .kpf-name{right:auto;left:50%;top:auto;bottom:calc(100% + 4px);transform:translateX(-50%)}
+    .kpwahl.laden{position:fixed;inset:56px 8px 8px;z-index:20}   /* Laden nicht im 250 px hohen Feld, sondern über den Schirm */
+    .kpwahl.laden .kpl-bereit{position:sticky;bottom:0;flex:none;box-shadow:0 -6px 14px rgba(7,11,24,.9)}
+  }
+  /* Antigravity 4B (16.12.): Steht die Wahl-Ebene offen (Laden, Heldenwahl), ruhen die Daumen-Knöpfe; sonst ragt ihr Namensschild über die Waren */
+  .kpwahl:not([hidden]) ~ .kpfaeh{display:none}
+  /* Smartphone quer (Antigravity 4B, Prio 1): Feld nach der Höhe so groß wie möglich, Knöpfe links daneben,
+     Laden als feste Ebene über fast den ganzen Schirm (sonst im kleinen Feld zerquetscht). iPad/PC: Höhe > 460 px, unberührt. */
+  @media (max-height:460px) and (orientation:landscape){
+    .kpbuehne{width:min(80vw,690px,calc((100vh - 105px)*1.5));width:min(80vw,690px,calc((100dvh - 105px)*1.5))}
+    .kpfaeh{left:auto;right:calc(100% + 8px);bottom:0;gap:6px}   /* links: rechts steht im Querformat die Statusleiste */
+    .kpf-name{right:auto;left:calc(100% + 6px)}
+    .kpfaeh .kpf{width:54px;height:54px}.kpf-em{font-size:22px}
+    .kpwahl.laden{position:fixed;inset:64px 12px 8px;z-index:20}   /* oben frei für die Kopfzeile (.playhead bis y 58 bei 844×390) */
+    .kpwahl.laden .kpl-bereit{position:sticky;bottom:0;flex:none;box-shadow:0 -6px 14px rgba(7,11,24,.9)}   /* Bereit immer erreichbar */
+  }

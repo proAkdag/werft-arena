@@ -221,7 +221,7 @@ function bojeStartPos(turnIdx,st){
 // Reine deterministische Wurf-Simulation (für Host, Vorschau, Bot & Node-Testsuite!)
 function bojeSimuliereWurf(st,turnIdx,vx,vy){
   const start=bojeStartPos(turnIdx,st);
-  let x=start.x,y=start.y,cvx=vx,cvy=vy,prall=0,ds=0;
+  let x=start.x,y=start.y,cvx=vx,cvy=vy,prall=0,ds=0,pp=[];
   const pfad=[[x,y,cvx,cvy]];
   for(let k=0;k<280;k++){
     const next=bojeStep(x,y,cvx,cvy,st.wind);
@@ -236,8 +236,8 @@ function bojeSimuliereWurf(st,turnIdx,vx,vy){
         if(unten<links&&unten<rechts&&unten<oben){cvy=Math.abs(cvy)*0.72;y=h.y+h.h+8;ds++;}
         else if(oben<links&&oben<rechts){cvy=-Math.abs(cvy)*0.72;y=h.y-8;}
         else{cvx=-cvx*0.72;x=links<rechts?h.x-8:h.x+h.w+8;}
-        prall++;
-        if(prall>2)return{treffer:null,wasser:{x,y},pfad,prall,deckStoss:ds,prallIdx:pfad.length-1};
+        prall++;pp.push([pfad.length-1,x,y,cvx,cvy]);   // nur Anzeige: Funkeln an der Prallstelle
+        if(prall>2)return{treffer:null,wasser:{x,y},pfad,prall,deckStoss:ds,prallPunkte:pp,prallIdx:pfad.length-1};
       }
     }
     // Bojen-Treffer (Strömung und Pendel: Lage im Flugschritt k+1)
@@ -246,15 +246,15 @@ function bojeSimuliereWurf(st,turnIdx,vx,vy){
       const bx=bojeBX(st,b,k+1);
       const d=Math.hypot(x-bx,y-(b.baseY-8));
       if(d<=b.r+7){
-        return{treffer:b.id,pkt:b.pkt,gold:b.gold,ort:{x:bx,y:b.baseY-8},pfad,prall,deckStoss:ds};
+        return{treffer:b.id,pkt:b.pkt,gold:b.gold,ort:{x:bx,y:b.baseY-8},pfad,prall,deckStoss:ds,prallPunkte:pp};
       }
     }
     // Wasser oder Spielfeldrand
     if(y>=BJ_WASSER+6||x<-24||x>BJ_W+24){
-      return{treffer:null,pkt:0,wasser:{x:Math.max(16,Math.min(BJ_W-16,x)),y:BJ_WASSER+2},pfad,prall,deckStoss:ds};
+      return{treffer:null,pkt:0,wasser:{x:Math.max(16,Math.min(BJ_W-16,x)),y:BJ_WASSER+2},pfad,prall,deckStoss:ds,prallPunkte:pp};
     }
   }
-  return{treffer:null,pkt:0,wasser:{x,y:BJ_WASSER+2},pfad,prall,deckStoss:ds};
+  return{treffer:null,pkt:0,wasser:{x,y:BJ_WASSER+2},pfad,prall,deckStoss:ds,prallPunkte:pp};
 }
 
 // Sternregel (Entwurf §2): ★ Ziel mit dem Vorrat · ★★ + Trickwurf · ★★★ + höchstens B3 Ballons
@@ -449,7 +449,7 @@ const gBojen={
       publishG({...this.L,wuerfe:[]});
     }else publishG({id:'bojen',gen:0,wurf:null});
     $('bj-info').textContent='Gleich geht es los …';$('bj-stand').innerHTML='';
-    this.bindInputs();this.hinweis();
+    this.bindInputs();this.bindKeys();this.hinweis();
     clearInterval(this.loop);this.loop=setInterval(()=>this.takt(),200);
     if(this.raf)cancelAnimationFrame(this.raf);
     const loop=(ts)=>{this.zeichne(ts);this.raf=requestAnimationFrame(loop);};
@@ -526,7 +526,11 @@ const gBojen={
     };
     cv.addEventListener('pointerup',end);
     cv.addEventListener('pointercancel',()=>{this.zieh=null;});
-
+  },
+  // Tastatur bei jedem Start neu anmelden (Betatest A11: lag hinter dem bound-Wächter des Canvas, destroy() meldete sie
+  // aber ab → ab dem zweiten Start, Nächstes Level oder Rückspiel, war die Tastatur tot). Muster leucht.js bindKeys().
+  bindKeys(){
+    if(this._onKey)window.removeEventListener('keydown',this._onKey);
     this._onKey=e=>{
       if(game!==gBojen||!this.kannWerfen())return;
       if(e.key==='ArrowUp'){this.kbAng=Math.min(78,this.kbAng+3);e.preventDefault();}
@@ -785,9 +789,19 @@ const gBojen={
     // Nebel (Bucht 6, nur Anzeige): verdeckt Bojen ab der Sichtgrenze; der Leuchtturm lichtet ihn alle 4 s für 1,2 s
     if(Lz.nebel&&!st.elf){
       const licht=(t%4)<1.2,a=licht?0.30+0.25*Math.abs(Math.sin((t%4)/1.2*Math.PI)-1):1;
-      const g=ctx.createLinearGradient(Lz.nebel-36,0,Lz.nebel+10,0);
-      g.addColorStop(0,'rgba(71,85,105,0)');g.addColorStop(1,`rgba(71,85,105,${a})`);
-      ctx.fillStyle=g;ctx.fillRect(Lz.nebel-36,52,BJ_W-(Lz.nebel-36),BJ_WASSER-52+8);
+      // Nebelform einmal je Sichtgrenze als Bild: links weicher Rand (46 px), oben weicher Auslauf von y 44 bis 124
+      // (Betatest B12: die Oberkante war messerscharf und schnitt den Mond). Je Bild nur ein drawImage, Deckkraft a.
+      // Die Bojen liegen bei y ≈ 260–290, weit unter dem Auslauf, und bleiben außerhalb des Lichts ganz verdeckt.
+      if(!this.nebelBild||this.nebelBildX!==Lz.nebel){
+        const c=document.createElement('canvas');c.width=BJ_W;c.height=BJ_WASSER+8;const k=c.getContext('2d');
+        const gx=k.createLinearGradient(Lz.nebel-36,0,Lz.nebel+10,0);gx.addColorStop(0,'rgba(71,85,105,0)');gx.addColorStop(1,'rgba(71,85,105,1)');
+        k.fillStyle=gx;k.fillRect(Lz.nebel-36,0,BJ_W,c.height);
+        k.globalCompositeOperation='destination-in';
+        const gy=k.createLinearGradient(0,44,0,124);gy.addColorStop(0,'rgba(0,0,0,0)');gy.addColorStop(0.5,'rgba(0,0,0,0.45)');gy.addColorStop(1,'rgba(0,0,0,1)');
+        k.fillStyle=gy;k.fillRect(0,0,BJ_W,c.height);
+        this.nebelBild=c;this.nebelBildX=Lz.nebel;
+      }
+      ctx.globalAlpha=a;ctx.drawImage(this.nebelBild,0,0);ctx.globalAlpha=1;
       // Der Nebel verdeckt nur Bojen (Entwurf): Pfähle, Mauer und Brücke bleiben sichtbar, sonst ist die Bande blind
       for(const h of st.hindernis)if(h.x+h.w>Lz.nebel-36)this.zeichneHindernis(ctx,h);
       // Leuchtturm am rechten Rand mit Lichtkegel
@@ -836,6 +850,10 @@ const gBojen={
       const bvx=p0[2]+(p1[2]-p0[2])*frac;
       const bvy=p0[3]+(p1[3]-p0[3])*frac;
       f.spur.push([bx,by]);if(f.spur.length>24)f.spur.shift();
+      // Betatest C7: an jeder Prallstelle ein kurzes Funkeln und eine kurze gestrichelte Linie in die neue Richtung
+      const pp=f.erg.prallPunkte||[];f.ppDone=f.ppDone||0;
+      while(f.ppDone<pp.length&&f.idx>=pp[f.ppDone][0]){const [,px,py,pvx,pvy]=pp[f.ppDone++];
+        Saft.funken(px,py,'#e2e8f0',10,2.4,16);(this.prallMarken=this.prallMarken||[]).push({x:px,y:py,vx:pvx,vy:pvy,l:1});}
       // Sanfte Bogen-Spur
       f.spur.forEach(([sx,sy],k)=>{
         ctx.globalAlpha=(k/f.spur.length)*0.52;ctx.fillStyle=f.farbe;
@@ -855,6 +873,11 @@ const gBojen={
       if(f.idx>=maxI)this.wurfLanden();
     }
 
+    // Abprall-Marken (C7): 28 px gestrichelt in die neue Flugrichtung, verblassen in etwa 0,7 s
+    const pm=this.prallMarken||[];
+    for(let i=pm.length-1;i>=0;i--){const m=pm[i];m.l-=0.024*dt;if(m.l<=0){pm.splice(i,1);continue;}
+      const v=Math.hypot(m.vx,m.vy)||1;ctx.save();ctx.globalAlpha=m.l*0.9;ctx.strokeStyle='#e2e8f0';ctx.lineWidth=2;ctx.setLineDash([4,4]);
+      ctx.beginPath();ctx.moveTo(m.x,m.y);ctx.lineTo(m.x+m.vx/v*28,m.y+m.vy/v*28);ctx.stroke();ctx.restore();}
     // 9. Wasser-Ringe & schwebende Punkte
     for(let i=this.wellen.length-1;i>=0;i--){
       const w=this.wellen[i];w.r+=1.4;w.l-=0.035;

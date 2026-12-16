@@ -156,8 +156,11 @@ const gMu={
     else if(this.myTurn())info.textContent=this.phase()==='place'
       ?'Du ('+sym+') bist dran — Stein legen!':'Du ('+sym+') bist dran — Stein verlegen!';
     else info.textContent=oppName2+' überlegt … Du spielst '+sym;
+    // fein C6: Zähler der eigenen Steine in der Lege-Phase (Zuschauer sehen den alten Satz)
+    const rest=this.role()?3-(this.mu.placed[this.role()]||0):-1;
     $('mu-hint').textContent=this.phase()==='place'
-      ?'Jeder legt 3 Steine — 3 in einer Reihe gewinnt.'
+      ?(rest>0?'Noch '+rest+(rest===1?' Stein':' Steine')+' setzen. 3 in einer Reihe gewinnt.'
+        :rest===0?'Alle deine Steine liegen. 3 in einer Reihe gewinnt.':'Jeder legt 3 Steine — 3 in einer Reihe gewinnt.')
       :'Antippen: eigener Stein → angrenzendes freies Feld. ⚡ '
         +String(this.zugMs()/1000).replace('.',',')+' s pro Zug — es wird schneller!';
   },

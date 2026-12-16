@@ -109,7 +109,7 @@ const gWort={
     const ich=orderIds().includes(myJid);
     if(L.phase==='spiel'){
       this.eigen={r:L.r,ant:['','','',''],fertig:false,zw:[]};this.senden();
-      $('wj-kopf').innerHTML='Runde '+L.r+' von '+WJ_RUNDEN+' · Buchstabe <b class="wjbu">'+L.bu+'</b>';
+      $('wj-kopf').innerHTML='Runde '+L.r+' von '+WJ_RUNDEN+': Buchstabe <b class="wjbu">'+L.bu+'</b>';
       $('wj-pruef').innerHTML='';
       $('wj-felder').innerHTML=L.kat.map((k,i)=>'<label class="wjfeld"><span>'+esc(k)+'</span>'
         +'<input type="text" data-k="'+i+'" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="'+L.bu+' …"></label>').join('');
@@ -133,7 +133,7 @@ const gWort={
     if(L.phase==='auf'){
       this.pruefZeichnen(L,true);
       const best=orderIds().map(j=>({j,p:(L.erg&&L.erg.p[j])||0})).sort((a,b)=>b.p-a.p)[0];
-      $('wj-info').innerHTML='Gesamtstand · '+this.stand(L);
+      $('wj-info').innerHTML='Gesamtstand: '+this.stand(L);
       if(best&&best.j===myJid)Klang.punkt();else Klang.tipp();
       if(best)BotFig.punkt(best.j);
     }
@@ -142,7 +142,7 @@ const gWort={
       const st=orderIds().map(j=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p);
       setTimeout(()=>{if(game!==gWort)return;
         showOverlay(st[0]&&st[0].j===myJid?'🏆 Du findest die meisten Wörter!':'✨ '+nameOf(st[0]?st[0].j:'')+' findet die meisten Wörter!',
-          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(' · '));},600);
+          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '));},600);
     }
   },
   uhr(L){
@@ -171,7 +171,7 @@ const gWort={
   },
   stand(L){
     return orderIds().map(j=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p)
-      .map(x=>'<span class="cd" style="background:'+colorOf(x.j)+'"></span> '+(x.j===myJid?'Du':esc(nameOf(x.j)))+' '+x.p).join(' · ');
+      .map(x=>'<span class="cd" style="background:'+colorOf(x.j)+'"></span> '+(x.j===myJid?'Du':esc(nameOf(x.j)))+' '+x.p).join(', ');
   },
   fertig(){
     const L=this.leiter();if(!L||L.phase!=='spiel'||this.eigen.fertig)return;

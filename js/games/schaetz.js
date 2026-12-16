@@ -111,12 +111,18 @@ const gSchaetz={
     $('sch2-frage').textContent='Abgegeben! Warte auf die anderen …';
     if(!isHost)publishG({id:'schaetz',gen:L.gen,r:L.r,tipp:v});
   },
+  // fein C5 (Betatest 2B): Abstand zum richtigen Wert neben dem Tipp, damit die Punktevergabe sichtbar wird
+  abweichung(ab,einheit){
+    if(ab==null||isNaN(ab))return '';
+    const a=Math.round(ab*10)/10;
+    return '<span style="font-size:13px;font-weight:600;color:var(--muted)">'+(a===0?'genau!':String(a).replace('.',',')+einheit+' daneben')+'</span>';
+  },
   zeigeErgebnis(L){
     $('sch2-ein').style.display='none';$('sch2-stopp').style.display='none';
     const einheit=L.typ==='zeit'?' s':'';
     $('sch2-frage').innerHTML='Richtig: <b>'+L.ziel+einheit+'</b>';
     $('sch2-erg').innerHTML=(L.erg||[]).map((x,i)=>'<div class="schz'+(i===0?' erst':'')+'"><span class="cd" style="background:'+colorOf(x.j)+'"></span>'
-      +(x.j===myJid?'Du':esc(nameOf(x.j)))+'<span>'+String(x.tipp).replace('.',',')+einheit+'</span><b>+'+x.p+'</b></div>').join('')
+      +(x.j===myJid?'Du':esc(nameOf(x.j)))+'<span>'+String(x.tipp).replace('.',',')+einheit+'</span>'+this.abweichung(x.ab,einheit)+'<b>+'+x.p+'</b></div>').join('')
       +roster.filter(([j])=>!(L.erg||[]).some(x=>x.j===j)).map(([j])=>'<div class="schz"><span class="cd" style="background:'+colorOf(j)+'"></span>'
         +(j===myJid?'Du':esc(nameOf(j)))+'<span>kein Tipp</span><b>+0</b></div>').join('')
       +this.stand(L);
@@ -125,14 +131,14 @@ const gSchaetz={
   },
   stand(L){
     return '<div class="schstand">'+roster.map(([j])=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p)
-      .map(x=>'<span><span class="cd" style="background:'+colorOf(x.j)+'"></span>'+(x.j===myJid?'Du':esc(nameOf(x.j)))+' '+x.p+'</span>').join(' · ')+'</div>';
+      .map(x=>'<span><span class="cd" style="background:'+colorOf(x.j)+'"></span>'+(x.j===myJid?'Du':esc(nameOf(x.j)))+' '+x.p+'</span>').join(', ')+'</div>';
   },
   ende(L){
     const st=roster.map(([j])=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p);
     const best=st[0];
     setTimeout(()=>{if(game!==gSchaetz)return;
       showOverlay(best&&best.j===myJid?'🏆 Du schätzt am besten!':'✨ '+nameOf(best?best.j:'')+' schätzt am besten!',
-        st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(' · '));},400);
+        st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '));},400);
   },
   zeigeWarten(t){$('sch2-frage').textContent=t;$('sch2-runde').textContent='';$('sch2-erg').innerHTML='';
     $('sch2-ein').style.display='none';$('sch2-stopp').style.display='none';$('sch2-cv').style.display='none';},

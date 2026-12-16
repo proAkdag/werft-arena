@@ -108,12 +108,12 @@ const gBombe={
       const best=st[0];
       setTimeout(()=>{if(game!==gBombe)return;
         showOverlay(best&&best.j===myJid?'🏆 Du rechnest am meisten!':'✨ '+nameOf(best?best.j:'')+' rechnet am meisten!',
-          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(' · '));},600);
+          st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '));},600);
     }
   },
   stand(L){
     return '<div class="schstand">'+orderIds().map(j=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p)
-      .map(x=>'<span><span class="cd" style="background:'+colorOf(x.j)+'"></span>'+(x.j===myJid?'Du':esc(nameOf(x.j)))+' '+x.p+'</span>').join(' · ')+'</div>';
+      .map(x=>'<span><span class="cd" style="background:'+colorOf(x.j)+'"></span>'+(x.j===myJid?'Du':esc(nameOf(x.j)))+' '+x.p+'</span>').join(', ')+'</div>';
   },
   abgeben(){
     const L=this.leiter();if(!L||L.phase!=='lauf'||L.halter!==myJid)return;

@@ -395,3 +395,15 @@
     #g-team #team-count{font-size:26px!important}
     #g-team #team-problem{font-size:30px!important}
   }
+  /* Gewerk fein, Betatest 2B A8 (16.12.): bei 1080 × 700 ragten Zahlenbombe (eigener Zug, 23 px) und die
+     Wortjagd-Auswertung („Weiter ▶“ bis 711 px) heraus. Nur unter 760 px Höhe; das iPad im Vollbild bleibt. */
+  @media (max-height:760px){
+    #g-bombe{gap:6px!important}
+    #g-bombe #bo-ein{gap:7px!important}
+    #g-bombe .mathin{padding-top:6px;padding-bottom:6px}
+    #g-bombe .numpad{gap:7px}
+    #g-bombe .numpad button{min-height:46px;padding:9px 0}
+    #g-wort .wjtab{gap:3px}
+    #g-wort .wjkat{margin-top:4px}
+    #g-wort .wjant{padding:4px 10px}
+  }

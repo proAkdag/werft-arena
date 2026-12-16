@@ -13,10 +13,15 @@ const gPong={
     this.net=null;this.dispB=null;this.hq=[];this._ex=null;this._ey=null;
     this.fx={spur:[],vx:0,vy:0,score:'',t:0};Saft.reset();   // v16.2
     if(istChef())this.serve(Math.random()<0.5?1:-1);
-    this.score();
+    this.score();this.hinweis();
     if(this.raf)cancelAnimationFrame(this.raf);
     const loop=()=>{this.tick();this.raf=requestAnimationFrame(loop);};this.raf=requestAnimationFrame(loop);
   },
+  // fein B8: Hinweis je Gerät (Muster panzer.hinweis); die Maus zieht nur mit gedrückter Taste
+  hinweis(){const g=$('g-pong'),h=g&&g.querySelector&&g.querySelector('.hint');if(!h)return;
+    const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
+    h.textContent=(pc?'Pfeiltasten ↑ ↓ oder W und S. Mit der Maus: Taste halten und ziehen.'
+      :'Zieh deinen Schläger mit dem Finger.')+' Wer zuerst '+PONG_GOAL+' Punkte hat, gewinnt.';},
   ph(){const p=this.st?(this.st.sh+this.st.sj):0;return Math.max(34,this.PH-5*p);},
   serve(dir){
     const s=this.st;s.bx=230;s.by=150;
@@ -120,7 +125,7 @@ const gPong={
   score(){
     duellFarbenSetzen($('g-pong'));
     $('pong-score').innerHTML='<span style="color:var(--a)">'+this.st.sh
-      +'</span> · <span style="color:var(--b)">'+this.st.sj+'</span>';
+      +'</span> : <span style="color:var(--b)">'+this.st.sj+'</span>';
   },
   finish(){
     if(this.over)return;this.over=true;
