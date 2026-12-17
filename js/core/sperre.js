@@ -6,13 +6,13 @@
 // Code = HMAC-SHA256(geheim, Blocknummer als Dezimaltext), gekürzt wie HOTP (RFC 4226) auf 8 Ziffern.
 // Block = 15 Minuten der Gerätezeit seit der Epoche (Date.now, ohne Zeitzone: Lehrer- und Kindgerät zählen gleich,
 // auch über die Sommerzeit). Angenommen werden die Codes der letzten 8 Blöcke; frei bleibt das Gerät bis
-// Blockstart des passenden Codes + 2 h.
+// Blockstart des passenden Codes + 1 h (v16.79, Zero 17.12.: 60 Minuten; vorher 2 h).
 // Lehrkraft-Zugang wie in den Lernwerken (lehrerschluessel.js): sechs Tipper auf den Titel, dann das Lehrer-Passwort.
 const ARENA_SPERRE=true;
 const ARENA_GEHEIM='a402afb5b2c6631ddde00bf9c49590d0f235d8f2762c8640b4df1aaa7bf2d361';
 const ARENA_SIEGEL='56c0efee24565af8467d53476be7d89c81f8402f017de5d5b42bec864dbe11f2';
 const Sperre=(()=>{
-  const BLOCK=15*60*1000,GILT=8,MERK='arena_sperre_bis',TIPPER=6,FENSTER=4000;
+  const BLOCK=15*60*1000,GILT=4,MERK='arena_sperre_bis',TIPPER=6,FENSTER=4000;
   const block=t=>Math.floor((t===undefined?Date.now():t)/BLOCK);
 
   // ── SHA-256, synchron ──
@@ -88,9 +88,11 @@ const Sperre=(()=>{
 
   // ── Zustand ──
   function bis(){try{return +localStorage.getItem(MERK)||0;}catch(e){return 0;}}
-  function frei(){const t=Date.now(),x=bis();return x>t&&x-t<=GILT*BLOCK;}   // zurückgestellte Uhr hebt die Grenze nicht an
-  // Gedeckelt auf jetzt + 2 h: ein Code aus dem nächsten Block (Uhr des Geräts geht nach) gäbe sonst eine Grenze
-  // über 2 h hinaus, und frei() verwürfe sie als zurückgestellte Uhr.
+  // v16.79 (Zero 17.12.): ohne Code frei am Wochenende und an Schultagen (Montag bis Freitag) von 15 bis 21 Uhr, nach der Uhr des Geräts
+  function freiZeit(t){const d=new Date(t===undefined?Date.now():t),w=d.getDay(),h=d.getHours();return w===0||w===6||(h>=15&&h<21);}
+  function frei(){const t=Date.now(),x=bis();return freiZeit(t)||(x>t&&x-t<=GILT*BLOCK);}   // zurückgestellte Uhr hebt die Grenze nicht an
+  // Gedeckelt auf jetzt + 1 h: ein Code aus dem nächsten Block (Uhr des Geräts geht nach) gäbe sonst eine Grenze
+  // über 1 h hinaus, und frei() verwürfe sie als zurückgestellte Uhr.
   function freiBis(b){try{localStorage.setItem(MERK,String(Math.min((b+GILT)*BLOCK,Date.now()+GILT*BLOCK)));}catch(e){}}
   // → true, wenn ein Code der letzten 8 Blöcke passt oder einer aus dem nächsten Block (A12, Antigravity Runde 11:
   // geht die Uhr des Kind-iPads gegenüber dem Lehrer-iPad nach, wäre der frische Code sonst bis zu 15 min ungültig).
@@ -122,7 +124,7 @@ const Sperre=(()=>{
       +'<button class="btn btn-a" id="sperre-ok" type="submit">Öffnen</button>'
       +'<p id="sperre-meldung" aria-live="polite"></p>'
       +'</form>'
-      +'<div id="sperre-lehrer" hidden><p>Code für die nächsten 2 Stunden: <b id="sperre-lehrer-code"></b></p>'
+      +'<div id="sperre-lehrer" hidden><p>Code für die nächste Stunde: <b id="sperre-lehrer-code"></b></p>'
       +'<button class="btn btn-a" id="sperre-weiter" type="button">Weiter</button></div>'
       +'<label class="sperre-laut"><span aria-hidden="true">🔊</span>'
       +'<input type="range" id="sperre-lautst" min="0" max="100" step="5" aria-label="Lautstärke"></label>'
@@ -225,7 +227,7 @@ const Sperre=(()=>{
   // Code nachsehen auf dem freigeschalteten Gerät (Zero 16.12.: „wenn ich den Lehrercode eingebe, kann ich auch
   // irgendwo nochmal den aktuellen stundencode nachschauen?“ → „Ja“). Dieselbe Geste auf den Titel im Start- und
   // Login-Bild, nie im Spiel. Richtiges Wort: kleiner Dialog mit dem Code des laufenden Blocks und seinem Ende
-  // (pruefe nimmt ihn bis Blockstart + 2 h). Falsches Wort: still zu. Die Freigabe dieses Geräts bleibt unberührt.
+  // (pruefe nimmt ihn bis Blockstart + 1 h). Falsches Wort: still zu. Die Freigabe dieses Geräts bleibt unberührt.
   const NACHSEHEN=['s-login','s-home'];
   let info=null,infoTraege=[],infoVorher=null;
   function infoZu(){
@@ -321,5 +323,5 @@ const Sperre=(()=>{
     document.querySelectorAll('.screen').forEach(s=>mo.observe(s,{attributes:true,attributeFilter:['class']}));
   }catch(e){try{clog('Sperre: Start fehlgeschlagen, Arena offen',String(e));}catch(_){}
     try{if(el){el.remove();el=null;}traege.forEach(k=>k.inert=false);traege=[];document.body.classList.remove('sperre-an');}catch(_){}}
-  return {an:ARENA_SPERRE&&!!ARENA_GEHEIM,block,code,pruefe,frei,nachsehen,warteFrei,gesperrt:()=>!!el,_sha256Text:sha256Text,_sha256:sha256,_hmac:hmac};
+  return {an:ARENA_SPERRE&&!!ARENA_GEHEIM,block,code,pruefe,frei,freiZeit,nachsehen,warteFrei,gesperrt:()=>!!el,_sha256Text:sha256Text,_sha256:sha256,_hmac:hmac};
 })();

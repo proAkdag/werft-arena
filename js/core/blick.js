@@ -328,21 +328,21 @@ async function blickKamera(run){
     else toast('Kamera nicht verfügbar — Antwort-Codes können nicht gelesen werden.');return;
   }
   if(!blick||blick.run!==run){cam.getTracks().forEach(t=>t.stop());return;}   // Raum inzwischen neu/zu
-  blick.cam=cam;v.srcObject=cam;kameraGenutzt=true;   // v16.58: Kamera gibt die echte IP frei
+  blick.cam=cam;const lauf=blick.camLauf=(blick.camLauf||0)+1;v.srcObject=cam;kameraGenutzt=true;   // v16.58: Kamera gibt die echte IP frei
   $('room-cam-wrap').style.display='flex';blickKameraText();   // v16.38: ERST sichtbar, dann abspielen
   knopf.style.display='none';
   // Abspielen scheitert ohne frische Geste nicht an der Erlaubnis (die ist erteilt) → Knopf statt Einstellungs-Hilfe
-  const brauchtGeste=()=>{if(!blick||blick.run!==run||blick.cam!==cam)return;nlog('Blick: Kamerabild steht — Knopf „Kamera starten“');
+  const brauchtGeste=()=>{if(!blick||blick.run!==run||blick.camLauf!==lauf)return;nlog('Blick: Kamerabild steht — Knopf „Kamera starten“');
     knopf.style.display='block';knopf.onclick=()=>{   // v16.73: frische Kamera in der Geste, play() allein weckte ein stehendes Bild am iPad nicht
-      knopf.style.display='none';nlog('Blick: Kamera neu gestartet (Knopf)');try{cam.getTracks().forEach(t=>t.stop());}catch(e){}
+      knopf.style.display='none';nlog('Blick: Kamera neu gestartet (Knopf)');try{((blick&&blick.cam)||cam).getTracks().forEach(t=>t.stop());}catch(e){}   // v16.77: den Strom beenden, der gerade läuft (nach einem Wechsel ein anderer)
       if(blick&&blick.run===run){blick.cam=null;blickKamera(run);}};};
   v.play().catch(e=>{nlog('Blick: Kamera-Abspielen',e.name||e.message);brauchtGeste();});
-  setTimeout(()=>{if(blick&&blick.run===run&&blick.cam===cam&&(v.paused||v.readyState<2))brauchtGeste();},3000);
+  setTimeout(()=>{if(blick&&blick.run===run&&blick.camLauf===lauf&&(v.paused||v.readyState<2))brauchtGeste();},3000);
   let det=null;
   if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['qr_code']});}catch(e){}}
   const cv=$('room-cam-cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
   const tick=async()=>{
-    if(!blick||blick.run!==run||blick.cam!==cam)return;
+    if(!blick||blick.run!==run||blick.camLauf!==lauf||!blick.cam)return;   // v16.77: der Lauf zählt, nicht der Strom; „Kamera wechseln“ liest weiter
     if(v.readyState>=2&&now()-blick.camBusy>250){
       blick.camBusy=now();
       const txt=await qrLesen(v,cv,ctx,det);
