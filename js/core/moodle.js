@@ -14,6 +14,7 @@ const srvNow=()=>Date.now()+srvOffset;
 // dem jüngsten Eintrag als „jetzt“ (glSweepStale): Eine vorgehende Geräteuhr hielte sonst frische Einträge für verwaist.
 let srvUhrQuelle='';                                   // '' · 'date' · 'eintrag'
 function wsCall(fn,params){
+  if(!cfg||typeof cfg.base!=='string')return Promise.reject(new Error('nicht angemeldet'));   // v16.73: abgemeldet (Freigabe abgelaufen) statt TypeError
   const url=cfg.base.replace(/\/+$/,'')+'/webservice/rest/server.php';
   const parts=['wstoken='+encodeURIComponent(cfg.token),
     'wsfunction='+encodeURIComponent(fn),'moodlewsrestformat=json'];

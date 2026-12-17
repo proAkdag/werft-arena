@@ -1,7 +1,14 @@
 // ── WebRTC (Star: Joiner → Host) ─────────────────────────────
 function rtcConfig(){return {iceServers:[{urls:'stun:stun.l.google.com:19302'}]};}
-let boostDone=false;
-async function ensureBoost(explain){
+let boostDone=false,boostLauf=null;
+// v16.73: ein Lauf zur Zeit. Mit Anmeldung riefen room.js und blick.js gleichzeitig (zwei Mikrofon-Anfragen); Vermutung zu
+// Zeros Befund 17.12.: Das hielt am iPad das Kamerabild des Gastgebers an. Der zweite Aufruf wartet jetzt auf den ersten.
+function ensureBoost(explain){
+  if(boostDone)return Promise.resolve();
+  if(!boostLauf)boostLauf=ensureBoostLauf(explain).finally(()=>{boostLauf=null;});
+  return boostLauf;
+}
+async function ensureBoostLauf(explain){
   if(boostDone)return;
   const t0B=now();
   try{

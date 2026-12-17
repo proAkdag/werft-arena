@@ -315,12 +315,12 @@ function blickZeigen(){
   zeichneQR('room-qr',code,520);
   blickNaechsterKnopf();
 }
-// Dauer-Scan mit der Frontkamera (Kinder halten ihren Antwort-Code davor)
+// Dauer-Scan; Standard ist die Rückkamera (Zero 17.12.), „Kamera wechseln“ merkt sich die Wahl je Gerät
 async function blickKamera(run){
   const v=$('room-cam'),knopf=$('room-cam-start');
   let cam;
   try{
-    cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:kameraSeite('raum','user')}});
+    cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:kameraSeite('raum','environment')}});
   }catch(e){
     $('room-cam-wrap').style.display='none';
     nlog('Blick: Kamera',kameraVerboten(e)?'abgelehnt':'nicht verfügbar',e.name||e.message);   // v16.57
@@ -332,15 +332,17 @@ async function blickKamera(run){
   $('room-cam-wrap').style.display='flex';blickKameraText();   // v16.38: ERST sichtbar, dann abspielen
   knopf.style.display='none';
   // Abspielen scheitert ohne frische Geste nicht an der Erlaubnis (die ist erteilt) → Knopf statt Einstellungs-Hilfe
-  const brauchtGeste=()=>{if(!blick||blick.run!==run)return;nlog('Blick: Kamerabild steht — Knopf „Kamera starten“');
-    knopf.style.display='block';knopf.onclick=()=>{v.play().then(()=>{knopf.style.display='none';}).catch(e=>nlog('Blick: play',e.name||e.message));};};
+  const brauchtGeste=()=>{if(!blick||blick.run!==run||blick.cam!==cam)return;nlog('Blick: Kamerabild steht — Knopf „Kamera starten“');
+    knopf.style.display='block';knopf.onclick=()=>{   // v16.73: frische Kamera in der Geste, play() allein weckte ein stehendes Bild am iPad nicht
+      knopf.style.display='none';nlog('Blick: Kamera neu gestartet (Knopf)');try{cam.getTracks().forEach(t=>t.stop());}catch(e){}
+      if(blick&&blick.run===run){blick.cam=null;blickKamera(run);}};};
   v.play().catch(e=>{nlog('Blick: Kamera-Abspielen',e.name||e.message);brauchtGeste();});
-  setTimeout(()=>{if(blick&&blick.run===run&&(v.paused||v.readyState<2))brauchtGeste();},3000);
+  setTimeout(()=>{if(blick&&blick.run===run&&blick.cam===cam&&(v.paused||v.readyState<2))brauchtGeste();},3000);
   let det=null;
   if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['qr_code']});}catch(e){}}
   const cv=$('room-cam-cv'),ctx=cv.getContext('2d',{willReadFrequently:true});
   const tick=async()=>{
-    if(!blick||blick.run!==run||!blick.cam)return;
+    if(!blick||blick.run!==run||blick.cam!==cam)return;
     if(v.readyState>=2&&now()-blick.camBusy>250){
       blick.camBusy=now();
       const txt=await qrLesen(v,cv,ctx,det);
@@ -350,9 +352,9 @@ async function blickKamera(run){
   };
   requestAnimationFrame(tick);
 }
-function blickKameraText(){const t=$('room-cam-text');if(t)t.innerHTML=kameraSeite('raum','user')==='user'
+function blickKameraText(){const t=$('room-cam-text');if(t)t.innerHTML=kameraSeite('raum','environment')==='user'
   ?'<b>2</b> Dann halten sie ihren Antwort-Code vor diese Kamera':'<b>2</b> Dann richte die Kamera auf ihren Antwort-Code';}
-async function blickKameraWechseln(){if(!blick||!blick.cam)return;blick.cam=await kameraWechseln('raum','user',blick.cam,$('room-cam'));blickKameraText();}
+async function blickKameraWechseln(){if(!blick||!blick.cam)return;blick.cam=await kameraWechseln('raum','environment',blick.cam,$('room-cam'));blickKameraText();}
 async function qrLesen(video,cv,ctx,det){
   const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return null;
   const sc=Math.min(1,640/Math.max(w,h));

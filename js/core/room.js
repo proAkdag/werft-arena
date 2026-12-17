@@ -43,7 +43,9 @@ async function hostOpenRoom(){
           '⚠ Dieses Glossar braucht Lehrer-Freigabe — Mitspieler finden den Raum NICHT. Glossar-Einstellung „immer ohne Prüfung" aktivieren.','err');
       }catch(e){}
     })
-    .catch(e=>setStatus('room-status','Raum-Anker fehlgeschlagen: '+(e.message||e),'err'));
+    .catch(e=>setStatus('room-status',String(e&&e.message||e)==='nicht angemeldet'
+      ?'Du bist nicht mehr angemeldet. Mitspieler kommen über den QR-Code dazu. Für die Kurs-Lobby melde dich neu an.'
+      :'Raum-Anker fehlgeschlagen: '+(e.message||e),'err'));
   glSweepStale(roomCode).catch(()=>{});
   if(loadCfg().boost!==false)ensureBoost(true);       // v16.0 (V3): Blitz-Freigabe einmal beim Eröffnen, nie mehr in der Signaling-Schleife
   hostStartSignaling();hostStartSnapLoop();
