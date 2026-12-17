@@ -3,7 +3,7 @@
 // nach „Aktualisieren“ (Zeiger auf die freigegebene Version, Zero 20.10. bei der Kladde).
 // Abweichung von der Kladde: Eine fehlende Datei bekommt offline NICHT index.html, sondern einen Fehler.
 // Sonst liefe ein unvollständiger Cache still grün (Prüfpunkt G1); die Hülle zeigt den Fehler sichtbar an.
-const CACHE_NAME = "werft-arena-app-v16.80-c6c3975d5d";
+const CACHE_NAME = "werft-arena-app-v16.85-042ff16bb5";
 // Alle Werft-PWAs teilen die Herkunft proakdag.github.io: aufgeräumt wird nur die eigene Familie.
 const CACHE_FAMILIE = CACHE_NAME.slice(0, CACHE_NAME.lastIndexOf('-v') + 2);   // werft-arena-app-v
 const ZEIGER = CACHE_FAMILIE.slice(0, -2) + '-zeiger';                       // werft-arena-app-zeiger
@@ -177,9 +177,10 @@ const ASSETS = [
 "./vendor/jsqr.js",
 "./vendor/qrcode.js"
 ];
-// SHA-256 (hex) je Precache-Datei aus dem Bau: Ein Update holt nur, was sich geändert hat (Drosselung von Pages je Adresse).
+// SHA-256 (hex) je Precache-Datei über genau die Bytes, die Git ablegt und Pages ausliefert (der Bau schreibt Text mit LF):
+// Ein Update holt nur, was sich geändert hat (Drosselung von Pages je Adresse), und nimmt aus dem Netz nur genau diese Bytes.
 const SUMMEN = {
-"./": "144597525803370d90eca44181d53974a31828704356030570de1a3bd339e252",
+"./": "7196ce5e0d08cdb40d274225b1ddeb4e8b0a5b8f845015f46c98a47f47f42d1e",
 "./apple-touch-icon.png": "5357ce7081d243239cbc2dc0a8cc85640431e47d2314bb089069a09474682814",
 "./bild/bf_flinka_denkt.webp": "506daac6219aef76b4316c2d2b846ce1b00a57613a4602dcfa7ac0deef321c11",
 "./bild/bf_flinka_jubel.webp": "61acc9d0d87e787cb8e2f885f1178e3e0e482f19308507c61773982ba155d255",
@@ -284,17 +285,17 @@ const SUMMEN = {
 "./css/g_panzer.css": "a14f575c11e3cb20435ca026da4119210c2adad8bfce6284378d6037a0bc827a",
 "./css/g_stern.css": "4b8ff65dc70f755cf87aa6075e16efd94e94f52a570e5c35bb4bab6f5e23148e",
 "./css/games.css": "4d04c16fc676990c41dbae4505b50e42c158b15f92b1a210eedd1068140aaad6",
-"./css/joypad.css": "d24f2101fee189e744aed1dcf33ba91c861e78a145970b38a1a47b74a3dab61c",
+"./css/joypad.css": "becd4c8e4c76c2ae54d4a3bf6a33f03f778f8d5acbd42a7e802bdeb29f7b469e",
 "./css/sperre.css": "8e27a3df5fddc25e9e28efc17ace737d2c6b2fea4c3e86e4616d7d64206d2302",
 "./icon-192.png": "08f765a74cab869f5c7ab26b566deae389c4bf6ef265287a105585d3f1f1ccc3",
 "./icon-512.png": "46bd55e5dce7d82af729fa9e167d8c1cab9dc8522ec4942ac41301f424c8609e",
-"./index.html": "144597525803370d90eca44181d53974a31828704356030570de1a3bd339e252",
+"./index.html": "7196ce5e0d08cdb40d274225b1ddeb4e8b0a5b8f845015f46c98a47f47f42d1e",
 "./js/core/blick.js": "fb9fa17173f6400ba6a2af249e24a59434367466c005f9a3254bcea95d319832",
 "./js/core/duell.js": "4e6beddd11e085093495a2bb146efd220682117a30206ab560da6fa097aa858f",
 "./js/core/events.js": "4bfb77e27a09caddc98a39af095d93aaad84d658049ee343310ea47ff817a8b8",
 "./js/core/glossar.js": "ee25181da4ff70869f2860f076abf9a8bd5604a37089d46f77256482a8151f69",
 "./js/core/guest.js": "c1c5d257e95bb20d37c10ec9ea50302b6fe8f1486d6ad36425138890e20d6f97",
-"./js/core/header.js": "374ac13b02ab8096d93e6d2641a842e669f64f777aa4c750ee4d876b35531009",
+"./js/core/header.js": "831c99f041b57a3f6ab6b61809ef6c2f6a3ca97b5f0f59ef9f3c38a8542ca0a4",
 "./js/core/host.js": "fc6cbc0a1640926c58fce883c55411607367377feb721e43162704e76cbb6ac3",
 "./js/core/init.js": "05a6e99e77537288cb817e4861aa9547b6b77b24926006cbf21f4c13f7a813a4",
 "./js/core/join.js": "323e976310228df8dea1a51a967efc2a607e0b9a5baac9d5c993e105cb1495de",
@@ -307,8 +308,8 @@ const SUMMEN = {
 "./js/core/rtc.js": "eb2ae5b345d85c026ac65157d1c3c81ea5b2b1d403fd0de1dc7e5c3ad08ccf5f",
 "./js/core/scorm.js": "8cdafd6df4905950674befb9e2960afd13938de1389adb465e4adc08f127c837",
 "./js/core/solo.js": "e9fa587623230f14dfabf58155d2001fab6e0e0e58d52867ad9a9ab4ad636c69",
-"./js/core/sperre.js": "0873e99be41981571fd0ddc848016ad190e7ad462b1e53e48fb22f650cbba47e",
-"./js/core/state.js": "0ec4425183506ea1c60d45b47d97d041d2caaf7c151c61d1be656ac2111dad32",
+"./js/core/sperre.js": "2c80ec6e86bf3764224a5081234d815f8b0800c753d17390797473a72b396d90",
+"./js/core/state.js": "bdd570a3d35376d845bcebec3332496e6aa8ff65ee8732d0c0a5c417378fb851",
 "./js/core/ui.js": "d9dcdc51b1ead20c1fe14dcc2bc9edd5e9dc687a4c9185be037963e27a0c559f",
 "./js/core/util.js": "199c6f8b3d01a47d5996384573708502cc40cf8cd30578a9f0c0ccd7232cc1cf",
 "./js/fx/bild.js": "fbd277dda116b9407eca7c5ca5975a25fa50db08d2048e7f27400dad49eda28b",
@@ -344,10 +345,12 @@ const SUMMEN = {
 "./pwa/huelle.css": "828ee92387ba61d0209d66c42671887edab82cf627b90a9c54cff7ce8fe48d73",
 "./pwa/huelle.js": "392cf7841c76aef7fb8d9d3f6f0a29cc17750a71769f7f1e7a8bc0618720a1ef",
 "./pwa/w1.js": "88eff212235ab081a6ae8e08460b3dd94c576e3bc4f9db66799ac8646edf73bf",
-"./soll.json": "6136bd9639e1d82afb4ed6f9384751e021832074b5f0839e077724c971a8c244",
+"./soll.json": "975f257d5791d05d01ab50f31acab16db980770078d0eab7ca65a021883f2f79",
 "./vendor/jsqr.js": "9f31efacbab64df71257225ba4175c0ab4ea6c3b742aa58c584074ea848ecd8d",
 "./vendor/qrcode.js": "63fc3e99b0818803f484f92582d8704cf39daf5146d9b02300fd9c63914fdea0"
 };
+// Höchstens so viele Einträge sind in der Installation gleichzeitig in Arbeit (Abruf oder Hash): schont Pages und den Speicher.
+const PARALLEL = 6;
 
 async function freigegeben() {
   const r = await (await caches.open(ZEIGER)).match('freigegeben');
@@ -359,6 +362,12 @@ async function raeumeAlte(behalte) {
   const keys = await caches.keys();
   await Promise.all(keys.filter((k) => k.startsWith(CACHE_FAMILIE) && !behalte.includes(k)).map((k) => caches.delete(k)));
 }
+// Vollständig: der Cache besteht und enthält jede Precache-Adresse dieser Fassung. Nur so einer wird freigegeben.
+async function vollstaendig(name) {
+  if (!(await caches.has(name))) return false;
+  const da = new Set((await (await caches.open(name)).keys()).map((q) => q.url));
+  return ASSETS.every((u) => da.has(new URL(u, self.location.href).href));
+}
 
 async function sha256(buf) {
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
@@ -369,31 +378,58 @@ async function sha256(buf) {
 async function ausVorrat(u, vorrat) {
   const soll = SUMMEN[u];
   if (!soll || !(self.crypto && crypto.subtle)) return null;
-  for (const c of vorrat) {
+  for (const [name, c] of vorrat) {
     try {
       const r = await c.match(u);
-      if (r && r.ok && (await sha256(await r.clone().arrayBuffer())) === soll) return r;
+      if (r && r.ok && (await sha256(await r.clone().arrayBuffer())) === soll) return { r, eigen: name === CACHE_NAME };
     } catch (e) { /* nächster Cache */ }
   }
   return null;
 }
-// Netz: nur eine 2xx-Antwort zählt (eine 404- oder Drosselseite käme sonst als Datei in den Cache).
-async function ausNetz(u) {
-  const r = await fetch(new Request(u, { cache: 'reload' }));
+// Netz: nur eine 2xx-Antwort mit genau den Bytes des Baus zählt. Eine Drosselseite, ein Anmeldeportal oder eine noch alte
+// Datei vom CDN verwirft die Installation, der nächste Versuch holt neu. Ohne Summe oder ohne Hash nimmt er sie wie bisher.
+// Der Körper wird einmal gelesen: ein abgebrochener Abruf scheitert hier, vor dem Schreiben, und nichts liegt doppelt im Speicher.
+async function ausNetz(u, signal) {
+  const r = await fetch(new Request(u, { cache: 'reload', signal }));
   if (!r.ok) throw new Error('Precache ' + u + ': HTTP ' + r.status);
-  await r.clone().arrayBuffer();   // Körper ganz lesen wie addAll: ein abgebrochener Abruf scheitert hier, vor dem Schreiben
-  return r;
+  const buf = await r.arrayBuffer();
+  if (SUMMEN[u] && self.crypto && crypto.subtle) {
+    let ist = null;
+    try { ist = await sha256(buf); } catch (e) { /* ohne Hash wie bisher */ }
+    if (ist !== null && ist !== SUMMEN[u]) throw new Error('Precache ' + u + ': Inhalt passt nicht zur Summe');
+  }
+  const kopf = new Headers(r.headers);
+  kopf.delete('content-encoding'); kopf.delete('content-length');   // der Körper ist schon entpackt
+  return { r: new Response(buf, { status: r.status, statusText: r.statusText, headers: kopf }), eigen: false };
+}
+// Alle Einträge mit höchstens PARALLEL gleichzeitig; der erste Fehler bricht die laufenden Abrufe ab und startet keine neuen.
+async function sammeln(vorrat) {
+  const stopp = new AbortController(), aus = new Array(ASSETS.length);
+  let naechster = 0, fehler = null;
+  const arbeiter = async () => {
+    while (!fehler && naechster < ASSETS.length) {
+      const i = naechster++;
+      try { aus[i] = (await ausVorrat(ASSETS[i], vorrat)) || (await ausNetz(ASSETS[i], stopp.signal)); }
+      catch (e) { if (!fehler) { fehler = e; stopp.abort(); } }
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, arbeiter));
+  if (fehler) throw fehler;
+  return aus.map((a, i) => [ASSETS[i], a.r, a.eigen]);
 }
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    const namen = (await caches.keys()).filter((k) => k.startsWith(CACHE_FAMILIE) && k !== CACHE_NAME);
-    const vorrat = await Promise.all(namen.map((k) => caches.open(k)));
+    // Vorrat: alle Caches der Familie, der eigene zuerst (gleicher Name bei neuem Skript: nichts holen, nichts überschreiben)
+    const namen = (await caches.keys()).filter((k) => k.startsWith(CACHE_FAMILIE)).sort((a, b) => (b === CACHE_NAME) - (a === CACHE_NAME));
+    const vorrat = await Promise.all(namen.map(async (k) => [k, await caches.open(k)]));
     // fail-closed wie addAll: erst alle Antworten sammeln, dann schreiben; ein Fehler verwirft die Installation
-    const antworten = await Promise.all(ASSETS.map(async (u) => [u, (await ausVorrat(u, vorrat)) || (await ausNetz(u))]));
+    const antworten = await sammeln(vorrat);
     const cache = await caches.open(CACHE_NAME);
     try {
-      await Promise.all(antworten.map(([u, r]) => cache.put(u, r)));
+      await Promise.all(antworten.filter(([, , eigen]) => !eigen).map(([u, r]) => cache.put(u, r)));
+      // „Aktualisieren“ in einer älteren Fassung kann diesen Cache beim Schreiben gelöscht haben: dann gilt nichts als fertig.
+      if (!(await vollstaendig(CACHE_NAME))) throw new Error('Precache unvollständig');
     } catch (e) {
       if ((await freigegeben()) !== CACHE_NAME) await caches.delete(CACHE_NAME);   // kein halber Cache bleibt liegen
       throw e;
@@ -407,11 +443,22 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(freigegeben().then((frei) => raeumeAlte([CACHE_NAME, frei])).then(() => self.clients.claim()));
 });
 
+// „Aktualisieren“: nur einen vollständigen eigenen Cache freigeben und nur die bisher freigegebene Fassung räumen, nie den
+// Cache einer Fassung, die gerade installiert. Weitere alte Caches räumt das nächste activate.
+async function freigeben() {
+  const vorher = await freigegeben();
+  if (!(await vollstaendig(CACHE_NAME))) return vorher;
+  await setzeFrei(CACHE_NAME);
+  if (vorher && vorher !== CACHE_NAME) await caches.delete(vorher);
+  return CACHE_NAME;
+}
+
 self.addEventListener('message', (event) => {
   const typ = event.data && event.data.typ, port = event.ports && event.ports[0];
   if (!port) return;
-  if (typ === 'status') event.waitUntil(freigegeben().then((frei) => port.postMessage({ frei, neu: CACHE_NAME })));
-  else if (typ === 'freigeben') event.waitUntil(setzeFrei(CACHE_NAME).then(() => raeumeAlte([CACHE_NAME])).then(() => port.postMessage({ frei: CACHE_NAME })));
+  // Ein unvollständiger eigener Cache wird nicht angeboten: sonst stünde „Aktualisieren“ da und täte nichts.
+  if (typ === 'status') event.waitUntil(freigegeben().then(async (frei) => port.postMessage({ frei, neu: (await vollstaendig(CACHE_NAME)) ? CACHE_NAME : frei })));
+  else if (typ === 'freigeben') event.waitUntil(freigeben().then((frei) => port.postMessage({ frei })));
 });
 
 self.addEventListener('fetch', (event) => {

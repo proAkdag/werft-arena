@@ -288,7 +288,7 @@ const Sperre=(()=>{
   function nachsehen(){                               // abgelaufen? Im Menü sofort sperren, im Spiel erst beim Zurück
     if(!(ARENA_SPERRE&&ARENA_GEHEIM))return;           // SCORM, Einzeldatei: keine Sperre, also auch kein Abmelden (Z64)
     abmelden();
-    if(el){if(frei())entsperren();return;}             // v16.80: der offene Sperrbildschirm öffnet sich selbst, sobald die freie Zeit beginnt
+    if(el){if(freiZeit())entsperren();return;}             // v16.80: der offene Sperrbildschirm öffnet sich selbst, sobald die freie Zeit beginnt
     if(frei())return;
     ablauf=true;
     if(imMenue())sperren();else wartet=true;
@@ -320,7 +320,7 @@ const Sperre=(()=>{
     if(ARENA_SIEGEL)nachsehGeste();
     setInterval(nachsehen,60000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)nachsehen();});
-    const mo=new MutationObserver(()=>{abmelden();if(wartet&&imMenue())sperren();});
+    const mo=new MutationObserver(()=>{if(wartet&&frei()){wartet=false;ablauf=false;}abmelden();if(wartet&&imMenue())sperren();});
     document.querySelectorAll('.screen').forEach(s=>mo.observe(s,{attributes:true,attributeFilter:['class']}));
   }catch(e){try{clog('Sperre: Start fehlgeschlagen, Arena offen',String(e));}catch(_){}
     try{if(el){el.remove();el=null;}traege.forEach(k=>k.inert=false);traege=[];document.body.classList.remove('sperre-an');}catch(_){}}
