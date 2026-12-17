@@ -415,12 +415,12 @@ const kpAufwOffen=st=>kpLadenOffen(st)&&!!(st.L.belagerung||st.L.wild||st.L.aufw
 function kpKauf(st,j,id){const p=st.w[j],I=KP_ITEM_LISTE.includes(id)&&KP_ITEMS[id];
   if(!p||!p.held||!I||!kpLadenOffen(st)||p.gold<I.preis)return false;
   if(p.items.length>=KP_PLAETZE)return false;
-  if(id!=='trank'&&kpHat(p,id))return false;                    // gleiche Wirkung zweimal hilft nicht
-  const altMax=kpLpMax(p);p.gold-=I.preis;p.items.push(id);if(id==='trank')p.trank+=I.ladung;
+  if(kpHat(p,id))return false;                    // gleiche Wirkung zweimal hilft nicht; Heiltrank: nur einer zugleich (O2, 17.12.)
+  const altMax=kpLpMax(p);p.gold-=I.preis;p.items.push(id);if(id==='trank')p.trank=I.ladung;
   p.lp+=kpLpMax(p)-altMax;return true;}
 function kpVerkauf(st,j,i){const p=st.w[j];if(!p||!p.held||!kpLadenOffen(st)||!p.items[i])return false;
   const id=p.items[i],altMax=kpLpMax(p);p.items.splice(i,1);p.gold+=Math.floor(KP_ITEMS[id].preis/2);
-  if(id==='trank'&&!kpHat(p,'trank'))p.trank=0;p.lp=Math.min(kpLpMax(p),Math.max(1,p.lp-(altMax-kpLpMax(p))));return true;}
+  if(id==='trank')p.trank=0;p.lp=Math.min(kpLpMax(p),Math.max(1,p.lp-(altMax-kpLpMax(p))));return true;}
 function kpBereit(st,j){if(!st.held||!st.w[j]||st.pause<=0)return false;st.bereit[j]=1;return true;}
 // Kristall-Aufwertung (Z41): ein Tipp zahlt vom eigenen Gold ein, was noch fehlt (oder alles, was man hat)
 function kpEinzahlen(st,j,id,ev){const p=st.w[j],A=KP_AUFW_LISTE.includes(id)&&KP_AUFW[id];
@@ -1051,7 +1051,7 @@ const gKoop={
       key='l'+R+'|'+gold+'|'+ich.items.join()+'|'+ich.fp+'|'+JSON.stringify(st.aufw)+JSON.stringify(st.kasse)+'|'+st.tore.join()+'|'+andere.map(j=>Math.floor(st.w[j].gold)).join();
       klasse='kpwahl laden';
       let inhalt='';
-      if(R==='held')inhalt='<div class="kpl-gitter">'+KP_ITEM_LISTE.map(id=>{const I=KP_ITEMS[id],hat=id!=='trank'&&ich.items.includes(id);
+      if(R==='held')inhalt='<div class="kpl-gitter">'+KP_ITEM_LISTE.map(id=>{const I=KP_ITEMS[id],hat=ich.items.includes(id);
           const geht=!hat&&gold>=I.preis&&!voll;
           return '<button type="button" class="kpl-ware'+(geht?'':' aus')+'" data-k="'+id+'"'+(geht?'':' aria-disabled="true"')+'><span class="kpl-em">'+kpKw('laden',id,I.em)+'</span><span class="kpl-txt"><b>'+I.name+'</b><small>'+I.txt+'</small></span><span class="kpl-preis">'+(hat?'✓':I.preis)+'</span></button>';}).join('')+'</div>'+
         '<div class="kpl-meine"><span>Deine Sachen ('+ich.items.length+'/'+KP_PLAETZE+'):</span>'+(ich.items.length?ich.items.map((id,i)=>'<button type="button" class="kpl-mein" data-x="'+i+'" title="verkaufen für '+Math.floor(KP_ITEMS[id].preis/2)+'">'+kpKw('laden',id,KP_ITEMS[id].em)+'</button>').join(''):'<i>noch nichts</i>')+
@@ -1100,7 +1100,12 @@ const gKoop={
       if(e[0]==='weg'){const b=e[4]==='b';Saft.funken(e[2],e[3],b?'#ffd84a':'#3ddc97',b?30:8,b?3:1.6,16);neu=true;
         if(b){Klang.punkt();Saft.schuettel(6);}}
       if(e[0]==='kristall'){Klang.crash();if(soloMitBot())BotFig.reagiere('staunt',1200);Saft.schuettel(e[3]>1?8:4);Saft.funken(KP_W/2,KP_H/2,'#b493ff',14,2.2,22);neu=true;}
-      if(e[0]==='geschafft'){Klang.punkt();if(soloMitBot())BotFig.reagiere('jubel',2000);toast('🌊 Welle '+e[1]+' geschafft!'+(st&&st.L.laden?' Der Laden ist offen.':''));this.ladenZu=false;neu=true;}
+      if(e[0]==='geschafft'){
+        // v16.67: Bestmarke schon bei jeder geschafften Welle buchen (vorher nur in ende(): ein verlassener oder
+        // abgebrochener Lauf verlor seine Wellen). rekVor = Marke vor diesem Lauf, für „Neue Bestmarke!“ im Schlussbild.
+        if(st&&st.L.belagerung){if(this.rekVor==null)this.rekVor=kampagneRekordLesen('welle_'+st.L.stufe,'koop');kampagneRekord('welle_'+st.L.stufe,e[1]+1);}
+        clog('koop welle',e[1]+1,'von',st?kpWellenZahl(st.L):'?');
+        Klang.punkt();if(soloMitBot())BotFig.reagiere('jubel',2000);toast('🌊 Welle '+e[1]+' geschafft!'+(st&&st.L.laden?' Der Laden ist offen.':''));this.ladenZu=false;neu=true;}
       if(e[0]==='boss'){Klang.countdown(true);Saft.schuettel(5);toast('👑 '+e[1]+' kommt!');}
       if(e[0]==='teilt')toast('💥 Er teilt sich!');
       if(e[0]==='tor'){neu=true;Klang.probe('tor_auf')||Klang.countdown(true);   // Ton Phase 4 (Medienwerkstatt)
@@ -1151,8 +1156,9 @@ const gKoop={
       return (j===myJid?'Du':nameOf(j))+(H?' '+H.em+' St. '+p.stufe:'')+': '+((p&&p.pkt)||0);}).join(', ')+')';
     // Z30: Bestmarke der Belagerung je Stufe, gerätelokal (nur Solo gespeichert)
     let rek='';
-    if(L.belagerung){const r=kampagneRekord('welle_'+L.stufe,gewonnen?N+1:welle);
-      rek=r.neu?' Neue Bestmarke!':r.alt?' Bestmarke: Welle '+Math.min(N,r.alt)+(r.alt>N?' (geschafft)':'')+'.':'';}
+    if(L.belagerung){const vor=this.rekVor!=null?this.rekVor:kampagneRekordLesen('welle_'+L.stufe,'koop'),wert=gewonnen?N+1:welle;
+      const r=kampagneRekord('welle_'+L.stufe,wert),neu=r.neu||(soloMode&&!soloGeist&&wert>vor);this.rekVor=null;
+      rek=neu?' Neue Bestmarke!':vor?' Bestmarke: Welle '+Math.min(N,vor)+(vor>N?' (geschafft)':'')+'.':'';}
     setTimeout(()=>{if(game!==gKoop)return;
       kampagneErgebnis(sterne);                         // Vertrag v16.36: vor showOverlay
       showOverlay(gewonnen?(allein?'🏆 Geschafft!':'🏆 Gemeinsam geschafft!'):'✨ Fast! Welle '+welle+' von '+N,
@@ -1301,7 +1307,7 @@ const gKoop={
   destroy(){if(this.raf)cancelAnimationFrame(this.raf);this.raf=0;clearInterval(this.takt);this.takt=0;
     const el=$('kp-wahl');if(el){el.hidden=true;el.innerHTML='';el.className='kpwahl';}
     const fb=$('kp-faeh');if(fb)fb.hidden=true;this.wahlKey='';this.knopfKey='';
-    if(this.stick)this.stick.reset();kpJp.aus();}
+    if(this.stick)this.stick.reset();kpJp.aus();this.rekVor=null;}
 };
 (function(){
   const cv=$('kp-cv');

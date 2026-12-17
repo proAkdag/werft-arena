@@ -49,22 +49,57 @@ const Joypad={
     if(!Joypad._echt(zone))return Joypad.LEER;
     zone.classList.add('jpad','jpstick');zone.innerHTML='<div class="jpring"><div class="jpknauf"></div></div>';
     const ring=zone.firstChild,knauf=ring&&ring.firstChild;if(!knauf)return Joypad.LEER;
-    let pid=null,ox=0,oy=0,letzt=null;
+    // pid/tid: Zeiger und Berührung, die gerade lenken. ruhe: ein Finger, der noch aufliegen kann, aber gerade nicht lenkt
+    // (verdrängt von einem zweiten Kontakt oder angehalten durch reset()); bewegt er sich wieder, lenkt er weiter.
+    let pid=null,tid=null,ox=0,oy=0,px=0,py=0,letzt=null,ruhe=null;
+    const bedienbar=()=>{try{if(typeof getComputedStyle!=='function')return true;const s=getComputedStyle(zone);
+      return !s||(s.display!=='none'&&s.visibility!=='hidden'&&s.pointerEvents!=='none');}catch(_){return true;}};
     const setzeRing=(x,y)=>{if(x==null){ring.style.left='';ring.style.top='';}else{ring.style.left=x+'px';ring.style.top=y+'px';}};
     const melde=v=>{if(Joypad.geaendert(letzt,v)){letzt=v;o.onVec(v);}};   // verglichen mit dem zuletzt Gesendeten
-    const los=()=>{if(pid==null&&!letzt)return;pid=null;knauf.style.transform='';setzeRing(null);zone.classList.remove('aktiv');
+    const los=()=>{if(pid==null&&!letzt)return;pid=null;tid=null;knauf.style.transform='';setzeRing(null);zone.classList.remove('aktiv');
       if(letzt){letzt=null;o.onVec(null);}};
-    zone.addEventListener('pointerdown',e=>{if(pid!=null)return;e.preventDefault();pid=e.pointerId;
+    // v16.67 (Zero 17.12.: „Joystick … nach rechts eingeklemmt“, iPad, mitten im Gefecht): Ein Zeiger, dessen Loslassen die
+    // Zone nie erreicht, darf den Stick nicht sperren. Darum (1) übernimmt ein neuer Griff, (2) hört auch das Fenster auf
+    // das Loslassen, (3) gleicht jede Berührung die Liste der aufliegenden Finger ab, (4) löst ein verdecktes Fenster.
+    // v16.70 (Prüfer 17.12., Befunde 1 bis 3): Der verdrängte oder angehaltene Finger wird gemerkt (ruhe) statt vergessen.
+    const merke=mitRichtung=>{if(pid!=null)ruhe={id:pid,ox,oy,tid,v:mitRichtung?letzt:null};};
+    const nimm=r=>{pid=r.id;ox=r.ox;oy=r.oy;tid=r.tid;ruhe=null;const b=zone.getBoundingClientRect();
+      setzeRing(ox-b.left,oy-b.top);zone.classList.add('aktiv');};
+    const halt=()=>{merke(false);los();};                // reset() von außen: Held steht, der liegende Finger darf später weiterlenken
+    zone.addEventListener('pointerdown',e=>{if(e.pointerId===pid)return;
+      if(pid!=null){merke(true);los();}else if(ruhe&&ruhe.id===e.pointerId)ruhe=null;
+      e.preventDefault();pid=e.pointerId;tid=null;px=e.clientX;py=e.clientY;
       try{zone.setPointerCapture(pid);}catch(_){}
       const b=zone.getBoundingClientRect(),m=o.maxR||Joypad.MAXR;
       ox=Math.max(b.left+m,Math.min(b.right-m,e.clientX));oy=Math.max(b.top+m,Math.min(b.bottom-m,e.clientY));
       setzeRing(ox-b.left,oy-b.top);zone.classList.add('aktiv');});
-    zone.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;e.preventDefault();
+    zone.addEventListener('pointermove',e=>{
+      if(pid==null&&ruhe&&e.pointerId===ruhe.id&&bedienbar())nimm(ruhe);   // der liegende Finger bewegt sich wieder: er lenkt weiter
+      if(e.pointerId!==pid)return;e.preventDefault();
       const dx=e.clientX-ox,dy=e.clientY-oy,k=Joypad.knauf(dx,dy,o.maxR);
       knauf.style.transform='translate('+k[0]+'px,'+k[1]+'px)';melde(Joypad.vek(dx,dy,o.dead));});
-    ['pointerup','pointercancel','lostpointercapture'].forEach(n=>zone.addEventListener(n,e=>{if(e.pointerId===pid)los();}));
-    if(typeof addEventListener==='function')addEventListener('blur',los);
-    return {reset:los,zone};
+    const weg=e=>{if(ruhe&&e.pointerId===ruhe.id)ruhe=null;if(e.pointerId===pid)los();};   // dieser Zeiger hat losgelassen
+    const alles=()=>{ruhe=null;los();};                  // Fenster verdeckt oder verlassen: kein Finger gilt mehr
+    ['pointerup','pointercancel'].forEach(n=>zone.addEventListener(n,weg));
+    zone.addEventListener('lostpointercapture',e=>{if(e.pointerId===pid)los();});
+    // Welcher Finger hält den Stick? Die Berührung folgt dem Zeiger-Ereignis. Gemerkt wird nur die Berührung, die am Ort des
+    // Zeigers aufsetzte (höchstens 24 px daneben); landen zwei Finger im selben Ereignis, zählt nie der fremde.
+    zone.addEventListener('touchstart',e=>{if(pid==null||tid!=null||!e.changedTouches)return;let b=null,bd=24;
+      for(let i=0;i<e.changedTouches.length;i++){const t=e.changedTouches[i],d=Math.hypot(t.clientX-px,t.clientY-py);if(d<=bd){bd=d;b=t;}}
+      if(b)tid=b.identifier;},{passive:true});
+    if(typeof addEventListener==='function'){
+      addEventListener('blur',alles);addEventListener('pagehide',alles);
+      ['pointerup','pointercancel'].forEach(n=>addEventListener(n,weg,true));
+      const abgleich=e=>{const T=e.touches;if(!T)return;
+        const liegt=k=>{for(let i=0;i<T.length;i++)if(T[i].identifier===k)return true;return false;};
+        // Ein zweiter Kontakt hat übernommen, der erste Finger liegt aber nachweislich noch auf: Er behält den Stick.
+        if(e.type==='touchstart'&&pid!=null&&ruhe&&ruhe.tid!=null&&liegt(ruhe.tid)){const r=ruhe;los();nimm(r);if(r.v)melde(r.v);return;}
+        if(ruhe&&ruhe.tid!=null&&!liegt(ruhe.tid))ruhe=null;
+        if(pid!=null&&tid!=null&&!liegt(tid))los();};
+      ['touchstart','touchend','touchcancel'].forEach(n=>addEventListener(n,abgleich,{capture:true,passive:true}));}
+    if(typeof document!=='undefined'&&typeof document.addEventListener==='function')
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)alles();});
+    return {reset:halt,zone};
   },
 
   // ── Steuerkreuz ──
@@ -76,13 +111,16 @@ const Joypad={
       +(typeof Sym!=='undefined'&&Sym.da('pfeil-'+n)?Sym.html('pfeil-'+n):z)+'</button>';
     el.innerHTML=k(0,'hoch','▲','hoch')+k(3,'links','◀','links')+'<span class="jpmitte" aria-hidden="true"></span>'
       +k(1,'rechts','▶','rechts')+k(2,'runter','▼','runter');
-    let pid=null,mx=0,my=0,akt=null;
+    let pid=null,alt=null,mx=0,my=0,akt=null;           // alt: der verdrängte erste Daumen; zieht er weiter, gilt er wieder
     const setz=d=>{if(d==null||d===akt)return;akt=d;o.onDir(d);};
-    el.addEventListener('pointerdown',e=>{if(pid!=null)return;e.preventDefault();pid=e.pointerId;try{el.setPointerCapture(pid);}catch(_){}
+    // v16.70: Jeder Druck gilt, auch desselben Zeigers nach einem verschluckten Loslassen (absolute Richtung, folgenlos).
+    el.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!=null&&pid!==e.pointerId)alt=pid;if(alt===e.pointerId)alt=null;
+      pid=e.pointerId;try{el.setPointerCapture(pid);}catch(_){}
       const b=el.getBoundingClientRect();mx=b.left+b.width/2;my=b.top+b.height/2;akt=null;
       const k=e.target.closest&&e.target.closest('[data-d]');setz(k?+k.dataset.d:Joypad.sektor(e.clientX-mx,e.clientY-my));});
-    el.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;e.preventDefault();setz(Joypad.sektor(e.clientX-mx,e.clientY-my));});
-    ['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,e=>{if(e.pointerId===pid){pid=null;akt=null;}}));
+    el.addEventListener('pointermove',e=>{if(pid==null&&alt!=null&&e.pointerId===alt){pid=alt;alt=null;akt=null;}
+      if(e.pointerId!==pid)return;e.preventDefault();setz(Joypad.sektor(e.clientX-mx,e.clientY-my));});
+    ['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,e=>{if(e.pointerId===alt)alt=null;if(e.pointerId===pid){pid=null;akt=null;}}));
     return {el};
   },
   // Wischen auf dem Feld ohne Abheben: nach jeder erkannten Richtung wandert der Anker mit (Schlange, Lichtspur)
