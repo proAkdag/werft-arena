@@ -3,7 +3,7 @@
 // nach „Aktualisieren“ (Zeiger auf die freigegebene Version, Zero 20.10. bei der Kladde).
 // Abweichung von der Kladde: Eine fehlende Datei bekommt offline NICHT index.html, sondern einen Fehler.
 // Sonst liefe ein unvollständiger Cache still grün (Prüfpunkt G1); die Hülle zeigt den Fehler sichtbar an.
-const CACHE_NAME = "werft-arena-app-v16.79-66da29f12f";
+const CACHE_NAME = "werft-arena-app-v16.80-c6c3975d5d";
 // Alle Werft-PWAs teilen die Herkunft proakdag.github.io: aufgeräumt wird nur die eigene Familie.
 const CACHE_FAMILIE = CACHE_NAME.slice(0, CACHE_NAME.lastIndexOf('-v') + 2);   // werft-arena-app-v
 const ZEIGER = CACHE_FAMILIE.slice(0, -2) + '-zeiger';                       // werft-arena-app-zeiger
@@ -177,6 +177,177 @@ const ASSETS = [
 "./vendor/jsqr.js",
 "./vendor/qrcode.js"
 ];
+// SHA-256 (hex) je Precache-Datei aus dem Bau: Ein Update holt nur, was sich geändert hat (Drosselung von Pages je Adresse).
+const SUMMEN = {
+"./": "144597525803370d90eca44181d53974a31828704356030570de1a3bd339e252",
+"./apple-touch-icon.png": "5357ce7081d243239cbc2dc0a8cc85640431e47d2314bb089069a09474682814",
+"./bild/bf_flinka_denkt.webp": "506daac6219aef76b4316c2d2b846ce1b00a57613a4602dcfa7ac0deef321c11",
+"./bild/bf_flinka_jubel.webp": "61acc9d0d87e787cb8e2f885f1178e3e0e482f19308507c61773982ba155d255",
+"./bild/bf_flinka_ruhe.webp": "d8ed52b640e87538ce1220410d4acb620db2759ded4da4d472d0acf00ee7fe77",
+"./bild/bf_flinka_staunt.webp": "2de36ed27f0bda27c3cb89e004290576476de0974f2e092bb504d6dd2d66df82",
+"./bild/bf_flinka_winkt.webp": "8765c7722f6fb27bdadc490281df611551d1eee81d50ad9901f23ed4df35fc9f",
+"./bild/bf_kuno_denkt.webp": "4ad99a83303f50dbe6fda61000c8162fc0cdbb1151b1b61db9609d22c10181ab",
+"./bild/bf_kuno_jubel.webp": "f9346bb30d444fa1797ddb828d4e7c3e833dc11c2b63e3c47e2cc3158b334661",
+"./bild/bf_kuno_ruhe.webp": "0a016c7ad7ed305d9d5021d9dbf5dd0c094b3cd7a25823854b6ec8ec8d4ccc09",
+"./bild/bf_kuno_staunt.webp": "677a4103de33d45ec1122ec15a1e5b0e9b99b0adc3903d69ac8a3d8a33fd64db",
+"./bild/bf_kuno_winkt.webp": "eee9e9b839efa007792b9c9590a76bdbc6676def39a42c02cc1d4a2a7b7e0ad0",
+"./bild/bf_omega_denkt.webp": "df5a90b7f07d12af6ec6b59c61eb2fcab9bef6764673134d5cdfcac55a61bf74",
+"./bild/bf_omega_jubel.webp": "0d7b3d92a872859c7fbfe05a6b4010b8b462da4c960cc52d25893f8dcf92444d",
+"./bild/bf_omega_ruhe.webp": "89c3778444ad484f885aafec6b740528e6064c47658d204e29855a2dab9c395b",
+"./bild/bf_omega_staunt.webp": "2a69f3add4516fc126d85e29c4822e59b7f035f749d1bd95fad20a01aad9ce21",
+"./bild/bf_omega_winkt.webp": "8cdf16c1eb2428b741fef634fe8826b92357ffd64bd962527108cf80a7b155d8",
+"./bild/bf_pieps_denkt.webp": "23fdd58aa7288e927bb13d15f014cebf6b1500a249e44bdcf68c14da792d4223",
+"./bild/bf_pieps_jubel.webp": "cc3286ab19339f1ab2471453b4f60fd7592ff01f753d9232f17a9b996daf538b",
+"./bild/bf_pieps_ruhe.webp": "f2c1c3ab650942bad972720ae7bf8fd8895dcc0096bcdabfd89868035fa5c936",
+"./bild/bf_pieps_staunt.webp": "5b182efcd3dd7c92c958a7f9eca0753cbd014321483288e8f143c8f6b5b527f7",
+"./bild/bf_pieps_winkt.webp": "1cc7e53c2654c1bfa6aa504e30decba113bf687da1f39809ba166ff82331cea0",
+"./bild/bf_robo_denkt.webp": "85ed6df0f48b930b524077e4cbb667ee622a10a974b070fd4d38f2e987b54dc7",
+"./bild/bf_robo_jubel.webp": "bb1608b649aff3708ae30961165c7fa4383643b8e0a4854428f36faefcec9224",
+"./bild/bf_robo_ruhe.webp": "f24aa8591d1f8dc019705802df06a3b69e26112297448e8c0d9b3507cc4a9767",
+"./bild/bf_robo_staunt.webp": "0b85b7f346db23e5c7c12f010e2ed636137275b5a32a77a59c9fe1e58250ceee",
+"./bild/bf_robo_winkt.webp": "bbe55fc1fa4968df20f9b3cb3008357d9efedfb79b24478345e150ff8326cbd7",
+"./bild/bo_bombe_bogen.webp": "bbd6216cfba5729ed5606ce7bf71b618df8ea6bf9b1418829116a543e51867a7",
+"./bild/bo_bombe_heiss_bogen.webp": "0160b45cf85c30d08489c1f6d945c99eff9a5ea3cbc68fe0a60959edd090583e",
+"./bild/bo_puff.png": "ab820dd53e14cf78ba9312059673066c5756e98fd16373c7bbea3e58dc54aa96",
+"./bild/bot_flinka.png": "90913406d9fd570f3551ad1f4500e1408d9ea4f1c8de9ddc0448135ff0169a34",
+"./bild/bot_kuno.png": "f78c4f9a136fa8f0fd9260dfd4520a83ac149f7d3446868d4af892f88290907f",
+"./bild/bot_omega.png": "a33de12d7d294fbc39121359ed35445b991126e440534368d3cba0a99b0618d3",
+"./bild/bot_pieps.png": "91ddb8384692a6b3f1a5fb6aae41d584b04503810ca36087de1928aaa8606103",
+"./bild/bot_pieps_gruebel.png": "6578e5ac25a64aa84bae2ce6e2351abc75697cbaa689cb37f14547dd9e9c8505",
+"./bild/bot_pieps_jubel.png": "57b62f67eda21cd2d1d82b7d8c1b9227776301c6e9e4a809fc70627d3b518ed8",
+"./bild/bot_robo.png": "6943f58893f308ce1358302f6d7bfee55dbaa7ba89081a8f4c2bbf0d255c8054",
+"./bild/fl_platsch.png": "65da3956adb847af76d3b2f111bb43ab5d1ca4803f7f1e79788a5025009402bc",
+"./bild/fl_schiff_2.png": "a97293a523a5446351c271d386f99031656f856194f5c7281ae6a8f6981b49b7",
+"./bild/fl_schiff_3.png": "2dea48e4152d903068de80c0d4922cf7608193c7cc39a09a6cbf458eb5923b78",
+"./bild/fl_schiff_4.png": "8b0036469f36fc262ed48d61d2f84e0ce4e983a56d089720afb39bde10c10e5e",
+"./bild/fl_treffer.png": "0e4cf8291099d6c5621d52d187971c6e1788fe6c1e84ce9fe2a15a0c239c2870",
+"./bild/fl_wasser.png": "8a3f20b57ad7d9fe74b934a48bb7de3d508889c16141f9900c24893ad9358007",
+"./bild/hk_feld.png": "f3bb97f495e148a7ea285de5110a5d5203bc1ab23fc6e1c191bbf12c744f2c2b",
+"./bild/hk_puck.png": "01f9830365a51832629154d25515fef94ae52bc34ea45a200739b3ef3c4a0bdb",
+"./bild/hk_schlaeger.png": "168a06b4702e027a80f6b974e9fdb50fb17c6cb55afcd6ca6c2a8fdc75af4d71",
+"./bild/hk_schlaeger_detail.png": "509496d3a267561e94981b6c60f40b33e2cc392e8083af1b3a24b32b249d08ce",
+"./bild/kachel_bojen.png": "e77134613fc8dbe31d631614cb2a42758f913b430027c284e2362b3bc1f670d2",
+"./bild/kachel_bombe.png": "6a0eac4e4f6287c0af2a0200efd7befb76580516d725174463504cf99a710d74",
+"./bild/kachel_flotte.png": "315d006d4fe90b78005bd9fd6dcbe2df990a565cc89e052e171feedb27586544",
+"./bild/kachel_hockey.png": "74e26572a5300b4a8f3d5290936df950f0794e31df0a5ed3e044078a83ab367a",
+"./bild/kachel_imp.png": "3aeca654a3c2fa8dfbeddaaeb25489502124460136f5365edc84e3238d68b7c6",
+"./bild/kachel_koop.png": "d2eac81408e73b3a066d9a1da5062dde5c5151b6c88cc4dcb3ff3db18570cb81",
+"./bild/kachel_leucht.png": "3240551dde3fda220e6e6967547678ad9ea5f55fdf77aea4ddfd5f4c84083aa0",
+"./bild/kachel_malen.png": "ec7d248bff76aa115eb3ba20571612e25d74bdaba6c83395e4af15991437f6d5",
+"./bild/kachel_mu.png": "b0ac87082fd01bf6aa10bc4519166a047b18212a55c760bd3240483f154c97fd",
+"./bild/kachel_panzer.png": "f84e769a81719a4e57adbcfb179c33876f123a512f40ba6f7eec5acb460ddf1b",
+"./bild/kachel_pong.png": "9a7d5f28f364ca653388a5767ce7837baff6e5f107002e8bcf42990613f0dfc3",
+"./bild/kachel_run.png": "3923d98c421716396367c7e22289ecf4000f0b3c577ba79d71d4adef071e7d60",
+"./bild/kachel_schach.png": "ea545c6f881cb511aad99f6c716ad90ae518c57b867f063219320960a77193c4",
+"./bild/kachel_schaetz.png": "909d11d00f0accb704ee40811993f8a3979fdec6c655ddbc05e713b49cbaf140",
+"./bild/kachel_schlange.png": "3748c65a401a340eb599b221799204fa5f2cac695f539baf01189fd676d0ea31",
+"./bild/kachel_stern.png": "d82fbd80854c31eddb15263e514cac2425011191d08c6f69035366521659d74b",
+"./bild/kachel_team.png": "d9a3cd044e530d8732a26693c6b34f2dd03e6131f240e20a8da9a7aded5f5bf5",
+"./bild/kachel_tron.png": "74147aca2881f98e918b60e74f650a75cb761a983c227bd2444bc08b9fbe6ecc",
+"./bild/kachel_vier.png": "fe104ef22a5d5f90f0f246251412444b9c60e31624af4f6a84829bde9aa14360",
+"./bild/kachel_waage.png": "685d414a99271fc49df3bc982b614ee46b2f603d19359f2e66cc3b61fc7f0e8e",
+"./bild/kachel_wort.png": "ce0794f303714ad27be3ee90ab489471f1ce5c932df35f8af1bfa7c7f556c125",
+"./bild/kp_boden.png": "7ac2a14b401faf8997129fa53fb768cf7444a1b0ad03dd2dd07ede380442765d",
+"./bild/kp_kristall_bogen.webp": "251c153c6d1bb2cc48ff01839675b46472a9177f9c8c2a9e0eb0e9172bcc8bfd",
+"./bild/kp_kristall_riss_bogen.webp": "2dfd1f043a0d068e3daaaf9672743f266e8dcc898b655e0235fa460b0c941f66",
+"./bild/kp_schleimi1_bogen.webp": "f373580ae3aa0389d48a094e9fcaa6b7efd2fe49df28d33da46999540a4947b7",
+"./bild/kp_schleimi2_bogen.webp": "7d3a4a1eb89f8f836c144cc89eb868a35e64d1d11498ddcb92b50fd30b685aa5",
+"./bild/kp_schleimi3_bogen.webp": "e159d2f414d783570f4a137555241df8e024835d08540d0f1602901676abf89e",
+"./bild/kp_waechter.png": "19ade93bd08f6cb51066fec541e039beae44c9f6176fc3fda10498a1e8c5f7ae",
+"./bild/kp_waechter_detail.png": "2f181a02d023af2ee45dc6c1aad455174ba745f5cd59588df13152e90fe8867f",
+"./bild/kp_zap.png": "0c2d87f9b86339bf9cca84ab4e4e46a4dc62c7f4369c228f3e39df74f80a5079",
+"./bild/pz_block.png": "2afc8e7d0d7d1317c2ae0b100970980177094b0304f02664cf865b378c4cb3bc",
+"./bild/pz_boden.png": "430dadf275963903f7a7e6e0a2cb12bad80768a37e9c5543808fc68ba4e02201",
+"./bild/pz_kugel.png": "de9f9d462177a9a5b4f22478b63cb51fac1bcb964874376cced3b6565daa55f7",
+"./bild/pz_panzer.png": "633d12b3779e1993d45d0177d4a491ce8475e8de717c54bc5c9bb2a348c0a924",
+"./bild/pz_panzer_detail.png": "daae9b27a462e8322d34357b2257d13ad042d39d98a1573d6146d9f60182636d",
+"./bild/pz_puff.png": "84b00694473cc47107b0d7305fd24fa6b33c1e69a2a3cc4e320649d0f02bb6f3",
+"./bild/pz_turm.png": "50adee0cb35685dbde129953d3ea8ef89a56184e07a472abcda14c17f0edab2b",
+"./bild/sn_apfel.png": "a1f6633436eb7802ab2001b763d1cd65cde00dc58cf04d35ccde0adb5aed0d98",
+"./bild/sn_boden.png": "2f16c37921503f4f35de7a4bca0a066f3e04cabe0e6cbef6fd74fd00e0ebc4b3",
+"./bild/sn_glied.png": "50b0d6197b1e874112462d406e2d9f11c40ffa82285d874602bc875b10905b69",
+"./bild/sn_kopf.png": "5470eee7dda4769b9c158212ebeef9de3e23dcb6e8a6b4ab012d0f5bf5b827ce",
+"./bild/sn_kopf_detail.png": "58efac6a5d9a8ebc5d6e9770404c61cc7ab4d89394f38fafc21b3f21ca5f93aa",
+"./bild/sn_schwanz.png": "8c8bf35e68df2fc72aab58619e4ac110739bd85f0306a2cbc52bea414749247e",
+"./bild/st_schiff.png": "ee5dcd92e806c26a9fd43057ded32d844c4bd9bd3e4ee03e55b02efcf6885acd",
+"./bild/st_schiff_detail.png": "3f33f9e0517455ee3cf87b926cc15640eebe63f9b67b253763d297533c470c2e",
+"./bild/ui_medaille.png": "c13aa0577bdd6e60a4a8105158ace309f1165b1855bf91684c19362284ec33cb",
+"./bild/ui_pokal_bogen.webp": "cbb016fb24d7a80513c94ea3b95c4c47a6e4ee068a602778313abcf898b4ad1f",
+"./bild/ui_start.webp": "e27ff8bd2623c597a00c7abcca2996bb0fb3a10621fe4371d56ef758f9305f3a",
+"./bild/ui_zuschauer.png": "2567ba3aff347d590c75c42da118706c495c9f43d78963386433b125bd540266",
+"./bild/v4_stein.png": "35fbf4f0c642909f7aa96d7ebc4eee4e853bb97eee3ced458415627845836f6b",
+"./bild/v4_stein_detail.png": "9428303e508f89c945e7d45b389766a59dda2281d33021a95ddace3deff23119",
+"./css/base.css": "3aedeea0973612fc498f0b3a0669e70020193574ad553dbeb9e875ba2101e3f1",
+"./css/chrome.css": "e38dd0faee0213f0155e8ad02c96bdfe40574a4abc159c5d5d218a27f503931e",
+"./css/g_bojen.css": "137e0fd2345968f64a32af07ed35240846ba2e84238c9603356adc69d86a2a25",
+"./css/g_koop.css": "499dfd494ba70d8973ac9f31a676997566960addabf63d3a8bbc643f2d67e461",
+"./css/g_panzer.css": "a14f575c11e3cb20435ca026da4119210c2adad8bfce6284378d6037a0bc827a",
+"./css/g_stern.css": "4b8ff65dc70f755cf87aa6075e16efd94e94f52a570e5c35bb4bab6f5e23148e",
+"./css/games.css": "4d04c16fc676990c41dbae4505b50e42c158b15f92b1a210eedd1068140aaad6",
+"./css/joypad.css": "d24f2101fee189e744aed1dcf33ba91c861e78a145970b38a1a47b74a3dab61c",
+"./css/sperre.css": "8e27a3df5fddc25e9e28efc17ace737d2c6b2fea4c3e86e4616d7d64206d2302",
+"./icon-192.png": "08f765a74cab869f5c7ab26b566deae389c4bf6ef265287a105585d3f1f1ccc3",
+"./icon-512.png": "46bd55e5dce7d82af729fa9e167d8c1cab9dc8522ec4942ac41301f424c8609e",
+"./index.html": "144597525803370d90eca44181d53974a31828704356030570de1a3bd339e252",
+"./js/core/blick.js": "fb9fa17173f6400ba6a2af249e24a59434367466c005f9a3254bcea95d319832",
+"./js/core/duell.js": "4e6beddd11e085093495a2bb146efd220682117a30206ab560da6fa097aa858f",
+"./js/core/events.js": "4bfb77e27a09caddc98a39af095d93aaad84d658049ee343310ea47ff817a8b8",
+"./js/core/glossar.js": "ee25181da4ff70869f2860f076abf9a8bd5604a37089d46f77256482a8151f69",
+"./js/core/guest.js": "c1c5d257e95bb20d37c10ec9ea50302b6fe8f1486d6ad36425138890e20d6f97",
+"./js/core/header.js": "374ac13b02ab8096d93e6d2641a842e669f64f777aa4c750ee4d876b35531009",
+"./js/core/host.js": "fc6cbc0a1640926c58fce883c55411607367377feb721e43162704e76cbb6ac3",
+"./js/core/init.js": "05a6e99e77537288cb817e4861aa9547b6b77b24926006cbf21f4c13f7a813a4",
+"./js/core/join.js": "323e976310228df8dea1a51a967efc2a607e0b9a5baac9d5c993e105cb1495de",
+"./js/core/kampagne.js": "2dd53dee3605445a71aee6cc7f512c6dbf3b29c597757481166764df5adc9123",
+"./js/core/lobby.js": "8916230b3cc38fedd1225c2535cd37988cfe9bce773271e96f0355a64f5ce235",
+"./js/core/moodle.js": "af7dd3add78eed5530a271e68cd1d85e0ad77495ea16a2a4c826c7218ab5c378",
+"./js/core/netz.js": "5c8c2843c9ce29ab03903566f8af5fccfd2184b0be395a293859aecafe49afc6",
+"./js/core/raumturnier.js": "8cb0ab779b0b15dbfb0ea3a4ed4e37923d95424bb82d22960c5fab797cdf0a7d",
+"./js/core/room.js": "38ed8c913bc5e960563da108727584832088a51f7d301a3c3aca643727c07ba6",
+"./js/core/rtc.js": "eb2ae5b345d85c026ac65157d1c3c81ea5b2b1d403fd0de1dc7e5c3ad08ccf5f",
+"./js/core/scorm.js": "8cdafd6df4905950674befb9e2960afd13938de1389adb465e4adc08f127c837",
+"./js/core/solo.js": "e9fa587623230f14dfabf58155d2001fab6e0e0e58d52867ad9a9ab4ad636c69",
+"./js/core/sperre.js": "0873e99be41981571fd0ddc848016ad190e7ad462b1e53e48fb22f650cbba47e",
+"./js/core/state.js": "0ec4425183506ea1c60d45b47d97d041d2caaf7c151c61d1be656ac2111dad32",
+"./js/core/ui.js": "d9dcdc51b1ead20c1fe14dcc2bc9edd5e9dc687a4c9185be037963e27a0c559f",
+"./js/core/util.js": "199c6f8b3d01a47d5996384573708502cc40cf8cd30578a9f0c0ccd7232cc1cf",
+"./js/fx/bild.js": "fbd277dda116b9407eca7c5ca5975a25fa50db08d2048e7f27400dad49eda28b",
+"./js/fx/joypad.js": "d07e91f5bf5233f880f612fdfb0d1b198bb74ee8bfb926633ef63c9ebd5b153a",
+"./js/fx/klang.js": "602d2be266f6632164cca19108b01f483224e477bfccd7ca02f67f759ab73ae6",
+"./js/fx/rahmen.js": "243f46aa0076ecce5ced538d47347be1ae5a65044fd508482d3a5957ac47b504",
+"./js/fx/saft.js": "58f0573a4c5a35503022b8d0234d98e67b932965bcb4f322ca820fe09598de22",
+"./js/fx/symbole.js": "6d3dd37b36ba055a1d81bd5706dca49136241422e0546f8dbac8098443c0ac36",
+"./js/games/_registry.js": "b1b05eb88514ee125f4b32b6f45a59f1c402c6f562e50af9aad1f5b2c5938ccc",
+"./js/games/bojen.js": "97742101822a4f3154dd7a140c153ba4bc8f7da3f93cd6dbedc7504d8684e131",
+"./js/games/bombe.js": "ca71483f069c644b2a3b7c384df01c4cbdcba94185cf1871ae60a4305538ee6f",
+"./js/games/flotte.js": "0bebaf6306d278053dbab8b8410bb19f3bf8afdd084fc7e465cbed73b3445a35",
+"./js/games/hockey.js": "314d6b29529f0a0f03dad9a14dfca5c5a8139a9fd18b3e49541533a5085ce1ca",
+"./js/games/imp.js": "5afeebc9d68e4de989df1bc9e38c15bc0adaf06891306699df3f3d20f260100d",
+"./js/games/koop.js": "fe11ec6cbb1d78de5daaf35defa4541a44d1e9f11ee22c92367009180e60978a",
+"./js/games/leucht.js": "ccac621c98e55465b1b55239d2e3e9480d4ce567863aa7f1ebf8d8716965e70b",
+"./js/games/malen.js": "bdce8f8d7b493fc19e6967ec70c41f71871ed84d00dd67cb070e004de13813a9",
+"./js/games/mu.js": "2c94cacacddfe91a9b9e21503e3c89d6f8a4e4fd72d8dcfb25404b0fabce0c37",
+"./js/games/panzer.js": "41774e72c3e92d8d925ee9e85bb01066e65d2d6d458d325afdda43fcd726a53c",
+"./js/games/pong.js": "3ec55b7dca460c42f15ebf33651a5f5fc867cbf803ff2f2f2af30024a0a12aec",
+"./js/games/run.js": "1fc56da96ab674952775f0be877b80ef8d4466fc12667c8ac3f0f511052a7451",
+"./js/games/schach.js": "a8983a674316ce342465519cdb6c9aaf46697d775bebf67ccc0d0c109512c93f",
+"./js/games/schaetz.js": "dcb1ce3925b752ee331b16af155a99aafa07e406a678b551a4b9e8f82a1ade09",
+"./js/games/schlange.js": "0e913f99d85e7191e49342c02da2fe92f1af82b82eb884ab91f94c12c45e38ed",
+"./js/games/stern.js": "4d8907e028b607d827fd731f2d921b1aba6e865d3b80455ab4cfb72a401d4b1c",
+"./js/games/team.js": "9b07c91d2429d2dfdded1e5fbc40c9d45ed094994dc8cb3699437111d149422f",
+"./js/games/tron.js": "a9238ea769248a37a811d6880c4cd570ce89ffde701568ca24892347a1e52bbd",
+"./js/games/vier.js": "3e7cc9d9822d3309fd5f0d54f7227a03ed98c64f24b99a28943915d805a8b97e",
+"./js/games/waage.js": "85ea57d7ea72d60400aa7eb60d5827f57092ab9eacea6aa3f47f357b7bb23db7",
+"./js/games/wort.js": "b3117b486a3e76600caa448953b0d75880f3e961c79b9dd4d87f678b3043f160",
+"./manifest.webmanifest": "c2bcf25a6dc55036d727af61370e028922a7a110b5ab6a6a1bdf03991eb83e1d",
+"./pwa/frueh.js": "76da47682acc2693f6b6c70b032a2d52151140dd8cc7041cc56eb3fd8e87de51",
+"./pwa/huelle.css": "828ee92387ba61d0209d66c42671887edab82cf627b90a9c54cff7ce8fe48d73",
+"./pwa/huelle.js": "392cf7841c76aef7fb8d9d3f6f0a29cc17750a71769f7f1e7a8bc0618720a1ef",
+"./pwa/w1.js": "88eff212235ab081a6ae8e08460b3dd94c576e3bc4f9db66799ac8646edf73bf",
+"./soll.json": "6136bd9639e1d82afb4ed6f9384751e021832074b5f0839e077724c971a8c244",
+"./vendor/jsqr.js": "9f31efacbab64df71257225ba4175c0ab4ea6c3b742aa58c584074ea848ecd8d",
+"./vendor/qrcode.js": "63fc3e99b0818803f484f92582d8704cf39daf5146d9b02300fd9c63914fdea0"
+};
 
 async function freigegeben() {
   const r = await (await caches.open(ZEIGER)).match('freigegeben');
@@ -189,13 +360,47 @@ async function raeumeAlte(behalte) {
   await Promise.all(keys.filter((k) => k.startsWith(CACHE_FAMILIE) && !behalte.includes(k)).map((k) => caches.delete(k)));
 }
 
+async function sha256(buf) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+  return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+// Eine Antwort aus einem Cache der eigenen Familie, deren Bytes genau die Summe des Baus haben; sonst null.
+// Jeder Fehler im Hash-Weg heißt nur: aus dem Netz holen.
+async function ausVorrat(u, vorrat) {
+  const soll = SUMMEN[u];
+  if (!soll || !(self.crypto && crypto.subtle)) return null;
+  for (const c of vorrat) {
+    try {
+      const r = await c.match(u);
+      if (r && r.ok && (await sha256(await r.clone().arrayBuffer())) === soll) return r;
+    } catch (e) { /* nächster Cache */ }
+  }
+  return null;
+}
+// Netz: nur eine 2xx-Antwort zählt (eine 404- oder Drosselseite käme sonst als Datei in den Cache).
+async function ausNetz(u) {
+  const r = await fetch(new Request(u, { cache: 'reload' }));
+  if (!r.ok) throw new Error('Precache ' + u + ': HTTP ' + r.status);
+  await r.clone().arrayBuffer();   // Körper ganz lesen wie addAll: ein abgebrochener Abruf scheitert hier, vor dem Schreiben
+  return r;
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))   // fail-closed: eine Datei fehlt → Install verworfen
-      .then(async () => { if (!(await freigegeben())) await setzeFrei(CACHE_NAME); })
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const namen = (await caches.keys()).filter((k) => k.startsWith(CACHE_FAMILIE) && k !== CACHE_NAME);
+    const vorrat = await Promise.all(namen.map((k) => caches.open(k)));
+    // fail-closed wie addAll: erst alle Antworten sammeln, dann schreiben; ein Fehler verwirft die Installation
+    const antworten = await Promise.all(ASSETS.map(async (u) => [u, (await ausVorrat(u, vorrat)) || (await ausNetz(u))]));
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      await Promise.all(antworten.map(([u, r]) => cache.put(u, r)));
+    } catch (e) {
+      if ((await freigegeben()) !== CACHE_NAME) await caches.delete(CACHE_NAME);   // kein halber Cache bleibt liegen
+      throw e;
+    }
+    if (!(await freigegeben())) await setzeFrei(CACHE_NAME);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {

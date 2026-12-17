@@ -5,7 +5,7 @@
 // Das Geheimnis steht im ausgelieferten JS lesbar. Das ist gewollt (Zero: wer es im Code findet, wird gelobt).
 // Code = HMAC-SHA256(geheim, Blocknummer als Dezimaltext), gekürzt wie HOTP (RFC 4226) auf 8 Ziffern.
 // Block = 15 Minuten der Gerätezeit seit der Epoche (Date.now, ohne Zeitzone: Lehrer- und Kindgerät zählen gleich,
-// auch über die Sommerzeit). Angenommen werden die Codes der letzten 8 Blöcke; frei bleibt das Gerät bis
+// auch über die Sommerzeit). Angenommen werden die Codes der letzten 4 Blöcke (GILT); frei bleibt das Gerät bis
 // Blockstart des passenden Codes + 1 h (v16.79, Zero 17.12.: 60 Minuten; vorher 2 h).
 // Lehrkraft-Zugang wie in den Lernwerken (lehrerschluessel.js): sechs Tipper auf den Titel, dann das Lehrer-Passwort.
 const ARENA_SPERRE=true;
@@ -94,7 +94,7 @@ const Sperre=(()=>{
   // Gedeckelt auf jetzt + 1 h: ein Code aus dem nächsten Block (Uhr des Geräts geht nach) gäbe sonst eine Grenze
   // über 1 h hinaus, und frei() verwürfe sie als zurückgestellte Uhr.
   function freiBis(b){try{localStorage.setItem(MERK,String(Math.min((b+GILT)*BLOCK,Date.now()+GILT*BLOCK)));}catch(e){}}
-  // → true, wenn ein Code der letzten 8 Blöcke passt oder einer aus dem nächsten Block (A12, Antigravity Runde 11:
+  // → true, wenn ein Code der letzten 4 Blöcke (GILT) passt oder einer aus dem nächsten Block (A12, Antigravity Runde 11:
   // geht die Uhr des Kind-iPads gegenüber dem Lehrer-iPad nach, wäre der frische Code sonst bis zu 15 min ungültig).
   function pruefe(eingabe){
     const d=String(eingabe||'').replace(/\D/g,'');if(d.length!==8)return false;
@@ -183,7 +183,7 @@ const Sperre=(()=>{
     el.remove();el=null;
     traege.forEach(k=>k.inert=false);traege=[];
     document.body.classList.remove('sperre-an');
-    clog('Sperre: frei bis',new Date(bis()).toLocaleTimeString());
+    clog('Sperre: frei',bis()>Date.now()?'bis '+new Date(bis()).toLocaleTimeString():'(freie Zeit)');
     const initWartet=warter.length>0;
     if(linkRest){                                      // beiseitegelegten Einladungs-Link jetzt annehmen
       const h=linkRest;linkRest='';
@@ -288,7 +288,8 @@ const Sperre=(()=>{
   function nachsehen(){                               // abgelaufen? Im Menü sofort sperren, im Spiel erst beim Zurück
     if(!(ARENA_SPERRE&&ARENA_GEHEIM))return;           // SCORM, Einzeldatei: keine Sperre, also auch kein Abmelden (Z64)
     abmelden();
-    if(el||frei())return;
+    if(el){if(frei())entsperren();return;}             // v16.80: der offene Sperrbildschirm öffnet sich selbst, sobald die freie Zeit beginnt
+    if(frei())return;
     ablauf=true;
     if(imMenue())sperren();else wartet=true;
   }

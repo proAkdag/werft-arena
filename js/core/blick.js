@@ -356,7 +356,11 @@ function blickKameraText(){const t=$('room-cam-text');
   {const v=$('room-cam');if(v&&v.style)v.style.transform=kameraSeite('raum','environment')==='user'?'scaleX(-1)':'none';}   // v16.75: nur die Frontkamera spiegeln
  if(t)t.innerHTML=kameraSeite('raum','environment')==='user'
   ?'<b>2</b> Dann halten sie ihren Antwort-Code vor diese Kamera':'<b>2</b> Dann richte die Kamera auf ihren Antwort-Code';}
-async function blickKameraWechseln(){if(!blick||!blick.cam)return;blick.cam=await kameraWechseln('raum','environment',blick.cam,$('room-cam'));blickKameraText();}
+// v16.80: Raum während des Wechsels verlassen (blick ist dann ein anderer oder keiner): den neuen Strom schließen statt zuweisen
+async function blickKameraWechseln(){if(!blick||!blick.cam)return;const b=blick,v=$('room-cam');
+  const s=await kameraWechseln('raum','environment',b.cam,v);
+  if(blick!==b){try{s&&s.getTracks().forEach(t=>t.stop());}catch(e){}if(v&&v.srcObject===s)v.srcObject=null;return;}
+  blick.cam=s;blickKameraText();}
 async function qrLesen(video,cv,ctx,det){
   const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return null;
   const sc=Math.min(1,640/Math.max(w,h));
