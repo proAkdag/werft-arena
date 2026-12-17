@@ -5,7 +5,7 @@
 // uid bleiben unangetastet.
 function jidEcht(jid,uid){const m=/^u(\d+)$/.exec(jid);return !m||uid===undefined||+m[1]===uid;}
 // v13.8 (Codex A2): EIN Basis-Schema für BEIDE Zustandswege (DC-up UND Poll).
-function gueltigesG(g){return !!(g&&typeof g==='object'&&typeof g.id==='string'&&(GAMES[g.id]||g.id==='auf'));}   // v16.9: auch der Aufstellungs-Wunsch
+function gueltigesG(g){return !!(g&&typeof g==='object'&&typeof g.id==='string'&&(GAMES[g.id]||g.id==='auf'||g.id==='paar'));}   // v16.9: auch der Aufstellungs-Wunsch · Stufe P: Wartende im Paarbetrieb
 function activePeerCount(){return Object.keys(peers).filter(j=>['p2p','poll'].includes(peers[j].mode)).length;}
 function hostReapPeers(){
   const t=now();let changed=false;
@@ -36,8 +36,8 @@ const HOST_BLITZ_LESEN=6000;                            // v16.61 Z59: Lesetakt 
 // Keine Spieldaten, kein Roster außer dem Host: Das alte Gerät wird nie aufgenommen. Beim Eröffnen und alle 4 min.
 function hostBruecke(){
   if(!glBruecke||!roomCode)return;
-  glPut(roomCode,'room',{room:roomCode,host:myName,t:now(),v:APP_VERSION},true).catch(()=>{});
-  glPut(roomCode,'all',{seq:1,roster:[['0',myName]],tp:'poll',started:false,ctrl:null,pl:{},v:APP_VERSION,nw:[0,0]},true).catch(()=>{});
+  glPut(roomCode,'room',{room:roomCode,host:myName,t:now(),v:APP_VERSION,kf:KW_FORMAT},true).catch(()=>{});
+  glPut(roomCode,'all',{seq:1,roster:[['0',myName]],tp:'poll',started:false,ctrl:null,pl:{},v:APP_VERSION,kf:KW_FORMAT,nw:[0,0]},true).catch(()=>{});
 }
 function hostStartSignaling(){
   if(sigTimer)clearInterval(sigTimer);
@@ -115,11 +115,12 @@ function hostStartSignaling(){
             // liegengebliebener alter st_o hielt ein verschwundenes Gerät sonst ewig im Raum.
             if(v._id!==peers[jid]._stId){peers[jid].lastSeen=now();peers[jid]._stId=v._id;}
             if(v.n)peers[jid].name=safeName(v.n);
-            hostVersionPruefen(jid,v.v);
+            hostVersionPruefen(jid,v.v,v.kf);
+            if(v.pf)peers[jid]._pf=1;                   // Stufe P: kann „alle gleichzeitig“
             // v10.6 MESSBEFUND „Bereit kommt nie an": Poll-Zustände wurden nur in
             // players[] gelegt, game.onSnap() lief NIE → checkRdy sah das letzte
             // „Bereit" eines Poll-Spielers erst beim nächsten fremden Ereignis.
-            if(gueltigesG(v.g)){players[jid]=v.g;if(game&&game.onSnap)game.onSnap();}   // v13.8 (Codex A2): Poll-Pfad prüft dasselbe Schema
+            if(gueltigesG(v.g)){players[jid]=v.g;if(game&&game.onSnap)game.onSnap();if(paarTab)paarRosterPruef();}   // v13.8 (Codex A2): Poll-Pfad prüft dasselbe Schema · Stufe P: Meldung lesen
             snapDirty=true;
           }
         }
@@ -188,7 +189,11 @@ function hostDcLost(jid,P){
   P.pc=null;P.dc=null;P.dcs=null;P.mode='poll';P.lastSeen=now();P.rtt=0;
   nlog('Blitz zu',jid,'abgerissen — ruhig weiter ·',sichtText());
   rebuildRoster();updateTp();
-  if(started&&game&&gameId){
+  if(started&&paarTab){                                // Stufe P: nur das Paar dieses Geräts endet, die anderen spielen weiter
+    const t=document.querySelector('.tile[data-g="'+paarTab.g+'"]'),i=paarIndexVon(jid);
+    if(t&&t.classList.contains('rt')&&i>=0&&!paarStand(i).fertig)
+      paarSenden({g:paarTab.g,lv:paarTab.lv,t:paarTab.t,P:paarTab.P.map((p,k)=>k===i?{...p,x:jid}:p)});
+  }else if(started&&game&&gameId){
     const t=document.querySelector('.tile[data-g="'+gameId+'"]');
     if(t&&t.classList.contains('rt')){                 // Echtzeit-Spiel geht ohne Blitz nicht
       toast(nameOf(jid)+' hat gerade nur die ruhige Verbindung — zurück ins Menü.');
@@ -198,14 +203,28 @@ function hostDcLost(jid,P){
   if(pollPeerCount()>0){lastSnapWrite=0;hostWriteSnap();}
 }
 // v16.54: Ab v16.54 trägt jede Gast-Meldung (up, st_o_) die Fassung; fehlt sie, ist der Gast älter.
-// Einmal je Mitspieler melden. Bots haben keinen peers-Eintrag und bleiben still.
-function hostVersionPruefen(jid,v){
+// Einmal je Mitspieler und gemeldeter Fassung melden. Bots haben keinen peers-Eintrag und bleiben still.
+// v16.73: Verträgt sich das Paketformat der Kristallwacht nicht (kwFormat), kommt statt des Toasts die Hinweiskarte.
+// Prüfer v16.76 (Befund 4): Ein Gerät, das nach „Aktualisieren“ unter derselben Kennung wiederkommt, behält seinen
+// Eintrag (hostAnswer); darum zählt die gemeldete Fassung, nicht der Eintrag. Ohne neue Fassung bleibt es still.
+function hostVersionPruefen(jid,v,kf){
   const P=peers[jid];
-  if(!P||P._verGeprueft)return;
-  P._verGeprueft=1;
-  if(v===APP_VERSION)return;
+  if(!P||(P._verV===v&&P._verKf===kf&&'_verV' in P))return;
+  P._verV=v;P._verKf=kf;
+  P.kf=kwFormat(v,kf);
+  if(P.kf===KW_FORMAT&&FassKarte.offen()&&!kwFremdeGeraete().some(l=>l.length))FassKarte.zu();   // die Karte nennt kein Gerät mehr
+  if(v===APP_VERSION&&P.kf===KW_FORMAT)return;
   const t=verHinweis((P.name||'Ein Mitspieler')+' hat',v);
-  nlog(t);toast(t,9000);
+  nlog(t);
+  if(P.kf!==KW_FORMAT)fassungKarteHost('raum');else toast(t,9000);
+}
+// Namen der verbundenen Geräte mit anderem Format: [älter, neuer]. Bots haben keinen peers-Eintrag.
+function kwFremdeGeraete(){
+  const alt=[],neu=[];
+  for(const j of Object.keys(peers).sort()){const P=peers[j];
+    if(!['p2p','poll'].includes(P.mode)||P.kf==null||P.kf===KW_FORMAT)continue;
+    (P.kf<KW_FORMAT?alt:neu).push(P.name||'?');}
+  return [alt,neu];
 }
 function hostOnMsg(jid,m){
   const P=peers[jid];if(P)P.lastSeen=now();
@@ -213,23 +232,27 @@ function hostOnMsg(jid,m){
   if(m.type==='weiter'){if(P)P.pause=0;return;}
   if(m.type==='bye'){nlog('Abmeldung von',jid);onPeerLost(jid);return;}   // v16.0: bewusst gegangen → sofort raus (kein 35-s-Warten)
   if(m.type==='up'){
-    hostVersionPruefen(jid,m.v);
+    hostVersionPruefen(jid,m.v,m.kf);
+    if(P&&m.pf)P._pf=1;                                // Stufe P: kann „alle gleichzeitig“
+    else if(P&&paarTab&&!P._pfHin){P._pfHin=1;toast((P.name||'Ein Mitspieler')+' hat eine ältere Fassung. Bei „Alle gleichzeitig“ spielt es nicht mit.',9000);}   // Prüfer N4
     if(!gueltigesG(m.g))return;                        // v13.4/13.8 (Codex A2): Basis-Schema, EIN Helfer für beide Wege
     players[jid]=m.g;snapDirty=true;
-    if(game&&game.onSnap)game.onSnap();return;}
+    if(game&&game.onSnap)game.onSnap();
+    if(paarTab&&jid!=='bot')paarRosterPruef();         // Stufe P: Ergebnis, Wahl, Zuschau-Ziel eines Mitspielers
+    return;}
   if(m.type==='rt'){
     if(!rtFrisch(jid,m))return;                        // v16.44: veralteter Schnappschuss — weder anwenden noch weiterreichen
-    if(game&&game.onRt)game.onRt(jid,m.d);
+    if(game&&game.onRt&&paarDarf(jid))game.onRt(jid,m.d);   // Stufe P: nur Nachrichten des eigenen (oder beobachteten) Paars
     hostForwardRt(jid,m);return;}
   if(m.type==='ping'){if(P&&P.dc&&P.dc.readyState==='open')P.dc.send(JSON.stringify({type:'pong',t:m.t}));return;}
   if(m.type==='pong'){if(P)P.rtt=rttSample(P.rtt,now()-m.t);}   // v12.0: RTT je Peer (F2-Fairness-Basis)
 }
 // v16.44: Epoche und Laufnummer reisen unverändert mit; schnell Gesendetes geht schnell weiter.
 function hostRtAnAlle(m,ausser){
-  const msg=JSON.stringify(m);
+  const msg=JSON.stringify(m),ziele=paarZiele(m.from);  // Stufe P: im Paarbetrieb nur Partner und Zuschauer des Paars
   for(const jid in peers){
     const P=peers[jid];
-    if(jid===ausser||P.mode!=='p2p')continue;
+    if(jid===ausser||P.mode!=='p2p'||(ziele&&!ziele.includes(jid)))continue;
     const k=m.f&&schnellBereit(P.dcs)?P.dcs:P.dc;       // Rückfall: alter Kanal
     if(kanalOffen(k))k.send(msg);
   }
@@ -241,8 +264,10 @@ function hostBroadcastRt(d,schnell){                    // eigenes rt vom Host a
 }
 let snapDirty=false,lastSnapWrite=0;
 function buildSnap(){
-  return {seq:++snapSeq,roster,tp:roomTp,started,
-    ctrl:lastCtrl,pl:players,v:APP_VERSION,nw:wegeZahl};   // v16.54: Gast vergleicht die Fassung · v16.57 Wege
+  let ro=roster,pl=players;                            // Stufe P: der Übungs-Bot des Gastgebers bleibt auf seinem Gerät
+  if(paarBot){ro=roster.filter(r=>r[0]!=='bot');pl=Object.assign({},players);delete pl.bot;}
+  return {seq:++snapSeq,roster:ro,tp:roomTp,started,
+    ctrl:lastCtrl,pl,v:APP_VERSION,kf:KW_FORMAT,nw:wegeZahl};   // v16.54: Gast vergleicht die Fassung · v16.57 Wege
 }
 function sendSnap(){
   if(!isHost)return;
@@ -282,6 +307,7 @@ function rebuildRoster(){
   // sonst als „da", obwohl noch keine Verbindung existiert (Ladebildschirm-Bug)
   const js=Object.keys(peers).filter(j=>['p2p','poll'].includes(peers[j].mode)).sort();
   roster=[['0',myName]].concat(js.map(j=>[j,peers[j].name||'?']));
+  if(paarBot)paarBotRoster();                          // Stufe P: Übungs-Bot nur lokal
   wegeZahl=[js.filter(j=>peers[j].mode==='p2p').length,js.filter(j=>peers[j].mode==='poll').length];   // v16.57
   wegeAnzeigen();
   snapDirty=true;
@@ -307,6 +333,11 @@ function onPeerLost(jid){
   if(P){if(P._sigId)deadSeen['o_'+jid]=P._sigId;if(P._stId)deadSeen['st_'+jid]=P._stId;}
   delete peers[jid];delete players[jid];
   rebuildRoster();updateTp();
+  if(paarTab&&started){                                // Stufe P: nur das Paar des Abgängers ist betroffen
+    if(roster.filter(r=>r[0]!=='bot').length<2){publishCtrl({c:'menu'});enterMenu();}
+    else paarRosterPruef();
+    return;
+  }
   if(started&&game){
     toast(nameOf(jid)+' hat die Verbindung verloren.');
     if(roster.length<2){publishCtrl({c:'menu'});enterMenu();}

@@ -13,6 +13,7 @@ let aufSpiel='',aufTimer=null;        // laufende Aufstellung (Spiel-ID)
 let aufLv=0;                          // v16.65: vom Host gewähltes Level, reist mit dem Start nach der Aufstellung (Pong-Felder bei 3+ Spielern)
 function duellVorLevel(g){return !soloMode&&duellFaehig(g)&&playerCount()>2;}   // Level-Spiel mit Aufstellung: erst Level, dann wer spielt
 function duellIds(){const ids=orderIds();
+  if(duell&&duell.length===2&&typeof paarAktiv==='function'&&paarAktiv())return duell.slice();   // Stufe P: im Paarbetrieb kein Rückfall auf die ersten zwei
   return (duell&&duell.length===2&&duell.every(j=>ids.includes(j)))?duell.slice():ids.slice(0,2);}
 function imDuell(){return duellIds().includes(myJid);}
 // v16.33 (Zero: „Die Spielerfarben und die spielfiguren sollten zusammen passen“): Figuren eines Duells tragen
@@ -25,11 +26,18 @@ function istChef(){return myJid===chefJid();}
 function duellGegner(jid){const d=duellIds();return d[0]===jid?d[1]:d[0];}
 // Gemeinsame Rundennummer: die Nummer des Spiel-/Rückspiel-Steuerbefehls ist auf allen
 // Geräten gleich — eigene Zähler liefen im Turnier auseinander (alte Stände sähen „neu“ aus).
-function spielGen(){return isHost?ctrlSeq:ctrlSeen;}
+function spielGen(){if(typeof paarGenAkt!=='undefined'&&paarGenAkt!=null)return paarGenAkt;return isHost?ctrlSeq:ctrlSeen;}   // Stufe P: paareigene Generation
 function istZweier(g){const t=document.querySelector('.tile[data-g="'+g+'"]');return !!(t&&t.dataset.max==='2');}
 function duellFaehig(g){const t=document.querySelector('.tile[data-g="'+g+'"]');return !!(t&&t.dataset.duell==='1');}
 function zuschauerBand(){
   const b=$('zuschauer-band');if(!b)return;
+  // Stufe P: im Paarbetrieb nennt das Band die Wahl und führt zurück zur Wahl
+  if(typeof paarTab!=='undefined'&&paarTab&&game&&(paarRolle==='zu'||paarBot)){
+    b.style.display='flex';const d=duellIds(),wahl='<button class="btn btn-ghost pw-band" data-pw="wahl">Andere Wahl</button>';
+    const fertig=isHost&&!paarTab.t&&paarAlleFertig()?'<span><b>Alle Paare sind fertig.</b></span>':'';   // Gastgeber: weiter über „Andere Wahl“
+    b.innerHTML=fertig+(paarBot?'<span>Du übst gegen den Bot. Es zählt nicht für die Runde.</span>'
+      :'<span>Du schaust zu: <b style="color:'+colorOf(d[0])+'">'+esc(nameOf(d[0]))+'</b> gegen <b style="color:'+colorOf(d[1])+'">'+esc(nameOf(d[1]))+'</b></span>')+wahl;
+    return;}
   const zeigen=!!game&&istZweier(gameId)&&!imDuell();
   b.style.display=zeigen?'flex':'none';
   if(zeigen){const d=duellIds(),zs=Bild.src('ui_zuschauer');b.innerHTML=(zs?'<img class="zsbild" src="'+zs+'" alt="">':'👀')+' Du schaust zu: <b style="color:'+colorOf(d[0])+'">'+esc(nameOf(d[0]))
@@ -62,6 +70,11 @@ function aufRender(){
     $('auf-los').style.display=w.length===2?'':'none';
     $('auf-los2').style.display=w.length>2?'':'none';
     $('auf-turnier').style.display=w.length>=3?'':'none';
+    // Stufe P: alle gleichzeitig nur, wenn jedes Gerät es kann (ältere Fassung: Namen nennen)
+    const alt=w.length>=3&&PAAR_SPIELE[aufSpiel]?paarAlteGeraete():[],kann=w.length>=3&&!!PAAR_SPIELE[aufSpiel]&&!alt.length;
+    $('auf-alle').style.display=kann?'':'none';$('auf-tgleich').style.display=kann?'':'none';
+    $('auf-alt').style.display=alt.length?'':'none';
+    $('auf-alt').textContent=alt.length?'Alle gleichzeitig geht erst, wenn '+paarNamenListe(alt)+(alt.length>1?' die Arena neu laden.':' die Arena neu lädt.'):'';
     $('auf-hint').textContent=w.length<2?'Mindestens zwei müssen „Ich spiele“ tippen.':
       w.length===2?'Bereit!':w.length+' wollen spielen — auslosen oder Turnier?';
   }else $('auf-hint').textContent=nameOf('0')+' startet, sobald sich genug gemeldet haben.';
@@ -74,6 +87,7 @@ function aufAuslosen(){
 }
 // Ergebnis-Haken der Zweierspiele: Sieger-jid oder null (Unentschieden)
 function duellEnde(sieger){
+  if(typeof paarAktiv==='function'&&paarAktiv()){paarErgebnis(sieger);return;}   // Stufe P: das Paar meldet dem Gastgeber
   if(typeof rtErgebnis==='function')rtErgebnis(sieger);   // Raum-Turnier (falls aktiv)
 }
 $('auf-ich').onclick=()=>aufWunsch(true);

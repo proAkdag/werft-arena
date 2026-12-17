@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Werft-Arena — Mehrspieler</title>
 <!-- GATE-ALLOW: fetch() ruft nur die Schul-Logineo selbst auf (login/token.php + webservice/rest/server.php) — das IST der Schulmodus (Anmeldung, Glossar als Briefkasten fürs Verbinden). Kein Drittanbieter, keine Kinderdaten nach außen; ohne Anmeldung läuft die Arena ganz ohne Netz (Solo, Blick-Beitritt). Bestand seit v2, bewusst (WERFT_MULTIPLAYER.md). v16.63 (Schulweg der PWA): nur wenn die Anmeldung am Netz scheitert, ein Abruf der Logineo-Hauptseite logineonrw-lms.de ohne Daten (no-cors), um „Schulcode falsch“ von „WLAN weg“ zu trennen (blick.js loginFehlerText). -->
-<script src="pwa/frueh.js?v=042ff16bb5"></script>
-<link rel="stylesheet" href="css/base.css?v=042ff16bb5">
-<link rel="stylesheet" href="css/games.css?v=042ff16bb5">
-<link rel="stylesheet" href="css/g_koop.css?v=042ff16bb5">
-<link rel="stylesheet" href="css/g_stern.css?v=042ff16bb5">
-<link rel="stylesheet" href="css/g_bojen.css?v=042ff16bb5">
-<link rel="stylesheet" href="css/g_panzer.css?v=042ff16bb5">
-<link rel="stylesheet" href="css/chrome.css?v=042ff16bb5">
-<link rel="stylesheet" href="css/sperre.css?v=042ff16bb5">
-<link rel="stylesheet" href="css/joypad.css?v=042ff16bb5">
-<link rel="stylesheet" href="pwa/huelle.css?v=042ff16bb5">
+<script src="pwa/frueh.js?v=a7cebe8332"></script>
+<link rel="stylesheet" href="css/base.css?v=a7cebe8332">
+<link rel="stylesheet" href="css/games.css?v=a7cebe8332">
+<link rel="stylesheet" href="css/g_koop.css?v=a7cebe8332">
+<link rel="stylesheet" href="css/g_stern.css?v=a7cebe8332">
+<link rel="stylesheet" href="css/g_bojen.css?v=a7cebe8332">
+<link rel="stylesheet" href="css/g_panzer.css?v=a7cebe8332">
+<link rel="stylesheet" href="css/chrome.css?v=a7cebe8332">
+<link rel="stylesheet" href="css/sperre.css?v=a7cebe8332">
+<link rel="stylesheet" href="css/joypad.css?v=a7cebe8332">
+<link rel="stylesheet" href="pwa/huelle.css?v=a7cebe8332">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -203,10 +203,34 @@
     <div id="auf-host" style="display:none;flex-direction:column;gap:8px">
       <button class="btn btn-c" id="auf-los"><i data-sym="los"></i>Los geht's!</button>
       <button class="btn btn-c" id="auf-los2"><i data-sym="wuerfel"></i>Zwei auslosen</button>
+      <button class="btn btn-a" id="auf-alle" style="display:none"><i data-sym="duell"></i>Alle spielen gleichzeitig</button><!-- Stufe P -->
+      <button class="btn btn-b" id="auf-tgleich" style="display:none"><i data-sym="pokal"></i>Turnier, alle gleichzeitig</button><!-- Stufe P -->
+      <div class="hint" id="auf-alt" style="display:none"></div><!-- Stufe P: ältere Geräte -->
       <button class="btn btn-b" id="auf-turnier"><i data-sym="pokal"></i>Turnier mit allen</button>
     </div>
   </div>
   <button class="btn btn-ghost" id="auf-abbr" style="max-width:400px">Zurück zum Menü</button>
+</div>
+
+<!-- Stufe P: Zuweisung (wer spielt gegen wen) und Wahl für Wartende -->
+<div class="screen" id="s-paarzu">
+  <div class="logo">WERFT-ARENA</div>
+  <div class="card pz-karte">
+    <div class="pz-klein" id="pz-spiel"></div>
+    <div class="pz-titel">Du spielst gegen</div>
+    <div class="pz-gegner" id="pz-gegner"></div>
+    <div class="hint" id="pz-los"></div>
+  </div>
+  <div class="pz-liste" id="pz-liste"></div>
+</div>
+<div class="screen" id="s-paarwahl">
+  <div class="logo">WERFT-ARENA</div>
+  <div class="title pw-titel" id="pw-titel"></div>
+  <div class="card pw-karte">
+    <div id="pw-uebersicht"></div>
+    <div id="pw-block"></div>
+  </div>
+  <button class="btn btn-ghost" id="pw-leave" style="max-width:400px">Raum verlassen</button>
 </div>
 
 <!-- RAUM-TURNIER (v16.9): Baum zwischen den Duellen -->
@@ -277,8 +301,8 @@
       <div class="tiles">
         <div class="tile rt" data-g="koop" data-max="4"><div class="em">💎</div><div class="nm">Kristallwacht</div>
           <div class="ds">Alle zusammen: schützt den Kristall!</div></div>
-        <div class="tile" data-g="waage" data-max="4"><div class="em">⚖️</div><div class="nm">Fracht-Waage</div>
-          <div class="ds">Zusammen Schiffe beladen, ohne dass sie kippen!</div></div>
+        <div class="tile" data-g="waage" data-max="4"><div class="em">🚢</div><div class="nm">Frachtschiff</div>
+          <div class="ds">Zusammen Schiffe beladen. Nichts darf über Bord!</div></div>
         <div class="tile" data-g="team"><div class="em">🤝</div><div class="nm">Team-Race</div>
           <div class="ds">Aufgaben ZUSAMMEN — jedes Level weniger Zeit!</div></div>
         <div class="tile rt" data-g="stern" data-max="4"><div class="em">🚀</div><div class="nm">Sternenflug</div>
@@ -354,6 +378,7 @@
     <div class="hint" id="mal-kopf" style="font-weight:800"></div>
     <div class="malhinweis" id="mal-hinweis"></div>
     <div class="hint" id="mal-info" style="text-align:center;min-height:22px"></div>
+    <div class="wjfelder" id="mal-kat" style="display:none"></div>
     <div class="malwahl" id="mal-wahl"></div>
     <canvas id="mal-cv" width="400" height="300" class="malcv"></canvas>
     <div class="malwerkzeug" id="mal-werkzeug" style="display:none"><button type="button" class="malfarbe" data-f="0" style="--f:#e8edf6"></button><button type="button" class="malfarbe" data-f="1" style="--f:#ff6b6b"></button><button type="button" class="malfarbe" data-f="2" style="--f:#ffd166"></button><button type="button" class="malfarbe" data-f="3" style="--f:#3ddc97"></button><button type="button" class="malfarbe" data-f="4" style="--f:#5aa7ff"></button><button type="button" class="malfarbe" data-f="5" style="--f:#b493ff"></button><button type="button" class="malfarbe" data-f="6" style="--f:#0b101c" title="Radierer"></button><button type="button" class="maldick" data-d="3">·</button><button type="button" class="maldick an" data-d="6">●</button><button type="button" class="maldick" data-d="12">⬤</button><button type="button" class="malakt" data-a="zurueck" title="Rückgängig">↶</button><button type="button" class="malakt" data-a="leeren" title="Leeren">🗑</button></div>
@@ -417,7 +442,7 @@
     <div id="wg-stand" class="lf-stand"></div>
     <div id="wg-info" class="schfrage"></div>
     <canvas id="wg-cv" width="640" height="360" class="wgcv"></canvas>
-    <div class="hint">Tippe links oder rechts der Brücke. ↔ belegt 2 Plätze, ↕ stapelt 2 hoch (höher = kippeliger). PC: ← → und Leertaste</div>
+    <div class="wg-leiste"><div id="wg-anker" class="wg-anker" aria-label="Anker"></div><button id="wg-abwurf" class="wg-abwurf" disabled>Abwurf</button><span class="hint"></span></div>
   </div>
   <div id="g-bojen" style="display:none;width:100%;max-width:880px;flex-direction:column;align-items:center;gap:10px">
     <div class="lf-kopf"><div id="bj-stand" class="lf-stand"></div><span id="bj-runde" class="hint" style="font-weight:800"></span></div>
@@ -557,7 +582,8 @@
       <button class="btn btn-a" id="imp-ok" style="margin-top:14px">Verstanden ✓</button>
     </div>
     <button class="btn btn-ghost imppeek" id="imp-peek" style="max-width:280px;display:none"><i data-sym="auge"></i>Gedrückt halten: Karte zeigen</button>
-    <button class="btn btn-c" id="imp-resolve" style="max-width:280px;display:none"><i data-sym="lupe"></i>Auflösen</button>
+    <button class="btn btn-c" id="imp-resolve" style="max-width:280px;display:none"><i data-sym="lupe"></i>Abstimmen</button>
+    <div class="impwahl" id="imp-wahl" style="display:none"></div>
     <div class="mmsg" id="imp-msg" style="font-size:16px"></div>
   </div>
 </div>
@@ -574,6 +600,7 @@
     <button class="btn btn-a" id="btn-rematch"><i data-sym="nochmal"></i>Rückspiel!</button>
     <button class="btn btn-ghost" id="btn-tomenu"><i data-sym="raum"></i>Anderes Spiel</button>
     <button class="btn btn-ghost" id="btn-ov-peek"><i data-sym="auge"></i>Spielfeld ansehen</button>
+    <div class="ov-paar" id="ov-paar" style="display:none"></div><!-- Stufe P: Übersicht und Wahl -->
     <div class="hint" id="ov-wait" style="display:none"></div>
     <button class="btn btn-ghost" id="btn-ov-leave" style="display:none">Raum verlassen</button>
   </div>
@@ -626,59 +653,60 @@
 <div id="count"></div>
 <div id="dbglog"></div>
 
-<script src="vendor/qrcode.js?v=042ff16bb5"></script>
-<script src="vendor/jsqr.js?v=042ff16bb5"></script>
-<script src="js/core/header.js?v=042ff16bb5"></script>
-<script src="js/fx/symbole.js?v=042ff16bb5"></script>
-<script src="js/core/util.js?v=042ff16bb5"></script>
-<script src="js/core/state.js?v=042ff16bb5"></script>
-<script src="js/core/scorm.js?v=042ff16bb5"></script>
-<script src="js/core/moodle.js?v=042ff16bb5"></script>
-<script src="js/core/rtc.js?v=042ff16bb5"></script>
-<script src="js/core/netz.js?v=042ff16bb5"></script>
-<script src="js/core/glossar.js?v=042ff16bb5"></script>
-<script src="js/core/host.js?v=042ff16bb5"></script>
-<script src="js/core/join.js?v=042ff16bb5"></script>
-<script src="js/core/ui.js?v=042ff16bb5"></script>
-<script src="js/core/duell.js?v=042ff16bb5"></script>
-<script src="js/core/raumturnier.js?v=042ff16bb5"></script>
-<script src="js/fx/klang.js?v=042ff16bb5"></script>
-<script src="js/fx/saft.js?v=042ff16bb5"></script>
-<script src="js/fx/bild.js?v=042ff16bb5"></script>
-<script src="js/fx/rahmen.js?v=042ff16bb5"></script>
-<script src="js/fx/joypad.js?v=042ff16bb5"></script>
-<script src="js/games/_registry.js?v=042ff16bb5"></script>
-<script src="js/games/run.js?v=042ff16bb5"></script>
-<script src="js/games/mu.js?v=042ff16bb5"></script>
-<script src="js/games/vier.js?v=042ff16bb5"></script>
-<script src="js/games/schaetz.js?v=042ff16bb5"></script>
-<script src="js/games/flotte.js?v=042ff16bb5"></script>
-<script src="js/games/bombe.js?v=042ff16bb5"></script>
-<script src="js/games/wort.js?v=042ff16bb5"></script>
-<script src="js/games/malen.js?v=042ff16bb5"></script>
-<script src="js/games/hockey.js?v=042ff16bb5"></script>
-<script src="js/games/schlange.js?v=042ff16bb5"></script>
-<script src="js/games/panzer.js?v=042ff16bb5"></script>
-<script src="js/games/koop.js?v=042ff16bb5"></script>
-<script src="js/games/leucht.js?v=042ff16bb5"></script>
-<script src="js/games/waage.js?v=042ff16bb5"></script>
-<script src="js/games/bojen.js?v=042ff16bb5"></script>
-<script src="js/games/team.js?v=042ff16bb5"></script>
-<script src="js/games/pong.js?v=042ff16bb5"></script>
-<script src="js/games/tron.js?v=042ff16bb5"></script>
-<script src="js/games/stern.js?v=042ff16bb5"></script>
-<script src="js/games/schach.js?v=042ff16bb5"></script>
-<script src="js/games/imp.js?v=042ff16bb5"></script>
-<script src="js/core/room.js?v=042ff16bb5"></script>
-<script src="js/core/lobby.js?v=042ff16bb5"></script>
-<script src="js/core/solo.js?v=042ff16bb5"></script>
-<script src="js/core/kampagne.js?v=042ff16bb5"></script>
-<script src="js/core/blick.js?v=042ff16bb5"></script>
-<script src="pwa/w1.js?v=042ff16bb5"></script>
-<script src="js/core/events.js?v=042ff16bb5"></script>
-<script src="js/core/guest.js?v=042ff16bb5"></script>
-<script src="js/core/sperre.js?v=042ff16bb5"></script>
-<script src="js/core/init.js?v=042ff16bb5"></script>
-<script src="pwa/huelle.js?v=042ff16bb5"></script>
+<script src="vendor/qrcode.js?v=a7cebe8332"></script>
+<script src="vendor/jsqr.js?v=a7cebe8332"></script>
+<script src="js/core/header.js?v=a7cebe8332"></script>
+<script src="js/fx/symbole.js?v=a7cebe8332"></script>
+<script src="js/core/util.js?v=a7cebe8332"></script>
+<script src="js/core/state.js?v=a7cebe8332"></script>
+<script src="js/core/scorm.js?v=a7cebe8332"></script>
+<script src="js/core/moodle.js?v=a7cebe8332"></script>
+<script src="js/core/rtc.js?v=a7cebe8332"></script>
+<script src="js/core/netz.js?v=a7cebe8332"></script>
+<script src="js/core/glossar.js?v=a7cebe8332"></script>
+<script src="js/core/host.js?v=a7cebe8332"></script>
+<script src="js/core/join.js?v=a7cebe8332"></script>
+<script src="js/core/ui.js?v=a7cebe8332"></script>
+<script src="js/core/duell.js?v=a7cebe8332"></script>
+<script src="js/core/raumturnier.js?v=a7cebe8332"></script>
+<script src="js/core/paare.js?v=a7cebe8332"></script>
+<script src="js/fx/klang.js?v=a7cebe8332"></script>
+<script src="js/fx/saft.js?v=a7cebe8332"></script>
+<script src="js/fx/bild.js?v=a7cebe8332"></script>
+<script src="js/fx/rahmen.js?v=a7cebe8332"></script>
+<script src="js/fx/joypad.js?v=a7cebe8332"></script>
+<script src="js/games/_registry.js?v=a7cebe8332"></script>
+<script src="js/games/run.js?v=a7cebe8332"></script>
+<script src="js/games/mu.js?v=a7cebe8332"></script>
+<script src="js/games/vier.js?v=a7cebe8332"></script>
+<script src="js/games/schaetz.js?v=a7cebe8332"></script>
+<script src="js/games/flotte.js?v=a7cebe8332"></script>
+<script src="js/games/bombe.js?v=a7cebe8332"></script>
+<script src="js/games/wort.js?v=a7cebe8332"></script>
+<script src="js/games/malen.js?v=a7cebe8332"></script>
+<script src="js/games/hockey.js?v=a7cebe8332"></script>
+<script src="js/games/schlange.js?v=a7cebe8332"></script>
+<script src="js/games/panzer.js?v=a7cebe8332"></script>
+<script src="js/games/koop.js?v=a7cebe8332"></script>
+<script src="js/games/leucht.js?v=a7cebe8332"></script>
+<script src="js/games/waage.js?v=a7cebe8332"></script>
+<script src="js/games/bojen.js?v=a7cebe8332"></script>
+<script src="js/games/team.js?v=a7cebe8332"></script>
+<script src="js/games/pong.js?v=a7cebe8332"></script>
+<script src="js/games/tron.js?v=a7cebe8332"></script>
+<script src="js/games/stern.js?v=a7cebe8332"></script>
+<script src="js/games/schach.js?v=a7cebe8332"></script>
+<script src="js/games/imp.js?v=a7cebe8332"></script>
+<script src="js/core/room.js?v=a7cebe8332"></script>
+<script src="js/core/lobby.js?v=a7cebe8332"></script>
+<script src="js/core/solo.js?v=a7cebe8332"></script>
+<script src="js/core/kampagne.js?v=a7cebe8332"></script>
+<script src="js/core/blick.js?v=a7cebe8332"></script>
+<script src="pwa/w1.js?v=a7cebe8332"></script>
+<script src="js/core/events.js?v=a7cebe8332"></script>
+<script src="js/core/guest.js?v=a7cebe8332"></script>
+<script src="js/core/sperre.js?v=a7cebe8332"></script>
+<script src="js/core/init.js?v=a7cebe8332"></script>
+<script src="pwa/huelle.js?v=a7cebe8332"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
-"cache": "werft-arena-app-v16.85-042ff16bb5",
-"version": "16.85",
-"inhalt": "042ff16bb5",
+"cache": "werft-arena-app-v16.87-a7cebe8332",
+"version": "16.87",
+"inhalt": "a7cebe8332",
 "soll": [
 "./apple-touch-icon.png",
 "./bild/bf_flinka_denkt.webp",
@@ -125,6 +125,7 @@
 "./js/core/lobby.js",
 "./js/core/moodle.js",
 "./js/core/netz.js",
+"./js/core/paare.js",
 "./js/core/raumturnier.js",
 "./js/core/room.js",
 "./js/core/rtc.js",

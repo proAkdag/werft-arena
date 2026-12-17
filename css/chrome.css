@@ -245,6 +245,7 @@
     .sncv,#g-schlange .sncv{width:min(var(--frei),calc(var(--feldH)*4/3))}
     .pzcv{width:min(var(--frei),calc(var(--feldH)*3/2))}
     .wgcv{width:min(var(--frei),calc(var(--feldH)*16/9));max-width:none}
+    #wg-cv{width:min(var(--frei),calc((var(--feldH) - 58px)*16/9));max-width:none}   /* v16.86 Frachtschiff: Platz für die Abwurf-Leiste */
     #tron-cv,#stern-cv{width:min(var(--frei),var(--feldH));max-width:none!important}   /* schlägt die Grundregel aus games.css (100dvh - 265 px) */
     .schcv{width:min(var(--frei),calc(var(--feldH)*1.4))}
     .malcv{width:min(var(--frei),calc(var(--feldH)*4/3))}
@@ -284,3 +285,16 @@
     #s-room.active{animation-fill-mode:backwards}
     #s-room:has(.blickwrap[style*="flex"]) #btn-room-cancel{position:fixed;left:14px;bottom:8px;width:min(260px,30vw);padding:10px;min-height:44px;z-index:5}   /* unter dem QR ist die Karte leer */
   }
+
+  /* v16.73 Hinweiskarte bei gemischten Fassungen (ui.js FassKarte): ueber Levelwahl, Ergebnis und Kamerahilfe,
+     unter der Sperre. Ohne display-Transition (Safari 26 animiert sie beim Schliessen falsch). Kein Rot. */
+  #kw-karte{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+    padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));
+    background:rgba(7,10,16,.72);overflow-y:auto}
+  #kw-karte.an{display:flex}
+  #kw-karte .kwk-box{margin:auto;width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px;
+    background:linear-gradient(180deg,var(--surface2),var(--surface));border:1.5px solid var(--gold);
+    border-radius:18px;padding:22px 22px 20px;box-shadow:0 0 30px -10px var(--glow-gold),0 30px 70px -30px rgba(0,0,0,.9)}
+  #kw-karte .kwk-titel{font-size:22px;font-weight:900;color:var(--gold);line-height:1.2}
+  #kw-karte .kwk-text p{margin:0 0 6px;font-size:16px;line-height:1.4}
+  #kw-karte .kwk-ok{min-height:48px}

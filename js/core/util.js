@@ -27,6 +27,17 @@ function verHinweis(wer,fremd){
   return '⚠ '+wer+' '+(f?'die Fassung '+f:'eine ältere Fassung')+', du hast '+verKurz(APP_VERSION)+
     '. Bitte die Arena auf dem älteren Gerät neu laden oder aktualisieren, sonst klappen manche Spiele nicht.';
 }
+// v16.73 Paketformat der Kristallwacht (Zero 17.12.: „Hinweiskarte“, keine Sperre). Die Kennzahl reist als `kf`
+// neben `v` (up, st_o_, Schnappschuss, Raum-Anker). Ältere Fassungen schicken sie nicht; dann entscheidet die
+// Fassung: neues Format tragen genau v16.69 und v16.72, altes alle übrigen davor, auch v16.70 und v16.71
+// (Folgefassungen der alten Stände). Darum kein Zahlenvergleich „kleiner als 16.69“. Fremdwert nur als kleine Ganzzahl.
+const KW_FORMAT=2;
+function kwFormat(v,kf){
+  const k=typeof kf==='number'?kf:NaN;
+  if(Number.isInteger(k)&&k>0&&k<100)return k;
+  const f=verKurz(v);
+  return (f==='v16.69'||f==='v16.72')?2:1;   // verKurz liefert „v16.69“
+}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // v10.6: Fremd-Strings (Spielernamen anderer Geräte) NIE roh in innerHTML —
 // der Moodle-Token liegt im localStorage, ein Script-Name wäre XSS bis zum Token.

@@ -29,11 +29,31 @@ function rtWeiter(b){
   }
 }
 function rtAktiv(){return !!(rtBaum&&!rtBaum.sieger);}
-function rtStart(){                                     // Host, aus der Aufstellung
+function rtStart(par){                                  // Host, aus der Aufstellung · Stufe P: par = Runden gleichzeitig
   const w=aufWillige();if(w.length<3)return;
+  if(par===true&&typeof paarAlteGeraete==='function'&&paarAlteGeraete().length)return;
   const g=aufSpiel;aufEnde();
-  rtBaum=rtNeu(g,w);publishCtrl({c:'tbaum',baum:rtBaum});
+  rtBaum=rtNeu(g,w);if(par===true)rtBaum.par=1;
+  publishCtrl({c:'tbaum',baum:rtBaum});
 }
+// Stufe P: Ergebnis eines gleichzeitigen Duells eintragen (reine Funktion, Node-Test _tests/paare_test.js).
+// Rückgabe: 'nochmal' (Unentschieden, nur dieses Paar wiederholt) · 'warten' (Runde noch offen) · 'runde' · 'ende'.
+// Die nächste Runde entsteht erst, wenn jedes Duell der Runde ein Ergebnis hat (rtWeiter baut nur dann weiter).
+function rtParMelden(b,ri,mi,sieger){
+  const R=b.runden[ri],m=R&&R[mi];if(!m)return 'warten';
+  if(m.s)return 'warten';
+  if(!sieger)return 'nochmal';
+  if(sieger!==m.a&&sieger!==m.b)return 'warten';
+  m.s=sieger;
+  if(ri!==b.runden.length-1||R.some(x=>x.a&&x.b&&!x.s))return 'warten';
+  rtWeiter(b);b.v++;
+  return b.sieger?'ende':'runde';
+}
+function rtParRunde(b){                                 // offene Duelle der aktuellen Runde (Paare für gleichzeitig)
+  const ri=b.runden.length-1,R=b.runden[ri];
+  return R.map((m,mi)=>({a:m.a,b:m.b,m:[ri,mi],s:m.s})).filter(x=>x.a&&x.b&&!x.s);
+}
+function rtParEinzeln(b){return !!b&&b.runden[b.runden.length-1].length===1;}   // Finale: einzeln vor allen
 function rtZeigen(b){                                   // alle: Baum anzeigen (Spiel endet dafür)
   rtBaum=b;
   if(game&&game.destroy)game.destroy();game=null;gameId='';duell=null;
@@ -43,7 +63,7 @@ function rtZeigen(b){                                   // alle: Baum anzeigen (
   $('rt-titel').textContent='🏆 Turnier: '+((GAMES[b.spiel]||{}).title||'');
   $('rt-baum').innerHTML=b.runden.map((R,ri)=>'<div class="rtrunde"><div class="rtkopf">'
       +(R.length===1?'Finale':R.length===2?'Halbfinale':'Runde '+(ri+1))+'</div>'
-      +R.map((m,mi)=>{const akt=b.akt&&b.akt.r===ri&&b.akt.i===mi;
+      +R.map((m,mi)=>{const akt=b.par&&!rtParEinzeln(b)?(!b.sieger&&ri===b.runden.length-1&&!!m.a&&!!m.b&&!m.s):(b.akt&&b.akt.r===ri&&b.akt.i===mi);   // Stufe P: alle offenen der Runde leuchten
         return '<div class="rtduell'+(akt?' akt':'')+'">'
           +'<div class="'+(m.s&&m.s===m.a?'sieg':m.s?'raus':'')+'">'+farb(m.a)+name(m.a)+'</div>'
           +'<div class="'+(m.s&&m.s===m.b?'sieg':m.s?'raus':'')+'">'+farb(m.b)+name(m.b)+'</div></div>';}).join('')
@@ -60,6 +80,18 @@ function rtZeigen(b){                                   // alle: Baum anzeigen (
     $('rt-jetzt').style.display='none';
     $('rt-abbr').style.display=isHost?'':'none';$('rt-abbr').textContent='Zurück zum Menü';
     Klang.sieg();Scorm.abschluss();
+  }else if(b.par&&!rtParEinzeln(b)){                  // Stufe P: alle Duelle der Runde gleichzeitig
+    const offen=rtParRunde(b),mein=offen.find(x=>x.a===myJid||x.b===myJid);
+    const geg=mein?(mein.a===myJid?mein.b:mein.a):null;
+    let n=5;
+    const text=()=>(offen.length>1?'Nächste Runde: Alle Duelle laufen gleichzeitig.':'Nächste Runde.')
+      +'<div class="hint">'+(geg?'Du spielst gegen '+farb(geg)+'<b>'+name(geg)+'</b>.':'Diese Runde spielst du nicht mit. Du kannst zuschauen oder üben.')+' Start in '+n+' s</div>';
+    $('rt-naechst').innerHTML=text();
+    rtWarte=setInterval(()=>{n=Math.max(0,n-1);$('rt-naechst').innerHTML=text();},1000);
+    $('rt-jetzt').style.display=isHost?'':'none';
+    $('rt-abbr').style.display=isHost?'':'none';$('rt-abbr').textContent='Turnier beenden';
+    if(isHost)rtTimer=setTimeout(rtDuellLos,5000);
+    if(geg)Klang.countdown(true);else Klang.tipp();
   }else{
     const m=b.runden[b.akt.r][b.akt.i];
     let n=5;
@@ -77,6 +109,8 @@ function rtZeigen(b){                                   // alle: Baum anzeigen (
 function rtDuellLos(){
   if(!isHost||!rtAktiv())return;
   clearTimeout(rtTimer);clearInterval(rtWarte);
+  if(rtBaum.par&&!rtParEinzeln(rtBaum)){                // Stufe P: alle offenen Duelle der Runde als Paare
+    paarSenden({g:rtBaum.spiel,lv:0,t:1,neu:true,P:rtParRunde(rtBaum).map(x=>({a:x.a,b:x.b,m:x.m}))});return;}
   const m=rtBaum.runden[rtBaum.akt.r][rtBaum.akt.i];
   publishCtrl({c:'game',g:rtBaum.spiel,duell:[m.a,m.b]});
 }
@@ -95,7 +129,10 @@ function rtAbgang(jid){                                 // Teilnehmer weg → Ge
   rtBaum.runden.forEach(R=>R.forEach(m=>{if(m.s)return;
     if(m.a===jid){m.a=null;geaendert=true;}if(m.b===jid){m.b=null;geaendert=true;}}));
   if(!geaendert)return;
+  const rVor=rtBaum.runden.length;
   rtWeiter(rtBaum);rtBaum.v++;
+  // Stufe P: läuft die Runde gleichzeitig noch, kein Baum dazwischen (er beendete alle anderen Spiele)
+  if(rtBaum.par&&typeof paarTab!=='undefined'&&paarTab&&paarTab.t&&rtBaum.runden.length===rVor&&!rtBaum.sieger){paarHostPruef();return;}
   setTimeout(()=>{if(rtBaum)publishCtrl({c:'tbaum',baum:rtBaum});},1200);
 }
 function rtMenu(){rtBaum=null;clearTimeout(rtTimer);clearInterval(rtWarte);}

@@ -42,7 +42,7 @@ function refreshBadge(){
 // v16.60 (Liste S9, Antigravity C13): allein steht die eigene Bestmarke auf der Kachel (sonst die Beschreibung).
 // Schlüssel wie in alleinBestmarke()/kampagneRekord() der Spiele; Blitzrechnen aus der Geist-Bestzeit.
 const ALLEIN_KACHEL={bombe:['geloest',n=>n+(n===1?' Aufgabe':' Aufgaben')],leucht:['punkte',n=>n+(n===1?' Punkt':' Punkte')],
-  schlange:['aepfel',n=>n+(n===1?' Apfel':' Äpfel')],waage:['container',n=>n+' Container'],stern:['tore',n=>n+(n===1?' Tor':' Tore')]};
+  schlange:['aepfel',n=>n+(n===1?' Apfel':' Äpfel')],waage:['fracht',n=>n+(n===1?' Kiste':' Kisten')],stern:['tore',n=>n+(n===1?' Tor':' Tore')]};
 function alleinKachelBest(g){
   try{
     if(g==='run'){const ms=soloMem().best.runMs;return ms?'Deine Bestzeit: '+(ms/1000).toFixed(1)+' s':'';}
@@ -94,7 +94,8 @@ function zuletztLesen(){try{const a=JSON.parse(localStorage.getItem(ZULETZT_KEY)
 function zuletztMerken(g){try{const a=zuletztLesen().filter(x=>x!==g);a.unshift(g);localStorage.setItem(ZULETZT_KEY,JSON.stringify(a.slice(0,6)));}catch(e){}}
 function kampagneStand(g){
   if(typeof kampagneHat!=='function'||!kampagneHat(g)||typeof kampagneSterne!=='function')return null;
-  const n=GAMES[g].level.length;let s=0;try{for(let i=0;i<n;i++)s+=kampagneSterne(g,i);}catch(e){return null;}
+  // Level ohne Sterne (L.ohneSterne: freies Spiel, Belagerung, Probe) zählen weder im Zähler noch im Nenner (Prüfer v16.78 Befund 9)
+  const Ls=GAMES[g].level;let s=0,n=0;try{Ls.forEach((L,i)=>{if(L&&L.ohneSterne)return;n++;s+=kampagneSterne(g,i);});}catch(e){return null;}
   return {sterne:s,max:n*3};
 }
 function menuSpalten(n){
@@ -162,6 +163,7 @@ function enterMenu(){
   clearInterval(countT);countT=null;$('count').style.display='none';
   if(typeof aufEnde==='function')aufEnde();duell=null;   // v16.9
   if(typeof rtMenu==='function')rtMenu();
+  if(typeof paarEnde==='function')paarEnde(true);       // Stufe P
   $('overlay').classList.remove('active');$('ov-back').style.display='none';
   if(game&&game.destroy)game.destroy();game=null;gameId='';
   players={};if(isHost){for(const j in peers)delete players[j];snapDirty=true;}
@@ -182,11 +184,13 @@ function runCountdown(done){
 function startGame(g,fromRemote){
   const G=GAMES[g];if(!G)return;
   const tile=document.querySelector('.tile[data-g="'+g+'"]');
-  if(tile&&tile.classList.contains('locked')){toast(tile.querySelector('.ds').textContent);return;}
+  if(tile&&tile.classList.contains('locked')&&!(fromRemote&&typeof paarAktiv==='function'&&paarAktiv()&&(paarBot||!tile.classList.contains('rt')||kanalOffen(hostDC)||isHost))){toast(tile.querySelector('.ds').textContent);return;}   // Stufe P: Paarstart prüft den Blitz selbst (paarSenden); Übungsspiel ist lokal
+  if(!fromRemote&&isHost&&!soloMode&&g==='koop')fassungKarteHost('start');   // v16.73: Karte vor der Kristallwacht, der Start läuft weiter
   // v16.9: Zweierspiel bei mehr als zwei im Raum → erst Aufstellung (wer spielt, wer schaut zu)
   if(!fromRemote&&!soloMode&&duellFaehig(g)&&playerCount()>2&&!kampagneHat(g)){aufLv=0;publishCtrl({c:'auf',g});return;}   // v16.65: Level-Spiele wählen erst das Level (kampagne.js), dann die Aufstellung
   if(!fromRemote&&kampagneHat(g)){kampagneWahl(g);return;}   // v16.36: Spiel mit Leveln → erst die Levelwahl (Host/Solo)
   if(!fromRemote){publishCtrl({c:'game',g,duell:null});return;}    // Host: über ctrl (kommt via applyCtrl zurück)
+  if(FassKarte.offen()){const k=FassKarte.kurz;FassKarte.zu();if(k)toast(k,9000);}   // Prüfer v16.76 (Befund 7): keine Karte über dem laufenden Spiel
   // v10.6: Poll-Spieler können ein 'menu'-ctrl überspringen (Snapshot trägt nur
   // das LETZTE ctrl) — ohne destroy liefe der raf-Loop des alten Spiels weiter.
   if(game&&game.destroy)game.destroy();
@@ -365,6 +369,7 @@ function showOverlay(title,sub,btn,erg){
   $('ov-back').style.display='none';                   // v12.7: frisches Overlay beendet einen Peek
   kampagneOverlay();                                   // v16.36: Sterne der Runde, „Nächstes Level“
   $('overlay').classList.add('active');
+  if(typeof paarOverlay==='function')paarOverlay();    // Stufe P: Übersicht und Wahl statt „… entscheidet“
 }
 function leaveToHome(msg){
   const warSolo=soloMode;                              // v12.6: Ziel VOR dem Aufräumen merken
@@ -381,6 +386,7 @@ function cleanupRoom(){
   const raum=roomCode;                                 // v12.4: fürs bereichsgenaue Aufräumen sichern
   if(hostDC&&hostDC.readyState==='open'){try{hostDC.send('{"type":"bye"}');}catch(e){}}   // v16.0: Host weiß sofort Bescheid
   p2pRun++;p2pUp=false;lastRoomMap=null;               // v16.0: laufende Blitz-Schleife endet
+  if(typeof paarEnde==='function')paarEnde(false);     // Stufe P: Zeitgeber und Paar-Zustand enden mit dem Raum (Prüfer M1)
   blickStop();blickJoinStop();                         // v16.1: Raum-Code, Kamera, offene Plätze
   stopScan();guestPend=null;stopRtt();soloEnde();      // v12.6: Bot-Loop stoppen
   [pollTimer,sigTimer,snapTimer].forEach(t=>{if(t)clearInterval(t);});
@@ -396,9 +402,10 @@ function cleanupRoom(){
   wegeZahl=[0,0];wegeAnzeigen();blitzLinkGezeigt=false;   // v16.57
   {const b=$('btn-blitz-link');if(b)b.style.display='none';}
   {const b=$('btn-mik-hilfe');if(b)b.style.display='none';}freigabeHinweisGezeigt=false;hostPause=0;   // v16.58
-  ctrlSeq=0;ctrlSeen=0;lastCtrl=null;snapSeq=0;snapSeen=0;myG=null;myDirty=false;snapDirty=false;
+  ctrlSeq=0;ctrlSeen=0;lastCtrl=null;ctrlNach=null;snapSeq=0;snapSeen=0;myG=null;myDirty=false;snapDirty=false;
   $('overlay').classList.remove('active');
   $('lvwahl').style.display='none';kpgRunde=null;levelNr=0;   // v16.36: offene Levelwahl nicht über dem Startbild stehen lassen
+  FassKarte.zu();FassKarte.gesehen={};verGemeldet=null;   // Prüfer v16.76 (Befund 2): „einmal je Raum“ gilt je Betreten, auch ohne Raumcode
   try{if(raum)glSweepMine(raum);}catch(e){}            // v12.4: NUR die eigenen Raum-Slots
 }
 
@@ -408,9 +415,9 @@ function cleanupRoom(){
 // Escape schließt, wo es einen Zurück-Weg gibt. Gesteuert über einen MutationObserver auf Klasse/Stil,
 // damit die vielen bestehenden Öffnen/Schließen-Stellen unverändert bleiben. Muster: sperre.js.
 const Dialoge={
-  liste:[['overlay','ov-title',null,['btn-gear','btn-voll','toast']],
-         ['lvwahl','lv-titel','lv-zurueck',['toast']],
-         ['settings','set-titel','btn-set-close',['toast']]],
+  liste:[['overlay','ov-title',null,['btn-gear','btn-voll','toast','kw-karte']],   // v16.73: Hinweiskarte bleibt tippbar
+         ['lvwahl','lv-titel','lv-zurueck',['toast','kw-karte']],
+         ['settings','set-titel','btn-set-close',['toast','kw-karte']]],
   offen:null,traege:[],vorher:null,
   istOffen(el){return el.id==='overlay'?el.classList.contains('active'):!!el.style.display&&el.style.display!=='none';},
   auf(el,frei){
@@ -447,6 +454,75 @@ const Dialoge={
   }
 };
 Dialoge.start();
+
+// ── v16.73 Hinweiskarte bei gemischten Fassungen (Zero 17.12.: „Hinweiskarte“, keine Sperre) ─────────────
+// Erscheint nur, wenn das Paketformat der Kristallwacht nicht passt (kwFormat in util.js); sonst bleibt es beim
+// ruhigen Toast. Sie sperrt nichts: Ein Tipp auf „Verstanden“, Enter oder Escape schließt sie, der Start läuft
+// daneben weiter. Je Raum und Gerät einmal im Raum und einmal vor der Kristallwacht; ein neues älteres Gerät
+// öffnet sie wieder (mit allen Namen). Enter und Escape fängt die Karte vor dem Dialog darunter (Levelwahl).
+const FassKarte={
+  gesehen:{},vorher:null,tasten:false,kurz:'',   // gesehen leert cleanupRoom (je Betreten eines Raums)
+  namen(l){return l.length<2?(l[0]||''):l.slice(0,-1).join(', ')+' und '+l[l.length-1];},
+  zeigen(schluessel,titel,saetze,kurz){   // schluessel: Text oder Liste; die Karte kommt, wenn einer davon neu ist; kurz: Toast, falls das Spiel sie schließt
+    if(typeof document==='undefined'||!document.body||typeof document.createElement!=='function')return;   // Prüfstände ohne DOM
+    const ks=[].concat(schluessel);if(ks.every(k=>this.gesehen[k]))return;ks.forEach(k=>{this.gesehen[k]=1;});
+    if(!this.tasten&&typeof window!=='undefined'&&window.addEventListener){this.tasten=true;
+      window.addEventListener('keydown',e=>{if(!this.offen()||(e.key!=='Escape'&&e.key!=='Enter'))return;
+        e.preventDefault();e.stopImmediatePropagation();this.zu();},true);}
+    let el=$('kw-karte');
+    if(!el){el=document.createElement('div');el.id='kw-karte';
+      el.setAttribute('role','alertdialog');el.setAttribute('aria-modal','false');
+      el.setAttribute('aria-labelledby','kw-karte-titel');el.setAttribute('aria-describedby','kw-karte-text');
+      el.innerHTML='<div class="kwk-box"><div class="kwk-titel" id="kw-karte-titel"></div>'+
+        '<div class="kwk-text" id="kw-karte-text"></div><button class="btn btn-a kwk-ok" type="button">Verstanden</button></div>';
+      el.querySelector('.kwk-ok').addEventListener('click',()=>this.zu());
+      document.body.appendChild(el);}
+    el.querySelector('.kwk-titel').textContent=titel;
+    const tx=el.querySelector('.kwk-text');tx.textContent='';
+    saetze.forEach(s=>{const p=document.createElement('p');p.textContent=s;tx.appendChild(p);});
+    el.inert=false;this.kurz=kurz||titel+'.';
+    if(!el.classList.contains('an'))this.vorher=document.activeElement;
+    el.classList.add('an');
+    setTimeout(()=>{try{if(this.offen())el.querySelector('.kwk-ok').focus({preventScroll:true});}catch(e){}},120);   // nach dem Fokus der Dialoge (60 ms)
+  },
+  zu(){
+    if(!this.offen())return;
+    $('kw-karte').classList.remove('an');
+    const v=this.vorher;this.vorher=null;
+    if(v&&v.isConnected&&v.offsetParent)try{v.focus({preventScroll:true});}catch(e){}
+  },
+  offen(){const el=$('kw-karte');return !!(el&&el.classList&&el.classList.contains&&el.classList.contains('an'));}   // auch an Prüfständen ohne DOM
+};
+const KWK_TUN=['Dort oben „Aktualisieren“ tippen.','Kein Knopf zu sehen? Dann die Arena dort schließen und mit Internet neu öffnen.'];
+// Gastgeber: nennt die Geräte mit älterer Arena (kwFremdeGeraete in host.js). anlass 'raum' oder 'start'.
+function fassungKarteHost(anlass){
+  if(!isHost||typeof kwFremdeGeraete!=='function')return;
+  const [alt,neu]=kwFremdeGeraete();
+  if(anlass==='raum'&&typeof game!=='undefined'&&game&&(alt.length||neu.length)){   // mitten im Spiel keine Karte über dem Feld
+    toast(FassKarte.namen(alt.length?alt:['Dieses Gerät'])+(alt.length>1?' haben':' hat')+' eine ältere Arena.',9000);return;}
+  if(alt.length){
+    const wer=FassKarte.namen(alt)+(alt.length>1?' haben':' hat')+' eine ältere Arena.';
+    FassKarte.zeigen(alt.map(n=>anlass+'|'+roomCode+'|a|'+n),'Ältere Arena im Raum',
+      [wer,'In der Kristallwacht fehlen dort dann die meisten Gegner.'].concat(KWK_TUN,['Starten könnt ihr trotzdem.']),wer);
+  }else if(neu.length){
+    FassKarte.zeigen(anlass+'|'+roomCode+'|n','Dieses Gerät hat eine ältere Arena',
+      ['Die Kristallwacht läuft dann nicht richtig.','Hier oben „Aktualisieren“ tippen.',
+       'Kein Knopf zu sehen? Dann die Arena schließen und mit Internet neu öffnen.','Starten könnt ihr trotzdem.']);
+  }
+}
+// Gast: hf = Format des Raums. Älter → das leitende Gerät aktualisiert; neuer → dieses Gerät.
+function fassungKarteGast(hf){
+  const leiter=(roster&&roster[0]&&roster[0][0]==='0'&&roster[0][1])?safeName(roster[0][1]):'';
+  if(hf<KW_FORMAT){
+    FassKarte.zeigen('gast|'+roomCode+'|a','Der Raum hat eine ältere Arena',
+      [(leiter?'Das Gerät von '+leiter:'Das Gerät')+' leitet den Raum.','Es hat eine ältere Arena.',
+       'Die Kristallwacht läuft dann nicht richtig.'].concat(KWK_TUN));
+  }else{
+    FassKarte.zeigen('gast|'+roomCode+'|n','Dieses Gerät hat eine ältere Arena',
+      ['Die Kristallwacht läuft dann nicht richtig.','Hier oben „Aktualisieren“ tippen.',
+       'Kein Knopf zu sehen? Dann die Arena schließen und mit Internet neu öffnen.']);
+  }
+}
 
 // ── v16.60 (Liste U3, Antigravity B20): Ansagen, Beschriftungen, Gliederung ───
 // Toast und Statuszeilen werden vorgelesen (aria-live), jedes Feld-Label zeigt auf sein Eingabefeld,

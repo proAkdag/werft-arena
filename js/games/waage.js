@@ -1,241 +1,291 @@
-/* ════════════ SPIEL · FRACHT-WAAGE (gemeinsam · 1–4 · ruhiger Weg reicht) ═════════
-   Herkunft: Antigravity-Prototyp v2 (D:\Antigravity\werft_arena_prototypen\games\waage.js,
-   13.12.2026, Zero: „ich gebe dir die freie hand die Prototypen zu bauen … Er integriert es dan“).
-   Spiellogik, Physik, Kran und Zeichnung von Antigravity; in v16.29 ergänzt: Netzschicht,
-   Bot-Anschluss über solo.js, ohne die Stufen-Knöpfe des Prototyps.
-   Alle zusammen beladen 5 immer größere Frachtschiffe (6 → 8 → 10 Ladeplätze), reihum je
-   ein Container, ohne dass das Schiff zu stark kippt. Breite Container (↔) belegen 2 Plätze,
-   hohe (↕) stapeln 2 Stufen und kippeln stärker, Anker beruhigen.
-   Netz: Der Host nimmt Züge an und prüft sie an seinem Logik-Zustand; er veröffentlicht nur
-   Seed, Mitspieler und die Liste der Züge. Jedes Gerät spielt diese Züge mit Kran und Fall
-   selbst nach — waageAblegen ist deterministisch, darum sehen alle dasselbe Schiff. */
-const WG_W=640,WG_H=360,WG_MAX_KIPP=23,WG_MAX_H=4;
+/* ════════════ SPIEL · FRACHTSCHIFF (Fracht-Waage) · gemeinsam · 1–4 · ruhiger Weg reicht ═════════
+   v16.86 (Zero 17.12., Akte Z84/Z85, Gewerk fracht): Der Kran fährt von selbst über dem Schiff hin und her,
+   das Kind am Zug bestimmt nur den Abwurf. Kein Raster: Kisten fallen mit dem Schwung des Krans, landen,
+   rutschen, stapeln sich und rutschen weiter, wenn das Schiff sich neigt. Eine Kiste über Bord oder ein
+   gekentertes Schiff heißt: ganz von vorn. Jedes Kind kann je Schiff zwei liegende Kisten ankern.
+   Vorgänger (Platzwahl im Raster, Antigravity-Prototyp v2, v16.29) liegt in der Versionsgeschichte.
+
+   Physik: Kisten sind achsparallele Rechtecke im Schiffsrahmen (x längs Deck, y Höhe über Deck, Einheit
+   Feldpixel). Sie rechnet nur zugweise, vom Abwurf bis zur Ruhe, in festen Ticks von 1/60 s, und nur mit
+   + − × ÷ und Math.floor/round/abs (Sinus als Polynom, Dünung als Parabelwelle). So ist sie auf jedem
+   Browser bitgleich. Zusätzlich veröffentlicht der Gastgeber nach jeder Ruhe die gerundeten Lagen
+   (L.ruhe); alle Geräte rasten darauf ein, wer neu kommt, baut daraus auf.
+   Netz: L = {id:'waage',gen,seed,ids,fr:2,ev:[…],ruhe}. ev-Einträge: {w,p} Abwurf (p = Kran-Ticks seit
+   Zugbeginn) oder {w,a} Anker (Index der Kiste). Gäste senden Wünsche {zug:{n,p}} bzw. {an:{n,i}} mit
+   n = Länge von ev; der Gastgeber prüft sie an seinem Logik-Zustand (Zug, Vorrat) und hängt sie an.
+   v16.87 (Prüfer zu v16.86, Auftrag fracht2): Ein Gast erkennt einen Gastgeber mit älterer Arena (Zustand ohne fr)
+   und zeigt einen Satz statt des Feldes. Anker zweier Kinder im selben Takt gelten beide. Wer am Zug ist und 20 s
+   nicht abwirft, für den wirft sein eigenes Gerät (die letzten 5 s als schwindender Balken angekündigt); der
+   Gastgeber wirft erst nach 40 s für ein stummes Gerät. Bei fremden Abwürfen gleitet der Kran zur Abwurfstelle. */
+const WG_W=640,WG_H=360;
+const WG_G=1000,WG_DT=1/60,WG_ARM=50,WG_PIVOT_Y=276,WG_DECK_Y=10,WG_KRAN_Y=78;
+// Reibung: auf dem Deck höher als auf Kisten (Kisten auf voller Ladefläche rutschen weiter); Haften bis etwa 21° bzw. 17°.
+// WG_STOSS: Anteil der Gleitreibung, der im Aufprall den Schwung bremst.
+const WG_MU={deck:{s:0.38,k:0.30},kiste:{s:0.30,k:0.18}},WG_STOSS=0.35;
+const WG_RUHE_TICKS=12,WG_MAX_TICKS=600,WG_Q=16,WG_ANKER=2;
+// Zeitlimit je Zug in Kran-Ticks (nur mit mindestens zwei Kindern im Spiel): Ankündigung ab WG_FRIST-WG_HINWEIS,
+// das eigene Gerät wirft ab WG_FRIST, der Gastgeber für ein stummes Gerät ab WG_FRIST_HOST. WG_GLEIT_MS: Kran gleitet.
+const WG_FRIST=20*60,WG_HINWEIS=5*60,WG_FRIST_HOST=40*60,WG_GLEIT_MS=180;
+const WG_TYPEN={norm:{w:44,h:24},breit:{w:88,h:24},hoch:{w:44,h:48}};
+const WG_TYP_LISTE=['norm','breit','hoch'];
+// tempo: Kran in Feldpixeln je Sekunde · deckHalb: halbe Decklänge · gradProM: Grad je Gewicht×Armlänge (50 px)
 const WG_STAGES=[
-  {nr:1,name:'Küstenschiff',  slots:6, anzahl:6,  duenung:0.4, maxG:3, lang:0, hoch:0, anker:0, gradProM:2.25, maxKipp:23},
-  {nr:2,name:'Linienfrachter',slots:8, anzahl:8,  duenung:1.0, maxG:3, lang:2, hoch:0, anker:0, gradProM:1.95, maxKipp:22},
-  {nr:3,name:'Hochsee-Kahn',  slots:8, anzahl:9,  duenung:1.7, maxG:4, lang:1, hoch:2, anker:1, gradProM:1.90, maxKipp:21},
-  {nr:4,name:'Groß-Frachter', slots:10,anzahl:10, duenung:2.0, maxG:4, lang:2, hoch:2, anker:1, gradProM:1.75, maxKipp:20},
-  {nr:5,name:'Werft-Riese',   slots:10,anzahl:12, duenung:2.6, maxG:4, lang:3, hoch:2, anker:1, gradProM:1.85, maxKipp:18}
+  {nr:1,name:'Küstenschiff',  anzahl:6, duenung:0.4,maxG:3,breit:0,hoch:0,deckHalb:220,tempo:110,gradProM:1.6,maxKipp:22,geist:true},
+  {nr:2,name:'Linienfrachter',anzahl:8, duenung:1.0,maxG:3,breit:2,hoch:0,deckHalb:248,tempo:140,gradProM:1.5,maxKipp:22},
+  {nr:3,name:'Hochsee-Kahn',  anzahl:9, duenung:1.7,maxG:3,breit:1,hoch:2,deckHalb:248,tempo:170,gradProM:1.5,maxKipp:22},
+  {nr:4,name:'Groß-Frachter', anzahl:10,duenung:2.0,maxG:3,breit:2,hoch:2,deckHalb:267,tempo:200,gradProM:1.4,maxKipp:22},
+  {nr:5,name:'Werft-Riese',   anzahl:12,duenung:2.6,maxG:3,breit:3,hoch:2,deckHalb:267,tempo:230,gradProM:1.4,maxKipp:22}
 ];
 
 function wgRng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s>>>=0;return s/4294967296;};}
-
 function waageStage(level){return WG_STAGES[Math.max(0,Math.min(WG_STAGES.length-1,(level||1)-1))];}
-
-// Hebelarm je Slot (nie 0! Bei 6 → -3..-1,+1..+3 · bei 8 → -4..-1,+1..+4 · bei 10 → -5..-1,+1..+5)
-function waageArm(s,slots){
-  const h=slots/2;
-  return s<h?(s-h):(s-h+1);
-}
-
-// Geometrie-Layout (symmetrisch um die mittlere Schiffs-Brücke, passt sauber in 640 px)
-function waageLayout(slots){
-  const h=slots/2;
-  const brueckeW=slots>=10?38:44;
-  const slotW=slots>=10?46:(slots>=8?52:60);
-  const dx=[];
-  for(let s=0;s<slots;s++){
-    if(s<h){
-      const idxVonMitte=h-s;                             // h .. 1
-      dx.push(-(brueckeW/2 + (idxVonMitte-0.5)*slotW));
-    }else{
-      const idxVonMitte=s-h+1;                           // 1 .. h
-      dx.push(brueckeW/2 + (idxVonMitte-0.5)*slotW);
-    }
-  }
-  const deckHalb=brueckeW/2+h*slotW+18;
-  return{slots,half:h,brueckeW,slotW,dx,deckHalb};
-}
+// Winkel in Grad; Taylor-Polynom, für |Winkel| < 60° genauer als 1e-6. Nur Grundrechenarten (bitgleich je Browser).
+function wgSin(deg){const r=deg*0.017453292519943295,r2=r*r;return r*(1-r2/6*(1-r2/20*(1-r2/42*(1-r2/72))));}
+function wgCos(deg){const r=deg*0.017453292519943295,r2=r*r;return 1-r2/2*(1-r2/12*(1-r2/30*(1-r2/56)));}
+// Dünung: glatte Welle aus Parabelbögen, Periode 240 Ticks (4 s)
+function wgWelle(tk,amp){const q=tk/240,u=q-Math.floor(q),v=u<0.5?u*2:(u-0.5)*2,h=4*v*(1-v);return amp*(u<0.5?h:-h);}
 
 function waageKistenListe(level,seed){
-  const cfg=waageStage(level);
-  const rnd=wgRng(seed+level*173);
-  const liste=[];
-  // Typ-Markierungen verteilen (nie Lang-Container als allerletzten Not-Stein)
-  const rollen=Array(cfg.anzahl).fill('norm');
-  let pos=1;
-  for(let i=0;i<cfg.lang&&pos<cfg.anzahl-1;i++,pos+=2)rollen[pos]='lang';
-  pos=2;
-  for(let i=0;i<cfg.hoch&&pos<cfg.anzahl;i++,pos+=2){if(rollen[pos]==='norm')rollen[pos]='hoch';else if(pos+1<cfg.anzahl)rollen[pos+1]='hoch';}
-  pos=Math.min(cfg.anzahl-1,3);
-  for(let i=0;i<cfg.anker&&pos<cfg.anzahl;i++,pos+=3){if(rollen[pos]==='norm')rollen[pos]='anker';}
-
-  for(let i=0;i<cfg.anzahl;i++){
-    const typ=rollen[i];
-    if(typ==='lang'){
-      liste.push({g:2+Math.floor(rnd()*2),span:2,hoch:1,anker:false});       // Gewicht 2–3, 2 Felder breit
-    }else if(typ==='hoch'){
-      liste.push({g:2+Math.floor(rnd()*2),span:1,hoch:2,anker:false});       // Gewicht 2–3, 2 Stufen hoch
-    }else if(typ==='anker'){
-      liste.push({g:2,span:1,hoch:1,anker:true});                            // Stabilisierungs-Anker
-    }else{
-      liste.push({g:1+Math.floor(rnd()*cfg.maxG),span:1,hoch:1,anker:false});
-    }
-  }
-  return liste;
+  const cfg=waageStage(level),rnd=wgRng(seed+level*173),rollen=Array(cfg.anzahl).fill('norm');
+  let pos=1;for(let i=0;i<cfg.breit&&pos<cfg.anzahl-1;i++,pos+=2)rollen[pos]='breit';
+  pos=2;for(let i=0;i<cfg.hoch&&pos<cfg.anzahl;i++,pos+=2){if(rollen[pos]==='norm')rollen[pos]='hoch';else if(pos+1<cfg.anzahl)rollen[pos+1]='hoch';}
+  return rollen.map(typ=>({typ,g:typ==='norm'?1+Math.floor(rnd()*cfg.maxG):2+Math.floor(rnd()*2),
+    span:typ==='breit'?2:1,hoch:typ==='hoch'?2:1}));  // span/hoch: nur für die Vorschau-Form
 }
 
 function waageNeu(ids,seed,startLevel){
   const s=seed||Math.floor(Math.random()*1e9);
   const lvl=Math.max(1,Math.min(WG_STAGES.length,startLevel||1));
-  const cfg=waageStage(lvl);
-  return{
-    seed:s,ids:ids.slice(),level:lvl,turnIdx:0,
-    slots:cfg.slots,
-    hoehen:Array(cfg.slots).fill(0),                     // aktuelle Stapelhöhe je Spalte (0..WG_MAX_H)
-    pakete:[],                                           // {slot,y0,span,hoch,g,anker,wer}
-    queue:waageKistenListe(lvl,s),
-    verladen:0,gesamtVerladen:0,
-    moment:0,zielWinkel:0,status:'spiel'                 // 'spiel' | 'schiff_voll' | 'gewonnen' | 'gekippt'
-  };
+  return{seed:s,ids:ids.slice(),level:lvl,turnIdx:0,drops:0,
+    kisten:[],queue:waageKistenListe(lvl,s),anker:{},
+    verladen:0,gesamtVerladen:0,winkel:0,omega:0,tk:0,sim:null,verlorenIdx:-1,
+    status:'spiel'};                                    // 'spiel' | 'schiff_voll' | 'gewonnen' | 'gekippt' | 'ueberbord'
+}
+function waageKlon(st){return{...st,ids:st.ids.slice(),queue:st.queue.slice(),kisten:st.kisten.map(b=>({...b})),anker:{...st.anker},sim:st.sim?{...st.sim}:null};}
+
+// Kran: reine Funktion der Ticks seit Zugbeginn. Fährt von einem Ende zum anderen und zurück, wendet an den Enden;
+// jeder zweite Zug beginnt auf der anderen Seite. x relativ zur Schiffsmitte (Feldpixel), vx in px/s.
+function waageKranR(level){return waageStage(level).deckHalb-12;}
+function waageKran(st,p){
+  const cfg=waageStage(st.level),R=waageKranR(st.level),per=4*R;
+  let d=p*cfg.tempo*WG_DT;d=d-Math.floor(d/per)*per;
+  let x,vx;if(d<2*R){x=-R+d;vx=cfg.tempo;}else{x=R-(d-2*R);vx=-cfg.tempo;}
+  if(st.drops%2===1){x=-x;vx=-vx;}
+  return{x,vx};
+}
+function waageKranTicks(level){const cfg=waageStage(level);return Math.ceil(4*waageKranR(level)/(cfg.tempo*WG_DT));}
+function waageGesamtWinkel(st){return st.winkel+wgWelle(st.tk,waageStage(st.level).duenung);}
+
+// Höchste tragende Fläche unter Kiste i, deren Oberkante nicht über yMax liegt: Deck oder Kisten.
+// Liefert Oberkante, die Spanne aller Flächen auf dieser Höhe und deren mittlere Geschwindigkeit, sonst null.
+function wgStuetze(K,i,D,yMax){
+  const b=K[i];let top=null,l=0,r=0,vs=0,nv=0;
+  if(b.x+b.w/2>-D+0.5&&b.x-b.w/2<D-0.5){top=0;l=-D;r=D;vs=0;nv=1;}
+  for(let j=0;j<K.length;j++){
+    if(j===i)continue;const o=K[j];if(o.flug)continue;
+    const t=o.y+o.h;if(t>yMax+0.01)continue;          // nur Flächen unter der Unterkante (sonst hebt die Suche eine fallende Kiste zurück)
+    if((b.w+o.w)/2-Math.abs(b.x-o.x)<=0.5)continue;
+    if(top===null||t>top+0.01){top=t;l=o.x-o.w/2;r=o.x+o.w/2;vs=o.vist||0;nv=1;}
+    else if(t>=top-0.01){if(o.x-o.w/2<l)l=o.x-o.w/2;if(o.x+o.w/2>r)r=o.x+o.w/2;vs+=o.vist||0;nv++;}
+  }
+  return top===null?null:{top,l,r,v:vs/nv};
 }
 
-// Prüft, ob kiste auf Start-Slot s passt (span=2 bleibt auf einer Brückenseite + braucht ebenes Fundament!)
-function waageKannPlatz(hoehen,slots,slot,kiste){
-  const span=kiste.span||1,hoch=kiste.hoch||1,half=slots/2;
-  if(slot<0||slot+span>slots)return false;
-  // Niemals über die Brücke in der Mitte legen!
-  if(span===2&&slot<half&&slot+1>=half)return false;
-  const h0=hoehen[slot];
-  if(h0+hoch>WG_MAX_H)return false;
-  if(span===2){
-    // Beide Spalten müssen gleich hoch sein (oder max. 0 Unterschied) und unter WG_MAX_H bleiben
-    if(hoehen[slot+1]!==h0)return false;
-  }
-  return true;
-}
-
-// Fallback-Regel: Falls für ein 2er-Paket nirgendwo ein exakt ebenes Paar frei ist,
-// darf es auf dem höheren der beiden Nachbarplätze aufliegen (verhindert jede Sackgasse!)
-function waageGueltigeZuege(st,kiste){
-  const k=kiste||st.queue[0];
-  if(!k)return[];
-  const zuege=[];
-  for(let s=0;s<st.slots;s++){
-    if(waageKannPlatz(st.hoehen,st.slots,s,k))zuege.push({slot:s,y0:st.hoehen[s]});
-  }
-  if(zuege.length===0&&(k.span||1)===2){
-    const half=st.slots/2;
-    for(let s=0;s<st.slots-1;s++){
-      if(s<half&&s+1>=half)continue;
-      const y0=Math.max(st.hoehen[s],st.hoehen[s+1]);
-      if(y0+(k.hoch||1)<=WG_MAX_H)zuege.push({slot:s,y0});
-    }
-  }
-  return zuege;
-}
-
-function waageMoment(pakete,slots){
-  let m=0,ankerDa=0;
-  for(const p of pakete){
-    const span=p.span||1,hoch=p.hoch||1;
-    // Schwerpunkt horizontal: Mittelwert der belegten Arme
-    const arm=span===2?(waageArm(p.slot,slots)+waageArm(p.slot+1,slots))/2:waageArm(p.slot,slots);
-    // Schwerpunkt vertikal: höhere Stapel / Turm-Container verstärken Kippmoment spürbar (+16 % je Stufe über Deck)
-    const cy=p.y0+hoch*0.5;
-    const hoehenFaktor=1+Math.max(0,cy-0.5)*0.16;
-    m+=p.g*arm*hoehenFaktor;
-    if(p.anker)ankerDa++;
-  }
-  return m*Math.pow(0.85,ankerDa);
-}
-
-function waageWinkelVonMoment(m,level){
-  return m*waageStage(level).gradProM;
-}
-
-function waageAblegen(st,slot){
-  if(st.status!=='spiel')return{ok:false};
-  const kiste=st.queue[0];
-  if(!kiste)return{ok:false};
-  const gueltig=waageGueltigeZuege(st,kiste);
-  const treffer=gueltig.find(z=>z.slot===slot);
-  if(!treffer)return{ok:false};
-
-  st.queue.shift();
-  const wer=st.ids[st.turnIdx];
-  const span=kiste.span||1,hoch=kiste.hoch||1;
-  const pkt={slot,y0:treffer.y0,span,hoch,g:kiste.g,anker:!!kiste.anker,wer};
-  st.pakete.push(pkt);
-  for(let k=0;k<span;k++)st.hoehen[slot+k]=treffer.y0+hoch;
-  st.verladen++;st.gesamtVerladen++;
-  st.moment=waageMoment(st.pakete,st.slots);
-  st.zielWinkel=waageWinkelVonMoment(st.moment,st.level);
-
-  const maxKipp=waageStage(st.level).maxKipp||WG_MAX_KIPP;
-  const gekippt=Math.abs(st.zielWinkel)>maxKipp;
-  if(gekippt){
-    st.status='gekippt';
-    return{ok:true,kiste:pkt,slot,wer,gekippt:true,winkel:st.zielWinkel};
-  }
-  if(st.queue.length===0){
-    if(st.level>=WG_STAGES.length){
-      st.status='gewonnen';
-      return{ok:true,kiste:pkt,slot,wer,gewonnen:true,winkel:st.zielWinkel};
-    }
-    st.status='schiff_voll';
-    return{ok:true,kiste:pkt,slot,wer,schiffVoll:true,winkel:st.zielWinkel};
-  }
+// Abwurf von Kind wer nach p Kran-Ticks. Prüft nur Zug und Zustand; liefert {x,vx} des Krans oder null.
+function waageAbwurf(st,wer,p){
+  if(st.status!=='spiel'||st.sim||!st.queue.length||st.ids[st.turnIdx]!==wer)return null;
+  p=Math.floor(+p);if(!(p>=0&&p<=1e9))return null;
+  const k=st.queue.shift(),T=WG_TYPEN[k.typ],kr=waageKran(st,p);
+  st.tk+=p;                                            // die Dünung lief während der Pause weiter
+  const tot=waageGesamtWinkel(st),sn=wgSin(tot),cs=wgCos(tot);
+  const yw=WG_PIVOT_Y-(WG_KRAN_Y+T.h);                 // Unterkante der hängenden Kiste über dem Drehpunkt
+  st.kisten.push({x:kr.x*cs-yw*sn,y:kr.x*sn+yw*cs-WG_DECK_Y,w:T.w,h:T.h,g:k.g,typ:k.typ,anker:null,wer,
+    vx:kr.vx*cs,vy:kr.vx*sn,flug:true});
+  st.drops++;st.verladen++;st.gesamtVerladen++;
   st.turnIdx=(st.turnIdx+1)%st.ids.length;
-  return{ok:true,kiste:pkt,slot,wer,winkel:st.zielWinkel};
+  st.sim={t:0,ruhig:0};
+  return kr;
 }
 
-function waageNaechstesSchiff(st,zielLevel){
-  st.level=zielLevel!=null?Math.max(1,Math.min(WG_STAGES.length,zielLevel)):st.level+1;
-  const cfg=waageStage(st.level);
-  st.slots=cfg.slots;
-  st.hoehen=Array(cfg.slots).fill(0);
-  st.pakete=[];
-  st.queue=waageKistenListe(st.level,st.seed);
-  st.verladen=0;st.moment=0;st.zielWinkel=0;
-  st.status='spiel';
-  st.turnIdx=(st.turnIdx+1)%st.ids.length;
-}
-
-// Team-Bot wählt gültigen Ladeplatz nach Charakter (unterstützt 1×1, 2×1 & 1×2!)
-function waageBotZug(st,profil,rnd){
-  rnd=rnd||Math.random;
-  const zuege=waageGueltigeZuege(st);
-  if(!zuege.length||!st.queue.length)return 0;
-  const k=st.queue[0];
-  const bewertet=zuege.map(z=>{
-    const test=st.pakete.concat([{slot:z.slot,y0:z.y0,span:k.span||1,hoch:k.hoch||1,g:k.g,anker:!!k.anker}]);
-    const w=Math.abs(waageWinkelVonMoment(waageMoment(test,st.slots),st.level));
-    return{slot:z.slot,w};
-  }).sort((a,b)=>a.w-b.w);
-  const maxKipp=waageStage(st.level).maxKipp||WG_MAX_KIPP;
-  const sicher=bewertet.filter(x=>x.w<=maxKipp-2.5);
-  const pool=sicher.length?sicher:bewertet;
-  const fehler=profil.waageFehler!=null?profil.waageFehler:0.15;
-  if(pool.length>1&&rnd()<fehler){
-    const spreiz=Math.max(2,Math.min(4,Math.floor(pool.length*0.6)));
-    const idx=Math.min(pool.length-1,1+Math.floor(rnd()*spreiz));
-    return pool[idx].slot;
+// Ein Tick der Physik. Liefert 'lauf', 'ruhe' oder 'verloren'.
+function waageSchritt(st){
+  if(!st.sim)return 'ruhe';
+  const cfg=waageStage(st.level),D=cfg.deckHalb,K=st.kisten;
+  st.tk++;st.sim.t++;
+  const tot=waageGesamtWinkel(st),sn=wgSin(tot),cs=wgCos(tot),gx=WG_G*sn,gy=WG_G*cs,dt=WG_DT;
+  const ord=K.map((_,i)=>i).sort((a,b)=>(K[a].y-K[b].y)||(a-b));
+  let still=true;
+  for(const i of ord){
+    const b=K[i];
+    if(b.anker!=null){b.vx=0;b.vy=0;b.vist=0;b.flug=false;continue;}
+    const xAlt=b.x,yAlt=b.y,sup=wgStuetze(K,i,D,yAlt);
+    if(sup&&b.vy<=0&&yAlt-sup.top<0.5){                // liegt auf
+      b.y=sup.top;b.vy=0;b.flug=false;
+      if(b.x<sup.l||b.x>sup.r){                        // Schwerpunkt über der Kante: rutscht ruhig seitlich ab (40 px/s); ein Beschleunigen
+        b.vx=(b.x<sup.l?-1:1)*40;                      // ließ Kisten über einer Lücke um 20 px hin und her wippen (Prüferbefund M1)
+      }else{
+        const rel=b.vx-sup.v;
+        const mu=sup.top===0?WG_MU.deck:WG_MU.kiste;
+        if(Math.abs(rel)<1&&Math.abs(gx)<=mu.s*gy)b.vx=sup.v;   // Haftreibung hält
+        else{
+          const r=rel!==0?(rel>0?1:-1):(gx>0?1:-1);
+          let nr=rel+(gx-r*mu.k*gy)*dt;
+          if(rel!==0&&(nr>0)!==(rel>0)&&Math.abs(gx)<=mu.s*gy)nr=0;
+          b.vx=sup.v+nr;
+        }
+      }
+    }else{b.vx+=gx*dt;b.vy-=gy*dt;b.flug=true;}
+    b.x+=b.vx*dt;b.y+=b.vy*dt;
+    if(b.vy<0){                                        // Landung auf der höchsten Fläche, über der sie war
+      const s2=wgStuetze(K,i,D,yAlt);
+      if(s2&&b.y<=s2.top){
+        b.y=s2.top;
+        st.omega+=(b.x/WG_ARM)*b.g*(-b.vy/600)*0.05;   // der Aufschlag schaukelt das Schiff
+        const rel=b.vx-s2.v,dv=WG_STOSS*(s2.top===0?WG_MU.deck.k:WG_MU.kiste.k)*(-b.vy);   // Reibung im Aufprall bremst
+        b.vx=s2.v+(Math.abs(rel)<=dv?0:rel-(rel>0?dv:-dv));
+        b.vy=0;b.flug=false;
+      }
+    }
+    for(let j=0;j<K.length;j++){                       // seitlich: keine Überlappung, Stoß teilt den Schwung
+      if(j===i)continue;const o=K[j];
+      if(!(b.y<o.y+o.h-0.5&&o.y<b.y+b.h-0.5))continue;
+      const pen=(b.w+o.w)/2-Math.abs(b.x-o.x);if(pen<=0)continue;
+      const dir=b.x<o.x||(b.x===o.x&&i<j)?-1:1;
+      b.x=o.x+dir*((b.w+o.w)/2);
+      if((b.vx-o.vx)*dir<0){
+        if(o.anker!=null)b.vx=0;
+        else{const v=(b.g*b.vx+o.g*o.vx)/(b.g+o.g);b.vx=v;o.vx=v;}
+      }
+    }
+    if(b.y<-30){st.status='ueberbord';st.verlorenIdx=i;waageRuhe(st);return 'verloren';}
+    b.vist=(b.x-xAlt)/dt;                             // tatsächliche Bewegung: trägt, was obenauf liegt
+    if(b.flug||Math.abs(b.x-xAlt)>=0.05)still=false;   // still heißt: unter 3 px/s Lageänderung (eine eingeklemmte oder lehnende Kiste zittert sonst ewig)
   }
-  return pool[0].slot;
+  // Schiff: Moment der liegenden Kisten (höher liegende hebeln mehr), Feder mit Dämpfung zum Zielwinkel
+  let m=0;
+  for(const b of K){if(b.flug)continue;const cy=(b.y+b.h/2)/24;m+=b.g*(b.x/WG_ARM)*(1+(cy>0.5?(cy-0.5)*0.16:0));}
+  const ziel=m*cfg.gradProM;
+  st.omega+=(ziel-st.winkel)*0.075;st.omega*=0.84;st.winkel+=st.omega;
+  if(Math.abs(waageGesamtWinkel(st))>cfg.maxKipp){st.status='gekippt';waageRuhe(st);return 'verloren';}
+  if(still&&Math.abs(st.omega)<0.01&&Math.abs(ziel-st.winkel)<0.05)st.sim.ruhig++;else st.sim.ruhig=0;
+  // Wippe: eine Kiste mit dem Schwerpunkt genau über Lücke oder Kante pendelt um wenige Pixel; liegt nach 30 Ticks
+  // keine Kiste mehr als 1,5 px von ihrer Lage 30 Ticks zuvor und fliegt keine, gilt das als Ruhe (Prüferbefund M1)
+  if(st.sim.t%30===0){
+    const R=st.sim.ref;let ruhe=!!R&&R.length===K.length;
+    if(ruhe)for(let i=0;i<K.length;i++){const b=K[i];if(b.flug||Math.abs(b.x-R[i][0])>=1.5||Math.abs(b.y-R[i][1])>=0.5){ruhe=false;break;}}
+    if(ruhe&&Math.abs(st.omega)<0.05){waageRuhe(st);return 'ruhe';}
+    st.sim.ref=K.map(b=>[b.x,b.y]);
+  }
+  if(st.sim.ruhig>=WG_RUHE_TICKS||st.sim.t>=WG_MAX_TICKS){waageRuhe(st);return 'ruhe';}
+  return 'lauf';
+}
+// Ruhe: Lagen auf 1/16 px runden, Bewegung null, Ende des Schiffs feststellen
+function waageRuhe(st){
+  const K=st.kisten;
+  for(const b of K){b.x=Math.round(b.x*WG_Q)/WG_Q;b.y=Math.round(b.y*WG_Q)/WG_Q;b.vx=0;b.vy=0;b.vist=0;b.flug=false;}
+  // Rundungsreste: seitlich überlappende Nachbarn auf dem 1/16-Raster auseinanderschieben (die freie, spätere Kiste weicht)
+  for(let pass=0;pass<4;pass++){let fix=false;
+    for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++){
+      const a=K[i],b=K[j];
+      if(!(a.y<b.y+b.h&&b.y<a.y+a.h))continue;
+      const pen=(a.w+b.w)/2-Math.abs(a.x-b.x);if(pen<=0)continue;
+      const m=b.anker==null?b:a,o=m===b?a:b,d=m.x<o.x||(m.x===o.x&&m===a)?-1:1;
+      m.x=o.x+d*(Math.ceil(((a.w+b.w)/2)*WG_Q)/WG_Q);fix=true;}
+    if(!fix)break;}
+  st.winkel=Math.round(st.winkel*1000)/1000;st.omega=0;st.sim=null;
+  if(st.status==='spiel'&&!st.queue.length)st.status=st.level>=WG_STAGES.length?'gewonnen':'schiff_voll';
+}
+function waageBisRuhe(st){let r='lauf';for(let i=0;i<WG_MAX_TICKS+5&&st.sim;i++)r=waageSchritt(st);return st.sim?'lauf':r;}
+
+// Ankern: nur in Ruhe, eine liegende Kiste ohne Anker, höchstens WG_ANKER je Kind und Schiff
+function waageKannAnkern(st,wer,i){
+  if(st.status!=='spiel'||st.sim||!st.ids.includes(wer)||!Number.isInteger(i)||i<0||i>=st.kisten.length)return false;
+  const b=st.kisten[i];if(!b||b.anker!=null)return false;
+  return (st.anker[wer]||0)<WG_ANKER;
+}
+function waageAnkerSetzen(st,wer,i){st.kisten[i].anker=wer;st.anker[wer]=(st.anker[wer]||0)+1;}   // ohne Prüfung
+function waageAnkern(st,wer,i){if(!waageKannAnkern(st,wer,i))return false;waageAnkerSetzen(st,wer,i);return true;}
+function waageNaechstesSchiff(st){
+  st.level=Math.min(WG_STAGES.length,st.level+1);
+  st.kisten=[];st.queue=waageKistenListe(st.level,st.seed);st.anker={};
+  st.verladen=0;st.winkel=0;st.omega=0;st.tk=0;st.sim=null;st.verlorenIdx=-1;st.status='spiel';
+}
+// Ruhelage kompakt (nur ganze Zahlen und Kennungen) und zurück
+function waagePack(st,n){
+  return{n,l:st.level,t:st.turnIdx,d:st.drops,v:st.verladen,gv:st.gesamtVerladen,s:st.status,
+    w:Math.round(st.winkel*1000),k:st.tk,vi:st.verlorenIdx,an:{...st.anker},
+    b:st.kisten.map(b=>[Math.round(b.x*WG_Q),Math.round(b.y*WG_Q),WG_TYP_LISTE.indexOf(b.typ),b.g,
+      b.anker==null?-1:st.ids.indexOf(b.anker),st.ids.indexOf(b.wer)])};
+}
+function waageEntpack(st,P){
+  st.level=P.l;st.turnIdx=P.t;st.drops=P.d;st.verladen=P.v;st.gesamtVerladen=P.gv;st.status=P.s;
+  st.winkel=P.w/1000;st.omega=0;st.tk=P.k;st.verlorenIdx=P.vi;st.anker={...(P.an||{})};st.sim=null;
+  st.queue=waageKistenListe(P.l,st.seed).slice(P.v);
+  st.kisten=(P.b||[]).map(a=>{const typ=WG_TYP_LISTE[a[2]]||'norm',T=WG_TYPEN[typ];
+    return{x:a[0]/WG_Q,y:a[1]/WG_Q,w:T.w,h:T.h,g:a[3],typ,anker:a[4]<0?null:st.ids[a[4]],wer:st.ids[a[5]]||null,vx:0,vy:0,flug:false};});
 }
 
-/* ── SPIEL-CONTROLLER (Kran-Animation, Schaukel-Physik, 6/8/10-Slot-Rendering) ── */
+// Bot: probiert Abwurf-Zeitpunkte über eine Kranfahrt hin und zurück und nimmt den ruhigsten.
+// ab = Kran-Ticks, die schon vergangen sind (der Bot wirft nie in die Vergangenheit).
+// profil.waageFehler: Anteil der Züge, in denen er einen schlechteren Zeitpunkt nimmt; profil.zitter: Ticks Streuung;
+// profil.spanne: Anteil einer Kranfahrt, der durchsucht wird (Standard 1; 0,5 ist eine Fahrt über das ganze Deck).
+function waageBewerte(st,wer,p){
+  const c=waageKlon(st);if(!waageAbwurf(c,wer,p))return 1e9;
+  waageBisRuhe(c);
+  if(c.status==='gekippt'||c.status==='ueberbord')return 1e6;
+  const cfg=waageStage(c.level);let s=Math.abs(c.winkel)/cfg.maxKipp*10;
+  for(const b of c.kisten){const rand=cfg.deckHalb-(Math.abs(b.x)+b.w/2);if(rand<24)s+=(24-rand)*0.25;s+=b.y/24*0.4;}
+  return s;
+}
+function waageBotZug(st,wer,profil,rnd,ab){
+  rnd=rnd||Math.random;ab=Math.max(0,Math.floor(ab||0));profil=profil||{};
+  const per=Math.ceil(waageKranTicks(st.level)*(profil.spanne||1)),N=profil.proben||28,start=ab+8;
+  const kand=[];
+  for(let i=0;i<N;i++){const p=start+Math.floor(i*per/N);kand.push({p,s:waageBewerte(st,wer,p)+0.6*i/N});}   // früher ist bei Gleichstand besser
+  kand.sort((a,b)=>a.s-b.s||a.p-b.p);
+  let wahl=kand[0];
+  const f=profil.waageFehler!=null?profil.waageFehler:0.15;
+  if(kand.length>1&&rnd()<f)wahl=kand[Math.min(kand.length-1,1+Math.floor(rnd()*Math.min(6,kand.length-1)))];
+  const z=profil.zitter||0;
+  return Math.max(ab,wahl.p+(z?Math.round((rnd()*2-1)*z):0));
+}
+// Bot ankert gelegentlich: die liegende Kiste, die dem tiefen Rand am nächsten ist, wenn es eng wird
+function waageBotAnker(st,wer){
+  if((st.anker[wer]||0)>=WG_ANKER||st.sim||st.status!=='spiel')return -1;
+  const cfg=waageStage(st.level),wk=st.winkel;let best=-1,bs=0;
+  st.kisten.forEach((b,i)=>{if(b.anker!=null)return;
+    const rand=cfg.deckHalb-(Math.abs(b.x)+b.w/2),tief=(b.x>0)===(wk>0)&&Math.abs(wk)>cfg.maxKipp*0.3;
+    const s=(rand<30?30-rand:0)+(tief?Math.abs(b.x)/20:0);if(s>bs){bs=s;best=i;}});
+  return bs>=6?best:-1;
+}
+// Bot-Stärken je Kader (solo.js: Pieps, Kuno, Flinka, Robo, Omega); gemessen mit _tests/fracht_bot_lauf.js
+const WG_BOT_PROFIL=[null,{waageFehler:0.6,zitter:24,anker:0.3},{waageFehler:0.15,zitter:6,anker:1},{waageFehler:0.35,zitter:14,anker:0.6},
+  {waageFehler:0.08,zitter:4,anker:1},{waageFehler:0,zitter:0,anker:1}];
+
+/* ── SPIEL-CONTROLLER (Netz, Anzeige mit eigenem Physiklauf, Kran, Abwurf, Ankern, Zeichnung) ── */
 const WG_KISTEN_COL={1:'#3ddc97',2:'#5aa7ff',3:'#ffb454',4:'#b493ff'};
-const WG_UNIT_H=24;
+const WG_TICK_MS=1000/60;
+const wgKisten=n=>n+(n===1?' Kiste':' Kisten');       // im Kindertext heißt es immer „Kiste“
 
 const gWaage={
-  title:'⚖️ Fracht-Waage',
+  title:'🚢 Frachtschiff',                             // v16.86: neuer Name (Bestmarke allein unter 'fracht', alte 'container' zählen nicht: anderes Spiel)
   st:null,raf:0,over:false,
-  winkel:0,omega:0,kranPx:WG_W/2-54,zielSlot:2,fall:null,
-  schiffX:0,auslauf:false,hoverSlot:-1,t0:0,
-
+  kranPx:WG_W/2,schiffX:0,auslauf:false,einfahrt:false,visWinkel:0,
   L:null,gen:0,logik:null,angewandt:0,gesendet:-1,loop:0,stGen:-1,
+  zugStart:0,zugBereit:false,kranHalt:null,acc:0,lastTs:0,wunsch:{},werftWarte:0,werftP:-1,fristP:-1,gleit:null,altRaum:false,
+  sinkY:0,ankerZeig:0,geist:null,
+  einrasten:true,                                      // Prüfschalter: false nur in Gegenproben (Anzeige rastet dann nicht auf die Ruhelage des Gastgebers ein)
   leiter(){return isHost?(myG&&myG.id==='waage'?myG:null):(players['0']&&players['0'].id==='waage'?players['0']:null);},
-  zuege(){const L=this.leiter();return (L&&L.zuege)||[];},
+  ev(){const L=this.leiter();return (L&&L.ev)||[];},
   init(){
-    this.over=false;this.st=null;this.angewandt=0;this.gesendet=-1;this.stGen=-1;
+    this.over=false;this.st=null;this.angewandt=0;this.gesendet=-1;this.stGen=-1;this.wunsch={};this.werftWarte=0;this.werftP=-1;
+    this.fristP=-1;this.gleit=null;this.zeigeAltRaum(false);
     if(isHost){
       this.gen++;const seed=Math.floor(Math.random()*1e9);
-      this.L={id:'waage',gen:this.gen,seed,ids:orderIds(),zuege:[]};
+      this.L={id:'waage',gen:this.gen,seed,ids:orderIds(),fr:2,ev:[],ruhe:null};
       this.logik=waageNeu(this.L.ids,seed,1);
-      publishG({...this.L,zuege:[]});
-    }else publishG({id:'waage',gen:0,zug:null});
+      publishG({...this.L,ev:[]});
+    }else publishG({id:'waage',gen:0,fr:2});
     $('wg-info').textContent='Gleich geht es los …';$('wg-stand').innerHTML='';
     this.bindInputs();this.hinweis();
     clearInterval(this.loop);this.loop=setInterval(()=>this.takt(),200);
@@ -243,397 +293,398 @@ const gWaage={
     const loop=(ts)=>{this.schrittAnim(ts);this.zeichne(ts);this.raf=requestAnimationFrame(loop);};
     this.raf=requestAnimationFrame(loop);
   },
-  // Anzeige-Zustand aus Seed und Mitspielern aufbauen (auf allen Geräten gleich)
+  // Anzeige aus Seed und Mitspielern aufbauen; wer später kommt, steigt an der letzten Ruhelage ein
   starteAnzeige(L){
-    this.st=waageNeu(L.ids,L.seed,1);this.angewandt=0;this.gesendet=-1;this.over=false;this.winkel=0;this.omega=0;
-    const z=waageGueltigeZuege(this.st);
-    this.zielSlot=z.length?z[0].slot:0;
-    this.kranPx=this.paketCenterX(this.zielSlot,this.st.queue[0]);
-    this.fall=null;this.schiffX=0;this.auslauf=false;this.hoverSlot=-1;
-    this.t0=performance.now();Saft.reset();this.updateHud();
+    this.st=waageNeu(L.ids,L.seed,1);this.angewandt=0;this.gesendet=-1;this.over=false;this.auslauf=false;this.einfahrt=false;
+    this.schiffX=0;this.kranHalt=null;this.wunsch={};this.sinkY=0;this.visWinkel=0;this.acc=0;this.geist=null;this.fristP=-1;this.gleit=null;
+    if(L.ruhe&&L.ruhe.n<=(L.ev||[]).length){waageEntpack(this.st,L.ruhe);this.angewandt=L.ruhe.n;
+      if(this.st.status==='schiff_voll')waageNaechstesSchiff(this.st);}
+    Saft.reset();
+    if(this.st.status==='spiel'){this.zugStart=performance.now();this.zugBereit=true;}
+    else{this.zugBereit=false;this.over=true;}
+    this.updateHud();
   },
   takt(){
     const L=this.leiter();if(!L||!L.ids)return;
+    // v16.87 (Prüfer 2): Gastgeber mit älterer Arena (Rasterspiel, Zustand ohne fr und ev): Satz statt Feld, kein Wunsch
+    if(!isHost&&!(L.fr>=2&&Array.isArray(L.ev))){if(!this.altRaum){this.st=null;this.zeigeAltRaum(true);}return;}
+    if(this.altRaum)this.zeigeAltRaum(false);
     if(!this.st||this.stGen!==L.gen){this.stGen=L.gen;this.starteAnzeige(L);}
     if(isHost)this.leite();
-    this.nachspielen();
+    const E=this.ev();                                 // eigener Abwurf-Wunsch überholt (ein anderes Kind hat inzwischen abgeworfen): Kran läuft weiter
+    if(this.gesendet>=0&&E.length>this.gesendet&&E.slice(this.gesendet).some(e=>e.p!=null&&e.w!==myJid)){this.gesendet=-1;this.kranHalt=null;}
+    this.fristPruefen();
     this.updateHud();
   },
-  // Host: Zug des Spielers am Zug annehmen; wer den Raum verlassen hat, dessen Platz zieht die Werft sicher
+  zeigeAltRaum(an){
+    this.altRaum=an;
+    const g=$('g-waage');if(g&&g.classList)g.classList.toggle('wg-alt',an);
+    if(!an)return;
+    $('wg-info').textContent='Der Raum hat eine ältere Arena. Bitte dort aktualisieren.';$('wg-stand').innerHTML='';
+    const ab=$('wg-abwurf');if(ab){ab.disabled=true;ab.classList.toggle('an',false);}
+  },
+  kranTicks(){if(this.kranHalt!=null)return this.kranHalt;return this.zugBereit?Math.max(0,Math.floor((performance.now()-this.zugStart)/WG_TICK_MS)):0;},
+  ruhtAnzeige(){const st=this.st;return !!st&&!st.sim&&!this.auslauf&&!this.einfahrt&&!this.over&&st.status==='spiel'&&this.angewandt===this.ev().length;},
+  kannAbwurf(){return this.ruhtAnzeige()&&this.zugBereit&&this.st.ids[this.st.turnIdx]===myJid&&this.gesendet!==this.ev().length;},
+  // Zeitlimit je Zug (Prüfer 14): gilt nur, wenn mindestens zwei Kinder (ohne Bot) mitspielen; allein und mit Bot wartet niemand
+  fristAktiv(){const st=this.st;return !!st&&st.ids.filter(j=>j!=='bot').length>1;},
+  fristRest(){                                         // Anteil der Ankündigung, der noch bleibt (1 … 0), sonst null
+    if(!this.fristAktiv()||!this.kannAbwurf())return null;
+    const t=this.kranTicks();return t<WG_FRIST-WG_HINWEIS?null:Math.max(0,(WG_FRIST-t)/WG_HINWEIS);
+  },
+  // Nach WG_FRIST wirft das eigene Gerät: an der ruhigsten Stelle der nächsten Fahrt über das Deck (wie der fehlerfreie Bot)
+  fristPruefen(){
+    if(!this.fristAktiv()||!this.kannAbwurf()){this.fristP=-1;return;}
+    const t=this.kranTicks();if(t<WG_FRIST){this.fristP=-1;return;}
+    if(!(this.fristP>=0))this.fristP=waageBotZug(this.st,myJid,{waageFehler:0,spanne:0.5,proben:16},null,t);
+    if(t>=this.fristP){const p=this.fristP;this.fristP=-1;this.abwurf(p);}
+  },
+
+  /* Gastgeber: Wünsche annehmen, prüfen, anhängen */
+  veroeffentliche(){publishG({...this.L,ev:this.L.ev.slice()});},
+  annehmen(wer,p){
+    const lg=this.logik;if(!lg||!this.L||lg.status!=='spiel'||lg.ids[lg.turnIdx]!==wer)return false;
+    p=Math.floor(+p);if(!waageAbwurf(lg,wer,p))return false;
+    waageBisRuhe(lg);                                  // rechnet sofort bis zur Ruhe (unabhängig von der Bildrate)
+    this.L.ev.push({w:wer,p});
+    this.L.ruhe=waagePack(lg,this.L.ev.length);
+    if(lg.status==='schiff_voll')waageNaechstesSchiff(lg);
+    this.veroeffentliche();return true;
+  },
+  ankerErlaubt(wer,i){return waageKannAnkern(this.logik,wer,i);},   // der Gastgeber prüft Zustand und Vorrat
+  annehmenAnker(wer,i){
+    const lg=this.logik;if(!lg||!this.L||!this.ankerErlaubt(wer,i))return false;
+    waageAnkerSetzen(lg,wer,i);
+    this.L.ev.push({w:wer,a:i});this.veroeffentliche();return true;
+  },
   leite(){
-    const lg=this.logik;if(!lg||lg.status!=='spiel')return;
-    const wer=lg.ids[lg.turnIdx];
-    const g=players[wer];
-    if(wer!==myJid&&wer!=='bot'&&g&&g.id==='waage'&&g.gen===this.L.gen&&g.zug&&g.zug.n===this.L.zuege.length)this.annehmen(wer,g.zug.slot);
-    else if(wer!=='bot'&&!roster.some(([j])=>j===wer))this.annehmen(wer,waageBotZug(lg,{waageFehler:0}));
-  },
-  annehmen(wer,slot){
-    const lg=this.logik;if(!lg||lg.status!=='spiel'||lg.ids[lg.turnIdx]!==wer)return false;
-    if(!waageGueltigeZuege(lg).some(z=>z.slot===slot))return false;
-    const erg=waageAblegen(lg,slot);if(!erg.ok)return false;
-    if(erg.schiffVoll)waageNaechstesSchiff(lg);
-    this.L.zuege.push({slot,wer});
-    publishG({...this.L,zuege:this.L.zuege.slice()});
-    return true;
-  },
-  // alle: noch nicht gezeigte Züge der Reihe nach mit Kran und Fall nachspielen
-  nachspielen(){
-    if(!this.st||this.fall||this.auslauf||this.over||this.st.status!=='spiel')return;
-    const Z=this.zuege();
-    if(this.angewandt<Z.length)this.waehleSlot(Z[this.angewandt].slot);
-  },
-  // eigener Tipp: Host nimmt direkt an, Mitspieler senden den Wunsch
-  tippeSlot(s){
-    if(!this.kannLegen())return;
-    const k=this.st.queue[0];if(!k)return;
-    if(!waageGueltigeZuege(this.st,k).some(z=>z.slot===s)){Klang.daneben();toast('Hier passt dieser Container nicht hin!');return;}
-    const n=this.zuege().length;if(this.gesendet===n)return;this.gesendet=n;
-    if(isHost)this.annehmen(myJid,s);
-    else publishG({id:'waage',gen:this.leiter().gen,zug:{n,slot:s}});
-  },
-
-  layout(){return waageLayout(this.st?this.st.slots:6);},
-
-  paketCenterX(slot,kiste){
-    const L=this.layout();
-    const span=(kiste&&kiste.span)||1;
-    if(span===2&&slot+1<L.slots)return WG_W/2+(L.dx[slot]+L.dx[slot+1])/2;
-    return WG_W/2+L.dx[Math.max(0,Math.min(L.slots-1,slot))];
-  },
-
-  naechsterGueltigerSlot(xPx){
-    const zuege=waageGueltigeZuege(this.st);
-    if(!zuege.length)return -1;
-    const k=this.st.queue[0];
-    let best=zuege[0].slot,bd=1e9;
-    for(const z of zuege){
-      const cx=this.paketCenterX(z.slot,k);
-      const d=Math.abs(xPx-cx);
-      if(d<bd){bd=d;best=z.slot;}
+    const lg=this.logik,L=this.L;if(!lg||!L)return;
+    const n=L.ev.length;
+    // Wunsch mit Nummer w gilt, solange seit w nur Anker dazukamen (v16.87: auch für Anker, Hinweis Antigravity:
+    // zwei Kinder ankern im selben Takt). Doppelt zählt nichts: eine geankerte Kiste lässt sich nicht noch einmal ankern.
+    const frisch=w=>Number.isInteger(w)&&w>=0&&w<=n&&L.ev.slice(w).every(e=>e.a!=null);
+    for(const jid of lg.ids){
+      if(jid===myJid||jid==='bot')continue;const g=players[jid];
+      if(!g||g.id!=='waage'||g.gen!==L.gen)continue;
+      if(g.an&&frisch(g.an.n)&&this.annehmenAnker(jid,g.an.i))return;
+      if(g.zug&&g.zug.p!=null&&frisch(g.zug.n)&&lg.ids[lg.turnIdx]===jid&&this.annehmen(jid,g.zug.p))return;
     }
+    // Die Werft wirft ab für: wer den Raum verlassen hat, ein Gerät mit alter Fassung (ohne fr) und, als Rückhalt zum
+    // Zeitlimit des Geräts, ein Gerät, das nach WG_FRIST_HOST still blieb; jeweils sobald die Anzeige ruht
+    if(lg.status!=='spiel')return;
+    const wer=lg.ids[lg.turnIdx];if(wer===myJid||wer==='bot')return;
+    const g=players[wer],weg=!roster.some(([j])=>j===wer),alt=!!(g&&g.id==='waage'&&!g.fr);
+    const stumm=this.fristAktiv()&&this.zugBereit&&this.kranTicks()>=WG_FRIST_HOST;
+    if(!(weg||alt||stumm)||!this.ruhtAnzeige()){this.werftWarte=0;this.werftP=-1;return;}
+    if(!this.werftWarte){this.werftWarte=performance.now()+1500;this.werftP=-1;return;}
+    if(performance.now()<this.werftWarte)return;
+    if(!(this.werftP>=0))this.werftP=waageBotZug(lg,wer,{waageFehler:0},null,this.kranTicks());
+    if(this.kranTicks()<this.werftP)return;            // wirft, wenn der Kran dort ist (kein Sprung des Krans)
+    const p=this.werftP;this.werftWarte=0;this.werftP=-1;this.annehmen(wer,p);
+  },
+
+  /* Eingaben: nur Abwurf (Knopf, Leertaste, Eingabe) und Antippen einer Kiste (Anker) */
+  sendeWunsch(){publishG({id:'waage',gen:this.leiter().gen,fr:2,...this.wunsch});},
+  abwurf(pFest){                                       // pFest: Abwurfstelle des Zeitlimits (fristPruefen), sonst jetzt
+    if(!this.kannAbwurf())return;
+    const p=pFest!=null?pFest:this.kranTicks(),n=this.ev().length;
+    this.gesendet=n;this.kranHalt=p;Klang.tipp();
+    if(isHost)this.annehmen(myJid,p);
+    else{this.wunsch.zug={n,p};this.sendeWunsch();}
+  },
+  ankerTipp(i){
+    if(!this.ruhtAnzeige())return;
+    if(!waageKannAnkern(this.st,myJid,i)){Klang.daneben();return;}
+    const n=this.ev().length;
+    if(isHost)this.annehmenAnker(myJid,i);
+    else{this.wunsch.an={n,i};this.sendeWunsch();}
+  },
+  // Kiste unter dem Finger (Feldkoordinaten) oder -1; die Trefferfläche ist mindestens 44 CSS-Pixel groß
+  kisteBei(fx,fy,massstab){
+    const st=this.st;if(!st)return -1;
+    const th=this.visWinkel*Math.PI/180,c=Math.cos(th),s=Math.sin(th);
+    const dx=fx-(WG_W/2+this.schiffX),dy=fy-WG_PIVOT_Y,lx=dx*c+dy*s,ly=-dx*s+dy*c;
+    let best=-1,bd=1e9;
+    st.kisten.forEach((b,i)=>{
+      if(b.y<-20)return;
+      const pad=Math.max(3,(44/(massstab||1)-Math.min(b.w,b.h))/2);
+      const x0=b.x-b.w/2-pad,x1=b.x+b.w/2+pad,y1=-WG_DECK_Y-b.y+pad,y0=-WG_DECK_Y-b.y-b.h-pad;
+      if(lx<x0||lx>x1||ly<y0||ly>y1)return;
+      const d=Math.abs(lx-b.x)+Math.abs(ly-(-WG_DECK_Y-b.y-b.h/2));if(d<bd){bd=d;best=i;}});
     return best;
   },
-
   bindInputs(){
     this.bindKeys();                                   // fein A11: Tasten bei jedem Start neu, destroy() meldet sie ab
     const cv=$('wg-cv');if(!cv||cv.dataset.bound)return;
     cv.dataset.bound='1';
-    const xVonEvent=e=>{
-      const r=cv.getBoundingClientRect();
-      return(e.clientX-r.left)*(WG_W/r.width);
-    };
-    cv.addEventListener('pointermove',e=>{
-      if(!this.kannLegen()){this.hoverSlot=-1;return;}
-      const s=this.naechsterGueltigerSlot(xVonEvent(e));
-      if(s>=0){this.hoverSlot=s;this.zielSlot=s;}
+    cv.addEventListener('pointerdown',e=>{             // Tippen ins Feld bewegt den Kran nie; es ankert nur eine getroffene Kiste
+      const r=cv.getBoundingClientRect(),m=r.width/WG_W;
+      const i=this.kisteBei((e.clientX-r.left)/m,(e.clientY-r.top)/m,m);
+      if(i>=0)this.ankerTipp(i);
     });
-    cv.addEventListener('pointerleave',()=>{this.hoverSlot=-1;});
-    cv.addEventListener('pointerdown',e=>{
-      if(!this.kannLegen())return;
-      const s=this.naechsterGueltigerSlot(xVonEvent(e));
-      if(s>=0)this.tippeSlot(s);
-    });
+    const ab=$('wg-abwurf');
+    if(ab&&ab.addEventListener)ab.addEventListener('pointerdown',e=>{e.preventDefault();this.abwurf();});
+    const av=$('wg-anker');
+    if(av&&av.addEventListener)av.addEventListener('pointerdown',()=>{this.ankerZeig=performance.now();});   // zeigt, welche Kisten sich ankern lassen
   },
-  // fein A11 (Betatest #14): vorher hing der Tasten-Hörer hinter dem Guard cv.dataset.bound; destroy() meldet
-  // ihn ab, also war ab dem Rückspiel die Tastatur tot. Jetzt eigene Anmeldung, Muster leucht.js bindKeys().
   bindKeys(){
     if(this._onKey)return;
     this._onKey=e=>{
-      if(game!==gWaage||!this.kannLegen())return;
-      const zuege=waageGueltigeZuege(this.st).map(z=>z.slot);
-      if(!zuege.length)return;
-      if(e.key==='ArrowLeft'){
-        const idx=zuege.indexOf(this.zielSlot);
-        this.zielSlot=zuege[Math.max(0,(idx<0?0:idx)-1)];e.preventDefault();
-      }else if(e.key==='ArrowRight'){
-        const idx=zuege.indexOf(this.zielSlot);
-        this.zielSlot=zuege[Math.min(zuege.length-1,(idx<0?0:idx)+1)];e.preventDefault();
-      }else if(e.key===' '||e.key==='Enter'){
-        if(zuege.includes(this.zielSlot))this.tippeSlot(this.zielSlot);
-        else this.tippeSlot(zuege[0]);
-        e.preventDefault();
-      }
+      if(game!==gWaage)return;
+      if(e.key===' '||e.key==='Enter'){if(this.kannAbwurf()){this.abwurf();e.preventDefault();}}
     };
     window.addEventListener('keydown',this._onKey);
   },
-
-  kannLegen(){return !this.over&&!this.fall&&!this.auslauf&&this.st&&this.st.status==='spiel'&&this.angewandt===this.zuege().length&&this.st.ids[this.st.turnIdx]===myJid;},
-
-  waehleSlot(s){
-    if(this.fall||this.auslauf||this.over||this.st.status!=='spiel')return;
-    const k=this.st.queue[0];if(!k)return;
-    const treffer=waageGueltigeZuege(this.st,k).find(z=>z.slot===s);
-    if(!treffer){Klang.daneben();toast('Hier passt dieser Container nicht hin!');return;}
-    this.zielSlot=s;
-    this.fall={slot:s,y0:treffer.y0,kiste:k,y:82,vy:0,phase:'fahren'};
-    Klang.tipp();
-  },
-
-  kisteAufgesetzt(slot){
-    const erg=waageAblegen(this.st,slot);
-    if(!erg.ok)return;
-    this.angewandt++;
-    const k=erg.kiste;
-    const arm=k.span===2?(waageArm(slot,this.st.slots)+waageArm(slot+1,this.st.slots))/2:waageArm(slot,this.st.slots);
-    this.omega+=arm*k.g*(this.st.slots>=10?0.18:0.28);
-    const fx=this.paketCenterX(slot,k),fy=242-(k.y0+k.hoch)*WG_UNIT_H;
-    Saft.funken(fx,fy,k.anker?'#ffd166':(WG_KISTEN_COL[k.g]||'#5aa7ff'),15,3.2,24);
-    if(erg.gekippt){
-      Klang.kippen();Saft.schuettel(7);
-      this.over=true;BotFig.pech(erg.wer);this.updateHud();
-      setTimeout(()=>{
-        if(game!==gWaage)return;
-        if((typeof soloAllein!=='undefined'&&soloAllein)){                      // v16.55: allein „du“ und Bestmarke Container
-          const n=this.st.gesamtVerladen-1,b=alleinBestmarke('container',n,x=>x+' Container');
-          showOverlay('✨ Fast! Schiff geschaukelt!','Du hast '+n+' Container sicher verladen (Schiff '+this.st.level+' von '+WG_STAGES.length+'). '+b.text,'🔁 Noch mal');
-          return;}
-        showOverlay('✨ Fast! Schiff geschaukelt!',
-          `Zusammen ${this.st.gesamtVerladen-1} Container sicher verladen (Schiff ${this.st.level}\u00A0von\u00A0${WG_STAGES.length}).`,
-          '🔁 Nochmal zusammen!');
-      },950);
-      return;
-    }
-    Klang.container();
-    if(erg.gewonnen){
-      Klang.punkt();Saft.funken(WG_W/2,210,'#ffd166',38,5,38);
-      this.over=true;this.updateHud();BotFig.reagiere('jubel',2200);
-      setTimeout(()=>{
-        if(game!==gWaage)return;
-        if((typeof soloAllein!=='undefined'&&soloAllein)){
-          const n=this.st.gesamtVerladen,b=alleinBestmarke('container',n,x=>x+' Container');
-          showOverlay(`🏆 Alle ${WG_STAGES.length} Schiffe sicher im Hafen!`,`Du hast ${n} Container perfekt ausbalanciert! `+b.text,'🔁 Noch mal');
-          return;}
-        showOverlay(`🏆 Alle ${WG_STAGES.length} Schiffe sicher im Hafen!`,
-          `Zusammen ${this.st.gesamtVerladen} Container perfekt ausbalanciert!`,
-          '🔁 Nochmal zusammen!');
-      },900);
-      return;
-    }
-    if(erg.schiffVoll){
-      Klang.horn();Saft.funken(WG_W/2,220,'#3ddc97',26,4.2,32);
-      BotFig.reagiere('jubel',1600);
-      this.auslauf=true;
-      const nextCfg=waageStage(this.st.level+1);
-      toast(`🚢 Schiff ${this.st.level} voll! Nächstes: ${nextCfg.name} (${nextCfg.slots} Plätze) …`);
-      this.updateHud();
-      setTimeout(()=>{
-        if(game!==gWaage||this.over)return;
-        waageNaechstesSchiff(this.st);
-        const z=waageGueltigeZuege(this.st);
-        this.zielSlot=z.length?z[0].slot:0;
-        this.winkel=0;this.omega=0;this.schiffX=-WG_W*0.8;this.auslauf=false;
-        this.updateHud();
-      },1350);
-      return;
-    }
-    // Falls nächstes Paket ein 2er ist, sicherstellen, dass zielSlot gültig ist
-    const z=waageGueltigeZuege(this.st);
-    if(z.length&&!z.some(x=>x.slot===this.zielSlot))this.zielSlot=z[0].slot;
-    this.updateHud();
-  },
-
-  // fein (Malpunkt, Tafel 14): Hinweis je Gerät ohne „·“ als Trenner (der Text in shell.html wird hier überschrieben)
   hinweis(){const g=$('g-waage'),h=g&&g.querySelector&&g.querySelector('.hint');if(!h)return;
     const pc=typeof matchMedia==='function'&&matchMedia('(hover: hover) and (pointer: fine)').matches;
-    h.textContent=(pc?'← → wählt den Platz, die Leertaste lässt los. Klicken geht auch.':'Tippe links oder rechts der Brücke.')
-      +' ↔ belegt 2 Plätze. ↕ stapelt 2 hoch, das kippelt mehr.';},
+    h.textContent=pc?'Leertaste: Abwurf':'';},
+
+  /* Anzeige: Einträge der Reihe nach, Abwürfe mit eigenem Physiklauf, danach Einrasten auf die Ruhelage */
+  nachspielen(){
+    const st=this.st,L=this.leiter();if(!st||!L||this.over||this.auslauf||this.einfahrt||st.sim)return;
+    if(st.status==='schiff_voll'){this.starteAuslauf();return;}
+    if(st.status!=='spiel')return;
+    const E=L.ev||[];if(this.angewandt>=E.length)return;
+    const e=E[this.angewandt],R=L.ruhe;
+    if(e.a!=null){                                     // Anker: sofort, der Gastgeber hat Vorrat und Zustand geprüft
+      const b=st.kisten[e.a];
+      if(b&&b.anker==null){waageAnkerSetzen(st,e.w,e.a);Klang.tipp();
+        Saft.funken(WG_W/2+this.schiffX+b.x,WG_PIVOT_Y-WG_DECK_Y-b.y-b.h/2,colorOf(e.w),12,2.6,20);}
+      this.angewandt++;this.updateHud();return;
+    }
+    const weitere=E.slice(this.angewandt+1).some(x=>x.p!=null);
+    if(weitere&&R&&R.n>this.angewandt+1){              // mehrere Abwürfe liegen an: zur letzten Ruhelage springen
+      waageEntpack(st,R);this.angewandt=R.n;this.ruheErreicht();return;}
+    if(e.w===myJid){this.kranHalt=null;}
+    const kr=waageAbwurf(st,e.w,e.p);
+    if(!kr){if(R&&R.n>this.angewandt){waageEntpack(st,R);this.angewandt=R.n;this.ruheErreicht();}return;}
+    this.kranHalt=null;this.gesendet=-1;this.zugBereit=false;this.acc=0;this.geist=null;this.fristP=-1;
+    // v16.87 (Prüfer 13): Steht der Kran dieser Anzeige woanders (fremder Abwurf, eigene Uhr), gleitet er hin, statt zu
+    // springen; die Kiste hängt so lange unter ihm, die Physik beginnt danach (alle Geräte rechnen dieselbe Bahn)
+    const ziel=WG_W/2+kr.x;
+    if(Math.abs(ziel-this.kranPx)>0.5){this.gleit={von:this.kranPx,nach:ziel,t0:performance.now()};this.acc=-WG_GLEIT_MS;}
+    else{this.kranPx=ziel;this.gleit=null;}
+    this.updateHud();
+  },
+  zugFertig(){
+    this.angewandt++;
+    const L=this.leiter(),R=L&&L.ruhe;
+    if(this.einrasten&&R&&R.n===this.angewandt)waageEntpack(this.st,R);
+    this.ruheErreicht();
+  },
+  ruheErreicht(){
+    const st=this.st;this.kranHalt=null;
+    if(st.status==='gekippt'||st.status==='ueberbord'){this.verloren();return;}
+    if(st.status==='gewonnen'){this.gewonnen();return;}
+    if(st.status==='schiff_voll'){this.starteAuslauf();return;}
+    this.zugStart=performance.now();this.zugBereit=true;this.updateHud();
+  },
+  starteAuslauf(){
+    if(this.auslauf)return;
+    const st=this.st;this.auslauf=true;this.zugBereit=false;
+    Klang.horn();Saft.funken(WG_W/2,220,'#3ddc97',26,4.2,32);BotFig.reagiere('jubel',1600);
+    const nx=waageStage(st.level+1);
+    toast(`🚢 Schiff ${st.level} voll! Nächstes: ${nx.name} …`);
+    this.updateHud();
+    setTimeout(()=>{
+      if(game!==gWaage||this.over||this.st!==st)return;
+      waageNaechstesSchiff(st);this.visWinkel=0;this.schiffX=-WG_W*0.8;this.auslauf=false;
+      this.einfahrt=true;                              // der Zug beginnt erst, wenn das neue Schiff unter dem Kran liegt (schrittAnim)
+    },1350);
+  },
+  verloren(){
+    if(this.over)return;
+    const st=this.st;this.over=true;this.zugBereit=false;this.sinkY=0;
+    Klang.kippen();Saft.schuettel(7);
+    BotFig.pech(st.ids[(st.turnIdx+st.ids.length-1)%st.ids.length]);   // wer zuletzt abgeworfen hat
+    this.updateHud();
+    const titel=st.status==='ueberbord'?'🌊 Eine Kiste ist über Bord!':'✨ Fast! Das Schiff ist gekentert!';
+    setTimeout(()=>{
+      if(game!==gWaage||this.st!==st)return;
+      const n=st.gesamtVerladen-1;
+      if((typeof soloAllein!=='undefined'&&soloAllein)){
+        const b=alleinBestmarke('fracht',n,wgKisten);
+        showOverlay(titel,'Du hast '+wgKisten(n)+' sicher verladen (Schiff '+st.level+'\u00A0von\u00A0'+WG_STAGES.length+'). '+b.text,'🔁 Noch mal');
+        return;}
+      showOverlay(titel,`Zusammen ${wgKisten(n)} sicher verladen (Schiff ${st.level} von ${WG_STAGES.length}). Es geht von vorn los.`,'🔁 Nochmal zusammen!');
+    },1600);
+  },
+  gewonnen(){
+    if(this.over)return;
+    const st=this.st;this.over=true;this.zugBereit=false;
+    Klang.punkt();Saft.funken(WG_W/2,210,'#ffd166',38,5,38);BotFig.reagiere('jubel',2200);this.updateHud();
+    setTimeout(()=>{
+      if(game!==gWaage||this.st!==st)return;
+      const n=st.gesamtVerladen;
+      if((typeof soloAllein!=='undefined'&&soloAllein)){
+        const b=alleinBestmarke('fracht',n,wgKisten);
+        showOverlay(`🏆 Alle ${WG_STAGES.length} Schiffe sicher im Hafen!`,`Du hast ${wgKisten(n)} sicher verladen! `+b.text,'🔁 Noch mal');
+        return;}
+      showOverlay(`🏆 Alle ${WG_STAGES.length} Schiffe sicher im Hafen!`,`Zusammen ${wgKisten(n)} sicher verladen!`,'🔁 Nochmal zusammen!');
+    },900);
+  },
+
   updateHud(){
     if(!this.st)return;
-    const st=this.st,cfg=waageStage(st.level);
-    const wer=st.ids[st.turnIdx];
-    // fein C3: Neigung färbt sich wie die Libelle (Anteil an maxKipp: unter 55 % Mint, bis 82 % Gold, darüber warmes Orange, nie Rot);
-    // Schwellen als Anteil, weil maxKipp je Schiff 18–23° ist (bei 23° also ab 12,7° Gold, ab 18,9° Orange)
-    const kq=Math.abs(st.zielWinkel)/(cfg.maxKipp||WG_MAX_KIPP),kf=kq<0.55?'#3ddc97':(kq<0.82?'#ffd166':'#ff8a5f');
+    const st=this.st,cfg=waageStage(st.level),wer=st.ids[st.turnIdx];
+    // fein C3: Neigung färbt sich wie die Libelle (Anteil an maxKipp: unter 55 % Mint, bis 82 % Gold, darüber warmes Orange, nie Rot)
+    const kq=Math.abs(st.winkel)/(cfg.maxKipp||22),kf=kq<0.55?'#3ddc97':(kq<0.82?'#ffd166':'#ff8a5f');
     $('wg-stand').innerHTML=
       `<span class="lf-pill">🚢 <b>${cfg.name}</b>,&nbsp;Schiff ${st.level}&nbsp;von&nbsp;${WG_STAGES.length}</span>`+
       `<span class="lf-pill">📦 <b>${st.verladen}</b>/${cfg.anzahl}</span>`+
-      `<span class="lf-pill" id="wg-neigung" style="border-color:${kf};color:${kf}">⚖️ <b>${Math.round(Math.abs(st.zielWinkel))}°</b>/${cfg.maxKipp}°</span>`;
-    const k=st.queue[0];
-    const kTyp=k?(k.span===2?' (breit: 2 Plätze!)':(k.hoch===2?' (Turm: 2 hoch!)':(k.anker?' (Anker: stabilisiert!)':''))):'';
-    if(this.over)$('wg-info').textContent='';
-    else if(this.auslauf)$('wg-info').textContent=`${cfg.name} sticht in See!`;
-    else if(wer===myJid)$('wg-info').textContent=`Tippe einen Ladeplatz links oder rechts der Brücke${kTyp}`;
-    else $('wg-info').textContent=nameOf(wer)+' steuert den Kran …';
+      `<span class="lf-pill" id="wg-neigung" style="border-color:${kf};color:${kf}">⚖️ <b>${Math.round(Math.abs(st.winkel))}°</b></span>`;
+    const info=$('wg-info');
+    if(this.over)info.textContent='';
+    else if(this.auslauf)info.textContent=`${cfg.name} sticht in See!`;
+    else if(st.sim)info.textContent='';
+    else if(wer===myJid)info.textContent=st.ids.length>1?(this.fristRest()!=null?'Du bist dran. Gleich hilft die Werft.':'Du bist dran.'):'';
+    else info.textContent=nameOf(wer)+' ist dran.';
+    const ab=$('wg-abwurf');
+    if(ab){const an=this.kannAbwurf();ab.disabled=!an;ab.classList.toggle('an',an);}
+    const av=$('wg-anker');
+    if(av){av.style.visibility=st.ids.includes(myJid)?'visible':'hidden';const frei=WG_ANKER-(st.anker[myJid]||0),h='<span>⚓</span>'.repeat(Math.max(0,frei))+'<span class="weg">⚓</span>'.repeat(Math.max(0,WG_ANKER-frei));
+      if(av.innerHTML!==h)av.innerHTML=h;}
   },
 
   schrittAnim(ts){
     if(!this.st)return;
-    const t=(ts-this.t0)/1000,cfg=waageStage(this.st.level);
-    const k=this.fall?this.fall.kiste:this.st.queue[0];
-    const zielPx=this.paketCenterX(this.fall?this.fall.slot:this.zielSlot,k);
-    this.kranPx+=(zielPx-this.kranPx)*0.24;
-    if(this.auslauf)this.schiffX+=8.2;
-    else this.schiffX+=(0-this.schiffX)*0.12;
-    const welle=Math.sin(t*1.6)*cfg.duenung;
-    const ziel=this.st.status==='gekippt'?(this.st.zielWinkel>0?38:-38):(this.st.zielWinkel+welle);
-    this.omega+=(ziel-this.winkel)*0.075;
-    this.omega*=0.84;
-    this.winkel+=this.omega;
-    if(this.fall){
-      if(this.fall.phase==='fahren'){
-        if(Math.abs(this.kranPx-zielPx)<4){this.kranPx=zielPx;this.fall.phase='fallen';}
-      }else{
-        this.fall.vy+=0.95;this.fall.y+=this.fall.vy;
-        const zielY=258-this.fall.y0*WG_UNIT_H;
-        if(this.fall.y>=zielY){
-          const s=this.fall.slot;this.fall=null;
-          this.kisteAufgesetzt(s);
-        }
-      }
+    let dt=this.lastTs?ts-this.lastTs:WG_TICK_MS;this.lastTs=ts;if(!(dt>0))dt=WG_TICK_MS;if(dt>100)dt=100;
+    this.fristPruefen();
+    this.nachspielen();
+    const st=this.st,cfg=waageStage(st.level);
+    if(this.gleit){                                    // Kran gleitet zur Abwurfstelle (sanft an- und auslaufend)
+      const G=this.gleit,q=Math.min(1,(performance.now()-G.t0)/WG_GLEIT_MS),e=q*q*(3-2*q);
+      this.kranPx=G.von+(G.nach-G.von)*e;if(q>=1)this.gleit=null;
     }
+    if(st.sim){
+      this.acc+=dt;let n=0;
+      while(this.acc>=WG_TICK_MS&&n<6&&st.sim){
+        this.acc-=WG_TICK_MS;n++;
+        const neu=st.kisten[st.kisten.length-1],flogVorher=neu&&neu.flug;
+        const r=waageSchritt(st);
+        if(flogVorher&&neu&&!neu.flug&&r==='lauf'){Klang.container();
+          Saft.funken(WG_W/2+this.schiffX+neu.x,WG_PIVOT_Y-WG_DECK_Y-neu.y,WG_KISTEN_COL[neu.g]||'#5aa7ff',12,2.8,20);}
+        if(r!=='lauf'){this.zugFertig();break;}
+      }
+      this.updateHud();
+    }
+    if(!st.sim&&this.zugBereit&&!this.over&&!this.auslauf){
+      const kr=waageKran(st,this.kranTicks());this.kranPx=WG_W/2+kr.x;
+      this.geist=(cfg.geist&&this.kannAbwurf())?this.geistLage():null;
+    }else this.geist=null;
+    if(this.auslauf)this.schiffX+=8.2;else this.schiffX+=(0-this.schiffX)*0.12;
+    if(this.einfahrt&&Math.abs(this.schiffX)<2){this.schiffX=0;this.einfahrt=false;this.ruheErreicht();}
+    const pause=(!st.sim&&this.zugBereit)?this.kranTicks():0;
+    let ziel=st.winkel+wgWelle(st.tk+pause,cfg.duenung);
+    if(st.status==='gekippt')ziel=st.winkel>0?38:-38;  // legt sich sichtbar ganz über
+    this.visWinkel+=(ziel-this.visWinkel)*(st.status==='gekippt'?0.06:0.5);
+    if(st.status==='ueberbord')this.sinkY+=dt*0.04;
+  },
+  // Schiff 1: wo landet die Kiste, wenn jetzt abgeworfen wird? (Probe am Klon bis zur Landung)
+  geistLage(){
+    const c=waageKlon(this.st);if(!waageAbwurf(c,myJid,this.kranTicks()))return null;
+    const k=c.kisten[c.kisten.length-1];
+    for(let i=0;i<90&&c.sim&&k.flug;i++)if(waageSchritt(c)!=='lauf')break;
+    return k.flug?null:{x:k.x,y:k.y,w:k.w,h:k.h,g:k.g,typ:k.typ};
   },
 
-  zeichneKiste(ctx,cx,bottomY,k,slotW,alpha){
-    const span=k.span||1,hoch=k.hoch||1;
-    const w=span*slotW-8,h=hoch*WG_UNIT_H-3;
-    const col=k.anker?'#ffd166':(WG_KISTEN_COL[k.g]||'#5aa7ff');
+  zeichneKiste(ctx,cx,bottomY,k,alpha,ankerCol){
+    const w=k.w-2,h=k.h-2;
+    const col=WG_KISTEN_COL[k.g]||'#5aa7ff';
     ctx.save();if(alpha!=null)ctx.globalAlpha=alpha;
-    ctx.fillStyle=col;ctx.strokeStyle='#0a1322';ctx.lineWidth=2;
+    ctx.fillStyle=col;ctx.strokeStyle=ankerCol||'#0a1322';ctx.lineWidth=ankerCol?3.5:2;
     ctx.beginPath();ctx.roundRect(cx-w/2,bottomY-h,w,h,5);ctx.fill();ctx.stroke();
-    // Rippen
     ctx.strokeStyle='rgba(255,255,255,0.22)';ctx.lineWidth=1.4;
-    const nRip=span===2?5:3;
-    for(let i=1;i<=nRip;i++){
-      const rx=cx-w/2+(w/(nRip+1))*i;
-      ctx.beginPath();ctx.moveTo(rx,bottomY-h+4);ctx.lineTo(rx,bottomY-4);ctx.stroke();
-    }
-    ctx.fillStyle='#09131c';ctx.font=`900 ${slotW<48?12:14}px system-ui,sans-serif`;
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    const label=k.anker?('⚓'+k.g):(span===2?('↔ '+k.g):(hoch===2?('↕ '+k.g):String(k.g)));
-    ctx.fillText(label,cx,bottomY-h/2+1);
+    const nRip=k.typ==='breit'?5:3;
+    for(let i=1;i<=nRip;i++){const rx=cx-w/2+(w/(nRip+1))*i;ctx.beginPath();ctx.moveTo(rx,bottomY-h+4);ctx.lineTo(rx,bottomY-4);ctx.stroke();}
+    ctx.fillStyle='#09131c';ctx.font='900 13px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    const label=k.typ==='breit'?('↔ '+k.g):(k.typ==='hoch'?('↕ '+k.g):String(k.g));
+    ctx.fillText(ankerCol?'⚓ '+label:label,cx,bottomY-h/2+1);
     ctx.restore();
   },
 
   zeichne(ts){
     const cv=$('wg-cv');if(!cv||!this.st)return;
-    const ctx=cv.getContext('2d'),st=this.st,t=(ts-this.t0)/1000;
-    const L=this.layout();
+    const ctx=cv.getContext('2d'),st=this.st,t=ts/1000,cfg=waageStage(st.level),D=cfg.deckHalb;
     ctx.save();Saft.ruckAnwenden(ctx);
-
     // 1. Hafen-Hintergrund
     const bg=ctx.createLinearGradient(0,0,0,WG_H);
     bg.addColorStop(0,'#0b1122');bg.addColorStop(0.76,'#15213c');bg.addColorStop(1,'#0d2747');
     ctx.fillStyle=bg;ctx.fillRect(0,0,WG_W,WG_H);
-
-    // 2. Gleichgewichts-Libelle (Mint → Gold → warmes Orange, kein Rot)
+    // 2. Libelle (Mint → Gold → warmes Orange, kein Rot)
     const lx=WG_W/2,ly=22,lw=206;
     ctx.fillStyle='rgba(15,22,38,0.82)';ctx.strokeStyle='rgba(90,167,255,0.3)';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.roundRect(lx-lw/2,ly-10,lw,20,10);ctx.fill();ctx.stroke();
     ctx.fillStyle='rgba(61,220,151,0.38)';ctx.fillRect(lx-14,ly-6,28,12);
-    const maxKipp=waageStage(st.level).maxKipp||WG_MAX_KIPP;
-    const ratio=Math.max(-1,Math.min(1,this.winkel/maxKipp));
-    const bx=lx+ratio*(lw/2-11);
+    const ratio=Math.max(-1,Math.min(1,this.visWinkel/cfg.maxKipp)),bx=lx+ratio*(lw/2-11);
     const bCol=Math.abs(ratio)<0.55?'#3ddc97':(Math.abs(ratio)<0.82?'#ffd166':'#ff8a5f');
     Saft.leucht(ctx,bCol,10,()=>{ctx.fillStyle=bCol;ctx.beginPath();ctx.arc(bx,ly,7,0,7);ctx.fill();});
-
-    // Vorschau nächste Kiste oben rechts
-    if(st.queue.length>1){
-      const nk=st.queue[1];
+    // Vorschau: nächste Kiste oben rechts (Form statt Text)
+    const nkIdx=st.sim||!this.zugBereit?0:1;
+    if(st.queue.length>nkIdx){
+      const nk=st.queue[nkIdx];
       ctx.fillStyle='rgba(20,26,41,0.86)';ctx.strokeStyle='rgba(53,65,96,0.9)';ctx.lineWidth=1;
-      ctx.beginPath();ctx.roundRect(WG_W-126,8,116,40,10);ctx.fill();ctx.stroke();
-      ctx.fillStyle='#7d8db0';ctx.font='600 10px system-ui,sans-serif';ctx.textAlign='left';
-      ctx.fillText('DANACH:',WG_W-118,21);
-      const nCol=nk.anker?'#ffd166':(WG_KISTEN_COL[nk.g]||'#5aa7ff');
-      ctx.fillStyle=nCol;ctx.font='800 13px system-ui,sans-serif';
-      ctx.fillText((nk.anker?'⚓ ':'')+'Gew. '+nk.g,WG_W-118,38);
-      // fein C3 (Betatest 2A): Mini-Form statt Text-Kürzel, breit = 2 Kästchen nebeneinander, Turm = 2 übereinander
+      ctx.beginPath();ctx.roundRect(WG_W-92,8,82,40,10);ctx.fill();ctx.stroke();
+      const nCol=WG_KISTEN_COL[nk.g]||'#5aa7ff';
+      ctx.fillStyle='#7d8db0';ctx.font='700 11px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+      ctx.fillText('DANACH',WG_W-84,20);
+      ctx.fillStyle=nCol;ctx.font='800 13px system-ui,sans-serif';ctx.fillText(String(nk.g),WG_W-84,37);
       const mb=13,mh=10,sp=nk.span===2?2:1,ho=nk.hoch===2?2:1,mx=WG_W-18-sp*mb,my=43-ho*mh;
       ctx.strokeStyle='#0a1322';ctx.lineWidth=1.5;
       for(let i=0;i<sp;i++)for(let j=0;j<ho;j++){ctx.fillStyle=nCol;ctx.beginPath();ctx.roundRect(mx+i*mb,my+j*mh,mb-1,mh-1,2);ctx.fill();ctx.stroke();}
-      if(sp===2||ho===2){ctx.fillStyle='#7d8db0';ctx.font='700 11px system-ui,sans-serif';ctx.textAlign='right';
-        ctx.fillText(sp===2?'↔':'↕',mx-4,40);ctx.textAlign='left';}
     }
-
-    // 3. Kran-Schiene + Laufkatze + aktuelle Kiste
-    ctx.fillStyle='#24304c';ctx.fillRect(36,52,WG_W-72,7);
+    // 3. Kran-Schiene, Laufkatze, hängende Kiste
+    ctx.fillStyle='#24304c';ctx.fillRect(WG_W/2-D-10,52,2*D+20,7);
     const kx=this.kranPx,aktivCol=colorOf(st.ids[st.turnIdx]);
     ctx.fillStyle=aktivCol;ctx.beginPath();ctx.roundRect(kx-20,46,40,17,6);ctx.fill();
-    const curK=this.fall?this.fall.kiste:st.queue[0];
-    if(this.fall){
-      ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(kx,63);ctx.lineTo(kx,this.fall.y-(curK.hoch||1)*WG_UNIT_H);ctx.stroke();
-      this.zeichneKiste(ctx,kx,this.fall.y,curK,L.slotW,1);
-    }else if(curK&&st.status==='spiel'&&!this.auslauf){
-      const hK=(curK.hoch||1)*WG_UNIT_H;
-      ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(kx,63);ctx.lineTo(kx,78);ctx.stroke();
-      this.zeichneKiste(ctx,kx,78+hK,curK,L.slotW,1);
-      if(this.kannLegen()){
+    const rest=this.fristRest();                       // Zeitlimit: ein goldener Balken über der Laufkatze schwindet (keine Zahl)
+    if(rest!=null&&rest>0){ctx.fillStyle='#ffd166';ctx.beginPath();ctx.roundRect(kx-20,38,40*rest,5,2.5);ctx.fill();}
+    const haengt=!st.sim&&this.zugBereit&&!this.over&&!this.auslauf&&st.status==='spiel'&&st.queue.length;
+    if(haengt){
+      const k0=st.queue[0],T=WG_TYPEN[k0.typ];
+      ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(kx,63);ctx.lineTo(kx,WG_KRAN_Y);ctx.stroke();
+      this.zeichneKiste(ctx,kx,WG_KRAN_Y+T.h,{...T,g:k0.g,typ:k0.typ},1);
+      if(this.kannAbwurf()){
         ctx.save();ctx.strokeStyle='rgba(90,167,255,0.22)';ctx.lineWidth=2;ctx.setLineDash([5,6]);
-        ctx.beginPath();ctx.moveTo(kx,78+hK+2);ctx.lineTo(kx,256);ctx.stroke();ctx.restore();
+        ctx.beginPath();ctx.moveTo(kx,WG_KRAN_Y+T.h+2);ctx.lineTo(kx,256);ctx.stroke();ctx.restore();
       }
-    }
-
-    // 4. Frachtschiff (dreht sich um die mittlere Brücke!)
+    }else{ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(kx,63);ctx.lineTo(kx,70);ctx.stroke();}
+    // 4. Frachtschiff, dreht sich um die Brücke
     ctx.save();
-    ctx.translate(WG_W/2+this.schiffX,276);
-    ctx.rotate(this.winkel*Math.PI/180);
-
-    // Schiffs-Brücke exakt in der Mitte (sichtbarer Drehpunkt — kein Mittelfeld!)
-    const bw=L.brueckeW-6;
-    ctx.fillStyle='#243554';ctx.strokeStyle='#5aa7ff';ctx.lineWidth=1.8;
-    ctx.beginPath();ctx.roundRect(-bw/2,-56,bw,46,6);ctx.fill();ctx.stroke();
-    ctx.fillStyle='#93c5fd';ctx.fillRect(-bw/2+6,-48,bw-12,10);
-    ctx.fillStyle='#ffd166';ctx.fillRect(-2.5,-68,5,12);
-    ctx.beginPath();ctx.arc(0,-70,3.2,0,7);ctx.fill();
-
-    // Ladeplätze auf Deck markieren + gültiges Hover-Ziel hervorheben
-    const aktiveSpan=(curK&&curK.span)||1;
-    const zuege=this.kannLegen()?waageGueltigeZuege(st):[];
-    const aktivTreffer=zuege.find(z=>z.slot===this.zielSlot);
-    for(let s=0;s<L.slots;s++){
-      const sx=L.dx[s];
-      const markiert=aktivTreffer&&(s===aktivTreffer.slot||(aktiveSpan===2&&s===aktivTreffer.slot+1));
-      ctx.fillStyle=markiert?'rgba(90,167,255,0.24)':'rgba(255,255,255,0.04)';
-      ctx.strokeStyle=markiert?'#5aa7ff':'rgba(125,141,176,0.22)';
-      ctx.lineWidth=markiert?2:1;
-      ctx.beginPath();ctx.roundRect(sx-(L.slotW-8)/2,-32,L.slotW-8,22,4);ctx.fill();ctx.stroke();
-      // Höhen-Punkte (0..4)
-      for(let p=0;p<WG_MAX_H;p++){
-        ctx.fillStyle=p<st.hoehen[s]?'#ffd166':'rgba(234,240,251,0.16)';
-        ctx.beginPath();ctx.arc(sx-9+p*6,-4,2,0,7);ctx.fill();
-      }
-    }
-
-    // Geister-Umriss für breites/hohes Paket auf dem Zielplatz
-    if(aktivTreffer&&curK){
-      const cx=aktiveSpan===2?(L.dx[aktivTreffer.slot]+L.dx[aktivTreffer.slot+1])/2:L.dx[aktivTreffer.slot];
-      const by=-10-aktivTreffer.y0*WG_UNIT_H;
-      this.zeichneKiste(ctx,cx,by,curK,L.slotW,0.26);
-    }
-
-    // Gestapelte Pakete zeichnen
-    for(const p of st.pakete){
-      const cx=(p.span===2)?(L.dx[p.slot]+L.dx[p.slot+1])/2:L.dx[p.slot];
-      const by=-10-p.y0*WG_UNIT_H;
-      this.zeichneKiste(ctx,cx,by,p,L.slotW,1);
-    }
-
-    // Schiffsrumpf (skaliert sauber für 6 / 8 / 10 Plätze!)
-    const dh=L.deckHalb;
+    ctx.translate(WG_W/2+this.schiffX,WG_PIVOT_Y);
+    ctx.rotate(this.visWinkel*Math.PI/180);
+    ctx.fillStyle='#ffd166';ctx.fillRect(-2,-40,4,30);   // Brücke als Mast in der Mitte, unter den Kistenctx.beginPath();ctx.arc(0,-42,3.2,0,7);ctx.fill();
+    if(this.geist){const g=this.geist;this.zeichneKiste(ctx,g.x,-WG_DECK_Y-g.y,g,0.28);}
+    const zeig=performance.now()-this.ankerZeig<1500&&this.ruhtAnzeige()&&(st.anker[myJid]||0)<WG_ANKER;
+    const gleitDx=this.gleit&&st.sim?this.kranPx-this.gleit.nach:0;   // die neue Kiste hängt beim Gleiten unter dem Kran
+    st.kisten.forEach((b,i)=>{
+      if(i===st.verlorenIdx&&st.status==='ueberbord')return;
+      this.zeichneKiste(ctx,b.x+(i===st.kisten.length-1?gleitDx:0),-WG_DECK_Y-b.y,b,1,b.anker!=null?colorOf(b.anker):null);
+      if(zeig&&b.anker==null){ctx.save();ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.globalAlpha=0.5+0.5*Math.sin(t*9);
+        ctx.strokeRect(b.x-b.w/2-3,-WG_DECK_Y-b.y-b.h-3,b.w+6,b.h+6);ctx.restore();}
+    });
+    // Rumpf
     ctx.fillStyle='#1f2d47';ctx.strokeStyle='#5aa7ff';ctx.lineWidth=2;
-    ctx.beginPath();
-    ctx.moveTo(-dh,-10);ctx.lineTo(dh,-10);ctx.lineTo(dh-28,34);ctx.lineTo(-dh+28,34);ctx.closePath();
-    ctx.fill();ctx.stroke();
-    ctx.fillStyle='#ff8a5f';ctx.fillRect(-dh+12,-10,(dh-12)*2,5);
+    ctx.beginPath();ctx.moveTo(-D,-10);ctx.lineTo(D,-10);ctx.lineTo(D-28,34);ctx.lineTo(-D+28,34);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ff8a5f';ctx.fillRect(-D+12,-10,(D-12)*2,5);
     ctx.fillStyle='#ffd166';
-    const nBul=L.slots>=10?8:6;
-    for(let i=0;i<nBul;i++){
-      const px=-dh+48+((dh*2-96)/(nBul-1))*i;
-      ctx.beginPath();ctx.arc(px,12,4,0,7);ctx.fill();
-    }
+    const nBul=D>=260?8:6;
+    for(let i=0;i<nBul;i++){const px=-D+48+((D*2-96)/(nBul-1))*i;ctx.beginPath();ctx.arc(px,12,4,0,7);ctx.fill();}
     ctx.restore();
-
+    // über Bord: die Kiste sinkt sichtbar ins Wasser
+    if(st.status==='ueberbord'&&st.kisten[st.verlorenIdx]){
+      const b=st.kisten[st.verlorenIdx],th=this.visWinkel*Math.PI/180,c=Math.cos(th),s=Math.sin(th);
+      const lx2=b.x,ly2=-WG_DECK_Y-b.y,wx=WG_W/2+this.schiffX+lx2*c-ly2*s,wy=WG_PIVOT_Y+lx2*s+ly2*c+this.sinkY;
+      this.zeichneKiste(ctx,wx,Math.min(wy,WG_H+40),b,Math.max(0.25,1-this.sinkY/120));
+    }
     // 5. Hafenwasser
     const wat=ctx.createLinearGradient(0,288,0,WG_H);
     wat.addColorStop(0,'rgba(26,76,128,0.82)');wat.addColorStop(1,'rgba(8,20,38,0.98)');
     ctx.fillStyle=wat;ctx.fillRect(0,288,WG_W,WG_H-288);
     ctx.strokeStyle='rgba(125,211,252,0.4)';ctx.lineWidth=2;
     ctx.beginPath();
-    for(let x=0;x<=WG_W;x+=16){
-      const wy=288+Math.sin(x*0.035+t*2.4)*3;
-      if(x===0)ctx.moveTo(x,wy);else ctx.lineTo(x,wy);
-    }
+    for(let x=0;x<=WG_W;x+=16){const wy=288+Math.sin(x*0.035+t*2.4)*3;if(x===0)ctx.moveTo(x,wy);else ctx.lineTo(x,wy);}
     ctx.stroke();
-
     Saft.zeichne(ctx,1,WG_W,WG_H);
     ctx.restore();
   },

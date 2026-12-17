@@ -65,7 +65,7 @@ function kampagneErgebnis(sterne){
   kpgRunde={g,i,s};
   if(!soloMode||soloGeist||!kampagneHat(g))return kpgRunde;
   const vorher=kampagneSterne(g,i),warFrei=kampagneFrei(g,i+1);
-  if(s>vorher)kpgSetze(g,i,s);
+  if(s>vorher&&!(kpgLevel(g,i)||{}).ohneSterne)kpgSetze(g,i,s);   // Level ohne Sterne speichern keine (Prüfer v16.78 Befund 9)
   const G=GAMES[g];
   if(!warFrei&&i+1<G.level.length&&kampagneFrei(g,i+1))toast('🔓 Neues Level: '+G.level[i+1].name);
   return kpgRunde;

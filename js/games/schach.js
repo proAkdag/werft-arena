@@ -174,7 +174,7 @@ const gSchach={
     this.myRdy=false;this.goDone=false;this.endShown=false;
     this.st=null;this.sel=-1;this.legal=[];this.pend=null;this.resignArm=0;
     this.mode=null;this.ph='mode';
-    if(isHost){
+    if(this.lead()){
       this.gen++;
       this.swap=this.swap===undefined?false:!this.swap; // Farben wechseln pro Partie
       const ids=duellIds();                            // v16.9: die zwei des Duells, nicht die ersten zwei im Raum
@@ -187,12 +187,12 @@ const gSchach={
       d.onclick=()=>this.tap(parseInt(d.dataset.i));
       bo.appendChild(d);}
     brettTastatur(bo,8,'Schachbrett',i=>'Feld '+(i+1));   // v16.60 (U4)
-    publishG(isHost
+    publishG(this.lead()
       ?{id:'schach',gen:this.gen,rdy:0,mode:null,st:null,wj:this.whiteJid,bj:this.bj}
       :{id:'schach',gen:this.gen,rdy:0,mode:null,st:null});
     const mo=$('sch-mode');
-    mo.innerHTML='';mo.style.display=isHost?'grid':'none';
-    if(isHost)SCH_MODES.forEach(([m,label])=>{
+    mo.innerHTML='';mo.style.display=this.lead()?'grid':'none';
+    if(this.lead())SCH_MODES.forEach(([m,label])=>{
       const b=document.createElement('button');
       b.className='btn btn-ghost';b.style.padding='12px';b.style.fontSize='15px';
       b.textContent=label;b.onclick=()=>this.pickMode(m);
@@ -201,7 +201,7 @@ const gSchach={
     $('sch-promo').style.display='none';
     $('sch-resign').style.display='none';$('sch-resign').textContent='🏳 Aufgeben';
     $('sch-clocks').style.display='none';
-    $('sch-msg').textContent=isHost?'Wähle den Modus.':nameOf('0')+' wählt den Modus …';
+    $('sch-msg').textContent=this.lead()?'Wähle den Modus.':nameOf(this.leadJid())+' wählt den Modus …';
     this.render();
     if(this.raf)cancelAnimationFrame(this.raf);
     const loop=()=>{this.tickClk();this.raf=requestAnimationFrame(loop);};
@@ -212,10 +212,13 @@ const gSchach={
   flip(i){return (this.amW()||!this.spieler())?i:63-i;},   // Schwarz sieht das Brett gedreht, Zuschauer von Weiß aus                   // Schwarz sieht das Brett gedreht
   gOf(jid){const g=jid===myJid?myG:players[jid];
     return (g&&g.id==='schach'&&g.gen===this.gen)?g:null;},
-  hgRaw(){const g=isHost?myG:players['0'];             // Host-g OHNE gen-Schranke
+  // Stufe P: Im Paarbetrieb (und im Übungsspiel gegen den Bot) leitet der Chef des Paars, sonst wie bisher der Host
+  lead(){return (typeof paarAktiv==='function'&&paarAktiv())?istChef():isHost;},
+  leadJid(){return (typeof paarAktiv==='function'&&paarAktiv())?chefJid():'0';},
+  hgRaw(){const g=this.lead()?myG:players[this.leadJid()];   // Leiter-g OHNE gen-Schranke
     return (g&&g.id==='schach')?g:null;},
   adopt(){                                             // v10.5: Host-Autorität übernehmen
-    if(isHost)return;
+    if(this.lead())return;
     const hg=this.hgRaw();if(!hg)return;
     if(this.gen!==hg.gen){
       this.gen=hg.gen;this.myRdy=false;
@@ -223,6 +226,9 @@ const gSchach={
     }
     if(hg.wj){this.whiteJid=hg.wj;this.bj=hg.bj||'';}
     if(hg.mode!=null&&this.ph==='mode'&&!hg.st){this.mode=hg.mode;this.enterReady();}
+    // Stufe P: Start vom Chef des Paars. Er startet nur, wenn beide bereit waren; kommt sein Start in derselben
+    // Lesung wie der Modus an, gilt er trotzdem (sonst wartete das Kind auf den nächsten Schnappschuss).
+    if(hg.go!=null&&hg.go===hg.gen&&hg.gen===this.gen&&this.ph==='ready'&&!this.goDone&&!hg.st)this.onGo();
     if(hg.st&&this.ph!=='play'){                       // Rejoin in laufende Partie
       this.mode=hg.mode;this.ph='play';this.goDone=true;
       $('sch-mode').style.display='none';$('sch-ready').style.display='none';
@@ -235,7 +241,7 @@ const gSchach={
   oppG(){const oj=duellGegner(myJid);return oj?this.gOf(oj):null;},
   // ── Modus (Host) → Bereit → go ──
   pickMode(m){
-    if(!isHost||this.ph!=='mode')return;
+    if(!this.lead()||this.ph!=='mode')return;
     this.mode=m;publishG({...myG,mode:m});
     this.enterReady();
   },
@@ -260,8 +266,12 @@ const gSchach={
     const g=this.gOf(jid);return !!(g&&g.rdy===this.gen);
   },
   checkRdy(){
-    if(!isHost||this.goDone||this.mode==null)return;
-    if(duellIds().every(jid=>this.rdyOf(jid)))publishCtrl({c:'go'});   // v16.9: nur die zwei des Duells
+    if(!this.lead()||this.goDone||this.mode==null)return;
+    if(!duellIds().every(jid=>this.rdyOf(jid)))return;   // v16.9: nur die zwei des Duells
+    // Stufe P: Start nur für dieses Paar (Zustand, kein Raum-Befehl). Erst starten, dann melden: beim Gastgeber ruft
+    // publishG sofort onSnap → checkRdy auf; goDone verhindert so die Schleife.
+    if(typeof paarAktiv==='function'&&paarAktiv()){const gen=this.gen;this.onGo();publishG({...myG,go:gen});}
+    else publishCtrl({c:'go'});
   },
   onGo(){
     if(this.goDone)return;this.goDone=true;
@@ -416,7 +426,7 @@ const gSchach={
     this.adopt();
     this.checkRdy();
     let best=null;                                     // v10.5: neuesten Stand ALLER nehmen
-    roster.forEach(([jid])=>{const g=this.gOf(jid);
+    ((typeof paarAktiv==='function'&&paarAktiv())?duellIds().map(j=>[j]):roster).forEach(([jid])=>{const g=this.gOf(jid);   // Stufe P: nur das eigene Paar (andere Paare haben eigene Bretter)
       if(g&&g.st&&(!best||g.st.seq>best.seq))best=g.st;});
     if(best&&best.seq>((this.st&&this.st.seq)||0)){
       this.st=best;this.stRecv=performance.now();this.sel=-1;this.legal=[];this.pend=null;

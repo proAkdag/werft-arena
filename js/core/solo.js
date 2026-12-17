@@ -320,11 +320,16 @@ function botWort(t){
   const m=botMerk,L=gWort.L;
   if(!L||!L.r)return;
   // v16.47 (Betatest A6): Schlüssel Partie + Runde, sonst alte Wörter in Runde 1 der nächsten Partie
-  if(m.wR!==L.gen+'.'+L.r){m.wR=L.gen+'.'+L.r;m.wAnt=['','','',''];m.wFertig=false;m.wNext=t+botRnd(4000,9000);
+  if(m.wR!==L.gen+'.'+L.r){m.wR=L.gen+'.'+L.r;m.wAnt=L.kat.map(()=>'');m.wFertig=false;m.wNext=t+botRnd(4000,9000);
     botUp({id:'wort',gen:L.gen,r:L.r,ant:m.wAnt.slice(),fertig:false,zw:[]});return;}
   if(L.phase!=='spiel'||m.wFertig||t<m.wNext)return;
   const k=m.wAnt.findIndex(x=>x==='');
-  if(k<0){m.wFertig=true;}
+  if(k<0){
+    // v16.86: Als Erster tippt er „Fertig!“ nur ohne Lücke (jedes Wort aus seinem Wortschatz). Mit Lücke wartet er,
+    // bis die Zeit abläuft oder das Kind fertig ist; danach tippt er wie bisher.
+    if(L.stopp||!m.wAnt.includes('-'))m.wFertig=true;
+    else{m.wNext=t+1000;return;}
+  }
   else{
     const lex=(WJ_LEX[L.kat[k]]||'').split(' ').filter(w=>wjPasst(w,L.bu));
     m.wAnt[k]=(lex.length&&Math.random()<(botKlug()?0.95:0.6))?lex[Math.floor(Math.random()*lex.length)]:'-';
@@ -400,16 +405,18 @@ function botLeucht(t){
   const P=[null,[3,0.28],[5,0.08],[4,0.18],[6,0.06],[7,0.02]][soloStufe]||[4,0.15];
   botUp({id:'leucht',gen:L.gen,r:L.r,erg:leuchtBotErgebnis(leuchtFolge(L.r,L.seed),{leuchtSicher:P[0],leuchtFehler:P[1]})});
 }
-// v16.29 Fracht-Waage-Bot: zieht erst, wenn die Anzeige alle Züge nachgespielt hat; Fehlerquote je Bot (Antigravity)
+// v16.86 Frachtschiff-Bot (Gewerk fracht): handelt nur, wenn die Anzeige ruht; ankert gelegentlich, wählt den
+// Abwurf-Zeitpunkt (waageBotZug) und wirft, wenn der Kran dort ist. Stärke je Kader in WG_BOT_PROFIL (waage.js).
 function botWaage(t){
   const m=botMerk,g=gWaage,lg=g.logik;
-  if(!lg||!g.L||lg.status!=='spiel'||lg.ids[lg.turnIdx]!=='bot')return;
-  if(g.fall||g.auslauf||g.angewandt<g.L.zuege.length)return;
-  const key=g.L.gen+'.'+g.L.zuege.length;
-  if(m.wKey!==key){m.wKey=key;m.wDenk=t+Math.min(1600,botRnd(...botP().denkMs)*0.8);}
-  if(!m.wDenk||t<m.wDenk)return;m.wDenk=0;
-  const f=[null,0.55,0.10,0.35,0.06,0][soloStufe];
-  g.annehmen('bot',waageBotZug(lg,{waageFehler:f==null?0.15:f}));
+  if(!lg||!g.L||lg.status!=='spiel'||!g.ruhtAnzeige())return;
+  const key=g.L.gen+'.'+g.L.ev.length,P=WG_BOT_PROFIL[soloStufe]||WG_BOT_PROFIL[2];
+  if(m.wKey!==key){m.wKey=key;m.wDenk=t+Math.min(1200,botRnd(...botP().denkMs)*0.6);m.wP=-1;}
+  if(t<m.wDenk)return;
+  if(m.wAnk!==key){m.wAnk=key;if(Math.random()<P.anker){const i=waageBotAnker(lg,'bot');if(i>=0&&g.annehmenAnker('bot',i))return;}}
+  if(lg.ids[lg.turnIdx]!=='bot')return;
+  if(m.wP<0)m.wP=waageBotZug(lg,'bot',P,Math.random,g.kranTicks());
+  if(g.kranTicks()>=m.wP){const p=m.wP;m.wP=-1;g.annehmen('bot',p);}
 }
 // Punkte-Schätzung als reine Funktion (Bot-Messung): ziel 12–60, stufe Kader 1–5.
 // v16.63 S10: Pieps unterschätzt große Mengen (typischer Kinderfehler), Flinka setzt alles auf einen Blick

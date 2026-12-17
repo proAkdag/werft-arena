@@ -92,11 +92,12 @@ $('btn-exit').onclick=()=>{
   if(now()-exitArm>3000){
     exitArm=now();
     b.classList.add('arm');
-    b.textContent=isHost?(typeof soloMode!=='undefined'&&soloMode?'Zurück ins Menü?':'Alle ins Menü?'):'Raum verlassen?';
+    b.textContent=paarWahlWeg()?'Zurück zur Wahl?':isHost?(typeof soloMode!=='undefined'&&soloMode?'Zurück ins Menü?':'Alle ins Menü?'):'Raum verlassen?';   // Stufe P (Prüfer N2)
     setTimeout(()=>{exitArm=0;b.classList.remove('arm');Sym.text(b,'✕');},3000);   // Zustand MIT Optik entschärfen
     return;
   }
   exitArm=0;b.classList.remove('arm');Sym.text(b,'✕');
+  if(paarWahlWeg()){paarWahlZeigen();return;}           // Stufe P: wer übt oder zuschaut, kommt zur Wahl zurück; die anderen Paare spielen weiter
   if(isHost)publishCtrl({c:'menu'});
   else leaveToHome('Du hast den Raum verlassen.');
 };

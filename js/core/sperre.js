@@ -180,6 +180,7 @@ const Sperre=(()=>{
   }
   function entsperren(){
     if(!el)return;
+    clearTimeout(wartUhr);wartUhr=null;wartenBis=0;     // v16.87: die Wartezeit nach fünf falschen Codes griff sonst ins entfernte Bild (Prüfer 16b)
     el.remove();el=null;
     traege.forEach(k=>k.inert=false);traege=[];
     document.body.classList.remove('sperre-an');
@@ -288,7 +289,9 @@ const Sperre=(()=>{
   function nachsehen(){                               // abgelaufen? Im Menü sofort sperren, im Spiel erst beim Zurück
     if(!(ARENA_SPERRE&&ARENA_GEHEIM))return;           // SCORM, Einzeldatei: keine Sperre, also auch kein Abmelden (Z64)
     abmelden();
-    if(el){if(freiZeit())entsperren();return;}             // v16.80: der offene Sperrbildschirm öffnet sich selbst, sobald die freie Zeit beginnt
+    // v16.80: der offene Sperrbildschirm öffnet sich selbst, sobald die freie Zeit beginnt; v16.87: nicht, solange
+    // er der Lehrkraft den Code zeigt (die Anzeige bleibt bis „Weiter“, Prüfer 16c)
+    if(el){if(freiZeit()&&$s('sperre-lehrer').hidden)entsperren();return;}
     if(frei())return;
     ablauf=true;
     if(imMenue())sperren();else wartet=true;
@@ -299,6 +302,7 @@ const Sperre=(()=>{
   let ablauf=false;
   function abmelden(){
     if(!ablauf)return;
+    if(freiZeit()){ablauf=false;return;}               // v16.87: in der freien Zeit wird keine Abmeldung nachgeholt (Prüfer 16a)
     try{if(typeof roomCode!=='undefined'&&roomCode)return;}catch(e){return;}
     ablauf=false;
     try{if(typeof glTokenVerwerfen==='function')glTokenVerwerfen().catch(()=>{});}catch(e){}

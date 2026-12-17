@@ -140,7 +140,7 @@ function joinOnMsg(m){
   if(m.type==='pause'){hostPause=now();return;}         // v16.58
   if(m.type==='weiter'){hostPause=0;return;}
   if(m.type==='snap'){applySnap(m.s);return;}
-  if(m.type==='rtf'){if(rtFrisch(m.from,m)&&game&&game.onRt)game.onRt(m.from,m.d);return;}
+  if(m.type==='rtf'){if(paarDarf(m.from)&&rtFrisch(m.from,m)&&game&&game.onRt)game.onRt(m.from,m.d);return;}   // Stufe P: nur Nachrichten des eigenen (oder beobachteten) Paars
   if(m.type==='ping'){if(hostDC&&hostDC.readyState==='open')hostDC.send(JSON.stringify({type:'pong',t:m.t}));return;}
   if(m.type==='pong'){rttMs=rttSample(rttMs,now()-m.t);refreshBadge();}   // v12.0: eigene RTT zum Host
 }
@@ -163,7 +163,7 @@ function joinPollMode(wieder){
       // Reserve: 10 s Takt + ein hängender Aufruf (15 s Abbruch) + Lesetakt des Hosts ≈ 27 s < 35 s.
       if(myDirty||now()-lastHello>GAST_HB){
         myDirty=false;lastHello=now();
-        try{await glWrite('st_o_'+myJid,{n:myName,g:myG,v:APP_VERSION});}
+        try{await glWrite('st_o_'+myJid,{n:myName,g:paarNetzG(myG),v:APP_VERSION,kf:KW_FORMAT,pf:1});}   // Stufe P: pf = kann „alle gleichzeitig“
         catch(e){myDirty=true;throw e;}}                 // v16.61: gescheitert → nächster Takt schreibt sofort neu (Zug nicht erst nach 10 s)
       const room=await glReadRoom();
       lastRoomMap=room;
@@ -213,7 +213,9 @@ function onHostLost(){
 function applySnap(s){
   if(!s||typeof s.seq!=='number'||s.seq<=snapSeen)return;
   snapSeen=s.seq;
+  const pBot=players.bot;                                // Stufe P: Übungs-Bot lebt nur auf diesem Gerät
   roster=s.roster||[];players=s.pl||{};
+  if(paarBot){paarBotRoster();if(pBot)players.bot=pBot;}
   if(!isHost&&!joinAck&&roster.some(r=>r[0]===myJid)){   // v10.3: Poll-Beitritt bestätigt
     joinAck=true;
     if(!started)setStatus('room-status','✓ Drin! Warte, bis der Raum startet …','ok');
@@ -224,28 +226,36 @@ function applySnap(s){
     joinAck=false;myDirty=true;
     if(!started)setStatus('room-status','<span class="dot"></span> Verbindung stockte — melde mich neu an …','warn');
   }
-  if(!isHost&&verGemeldet!==roomCode&&s.v!==APP_VERSION){   // v16.54: einmal je Raum
+  if(!isHost&&verGemeldet!==roomCode&&(s.v!==APP_VERSION||kwFormat(s.v,s.kf)!==KW_FORMAT)){   // v16.54: einmal je Raum
     verGemeldet=roomCode;
-    const t=verHinweis('Der Raum hat',s.v);
-    nlog(t);toast(t,9000);
+    const t=verHinweis('Der Raum hat',s.v),hf=kwFormat(s.v,s.kf);
+    nlog(t);
+    if(hf!==KW_FORMAT)fassungKarteGast(hf);else toast(t,9000);   // v16.73: Formatgrenze → Karte, sonst ruhig wie bisher
     if(!started)setStatus('room-status',t,'warn');
   }
   if(Array.isArray(s.nw)&&!isHost&&(s.nw[0]!==wegeZahl[0]||s.nw[1]!==wegeZahl[1])){wegeZahl=s.nw;wegeAnzeigen();}   // v16.58: nur bei Änderung
-  if(s.tp&&s.tp!==roomTp){roomTp=s.tp;refreshBadge();}
+  const tpNeu=!!(s.tp&&s.tp!==roomTp);
+  if(tpNeu){roomTp=s.tp;refreshBadge();}
   renderChips('room-chips');renderChips('menu-chips');renderChips('play-chips');
   if(s.started&&!started){started=true;enterMenu();}
-  if(s.ctrl&&s.ctrl.seq>ctrlSeen){ctrlSeen=s.ctrl.seq;applyCtrl(s.ctrl);}
+  if(s.ctrl&&s.ctrl.seq>ctrlSeen){ctrlSeen=s.ctrl.seq;applyCtrl(s.ctrl);ctrlNachMerken(s.ctrl);}
+  else if(tpNeu&&ctrlNach&&s.ctrl&&s.ctrl.seq===ctrlNach.seq&&gameId!==ctrlNach.g){applyCtrl(ctrlNach);ctrlNachMerken(ctrlNach);}   // v16.87
   if(game&&game.onSnap)game.onSnap();
+  if(paarTab)paarRosterPruef();                        // Stufe P: Gegner weg? Übersicht frisch
 }
 
 // ── Gemeinsamer Bus ──────────────────────────────────────────
 function publishG(g){
+  if(paarTab)g=paarMit(g);                              // Stufe P: Meldung (Ergebnis, Wahl, Zuschau-Ziel) reist am Zustand
   myG=g;
-  if(isHost){players['0']=g;snapDirty=true;if(game&&game.onSnap)game.onSnap();}
-  else if(hostDC&&hostDC.readyState==='open')hostDC.send(JSON.stringify({type:'up',g,v:APP_VERSION}));
+  const netz=paarNetzG(g);                              // Übungsspiel: das Netz sieht nur die Meldung
+  if(paarBot){const t=JSON.stringify(netz);if(t===paarNetzAlt)return;paarNetzAlt=t;}   // … und nur, wenn sie sich ändert (Prüfer N3)
+  if(isHost){players['0']=netz;snapDirty=true;if(game&&game.onSnap)game.onSnap();}
+  else if(hostDC&&hostDC.readyState==='open')hostDC.send(JSON.stringify({type:'up',g:netz,v:APP_VERSION,kf:KW_FORMAT,pf:1}));   // pf: kann „alle gleichzeitig“
   else myDirty=true;
 }
 function rtSend(d){                                    // zuverlässig + geordnet: Ereignisse, Eingaben bei Änderung
+  if(paarBot)return;                                   // Stufe P: Übungsspiel bleibt auf dem Gerät
   if(isHost)hostBroadcastRt(d);
   else if(kanalOffen(hostDC))hostDC.send(JSON.stringify({type:'rt',d,e:RT_EPOCHE,q:++rtQ}));
 }
@@ -285,6 +295,7 @@ function schnellKanal(pc,an){
   }catch(e){nlog('Schneller Kanal nicht möglich — bleibt beim zuverlässigen:',e.message||e);return null;}
 }
 function rtSendSchnell(d){                              // nur Zustände/laufende Eingaben: Verlust ist erlaubt
+  if(paarBot)return;                                   // Stufe P: Übungsspiel bleibt auf dem Gerät
   if(isHost){hostBroadcastRt(d,true);return;}
   const k=schnellBereit(hostDCs)?hostDCs:hostDC;         // Rückfall: alter Kanal
   if(kanalOffen(k))k.send(JSON.stringify({type:'rt',d,e:RT_EPOCHE,q:++rtQ,f:1}));
@@ -298,18 +309,34 @@ function rtFrisch(von,m){                               // true = an das Spiel g
   if(m.q<=S.z||m.q<=(S.t[art]||0))return false;
   S.t[art]=m.q;return true;
 }
+// v16.87 (Prüfer v16.86, Befund 1): Der Schnappschuss trägt nur den letzten Befehl. War das „rem“ (Nochmal, Neues Wort!)
+// oder „go“ (alle bereit), fand ein Nachzügler ohne offenes Spiel nichts zu tun und blieb im Menü. Beide tragen jetzt
+// Spiel, Level und Duell; der Empfänger ohne dieses Spiel startet es wie bei „game“. Ältere Geräte lesen die Felder nicht.
+const CTRL_MIT_SPIEL=['rem','go'];
 function publishCtrl(c){
   if(!isHost)return;                                    // Steuerung liegt beim Host
+  if(CTRL_MIT_SPIEL.includes(c.c)&&gameId&&c.g==null)c={...c,g:gameId,lv:levelNr|0,duell:duell||null};
   lastCtrl={seq:++ctrlSeq,...c};snapDirty=true;sendSnap();
   if(pollPeerCount()>0){lastSnapWrite=0;hostWriteSnap();}
   applyCtrl(lastCtrl);                                  // lokal sofort
 }
 function applyCtrl(c){
-  if(c.c==='game'){if(typeof aufEnde==='function')aufEnde();duell=c.duell||null;levelNr=c.lv|0;startGame(c.g,true);return;}   // v16.9: Duell reist mit · v16.36: Level auch
+  if(c.c==='paare'){paarAnwenden(c);return;}           // Stufe P: alle spielen gleichzeitig (Zustand, kein Ereignis)
+  if(['game','auf','tbaum','menu'].includes(c.c))paarEnde(true);   // Stufe P: Paarbetrieb und Übungsspiel enden freundlich
+  if(c.c==='game'||nachzuegler(c)){if(c.c!=='game')paarEnde(true);if(typeof aufEnde==='function')aufEnde();duell=c.duell||null;levelNr=c.lv|0;startGame(c.g,true);   // v16.9: Duell reist mit · v16.36: Level auch
+    if(c.c!=='go'||gameId!==c.g||c.g==='schach')return;   // v16.87: Schach holt die laufende Stellung selbst aus dem Zustand des Gastgebers (adopt)
+    if(game.onSnap)game.onSnap();if(game.onGo)game.onGo(c);   // „go“: erst übernehmen (Team-Race: Level des Gastgebers), dann starten
+    if(c.ende&&game.deadline===0)game.deadline=c.ende;return;}   // Team-Race: die gemeinsame Frist, die das Übernehmen zurücksetzt
   if(c.c==='auf'){aufStart(c.g);return;}               // v16.9: Aufstellung für ein Zweierspiel
   if(c.c==='tbaum'){if(typeof rtZeigen==='function')rtZeigen(c.baum);return;}   // v16.9: Raum-Turnier
   if(c.c==='rem'){restartGame(true);return;}
   if(c.c==='menu'){enterMenu();return;}
   if(c.c==='go'){if(game&&game.onGo)game.onGo(c);return;}   // alle bereit → Countdown überall · v13.8: Payload (z. B. team-Deadline) reist mit
 }
+// v16.87: Nachzügler (spät gekommen, neu geladen, ruhig übersprungen): „rem“ oder „go“ für ein Spiel, das hier nicht offen ist
+function nachzuegler(c){return CTRL_MIT_SPIEL.includes(c.c)&&typeof c.g==='string'&&!!GAMES[c.g]&&gameId!==c.g;}
+// v16.87: Scheitert der Start (Echtzeit-Kachel gesperrt, weil der Blitz noch fehlt), wäre der Befehl verbraucht. Er wird
+// einmal je Wechsel des Verbindungswegs nachgeholt, solange der Gastgeber keinen neuen gegeben hat.
+let ctrlNach=null;
+function ctrlNachMerken(c){ctrlNach=(c.c==='game'||nachzuegler(c))&&gameId!==c.g&&!paarAktiv()?c:null;}
 

@@ -99,10 +99,143 @@
       background:#070b18;box-shadow:0 -6px 14px rgba(7,11,24,.9)}
     .kpwahl.laden .kpl-bereit{position:sticky;bottom:0;flex:none;box-shadow:0 -6px 14px rgba(7,11,24,.9)}   /* Bereit immer erreichbar */
   }
-  /* v16.62 (Symbole): Kristall-Leben als kleine Werft-Punkte, eng gesetzt. Mit vollem Symbolabstand war der Chip 346 px breit
-     und lief quer (Spalte 210 px) 20 px über (mobil_probe q844/q932). */
-  #kp-stand .kp-krist .sym-punkt{margin:0 .06em}
-  /* Teamaufgabe (Z64): ruhiger Chip, gedaempft; geschafft leuchtet er gold (kein Zaehler, nie Strafe) */
-  #kp-stand .kp-helden{display:contents}   /* Hülle der Helden-Chips; nur Handy quer eigene Spalte (joypad.css) */
-  #kp-stand .kp-aufgabe{opacity:.78;border:1px dashed rgba(255,216,74,.35)}
-  #kp-stand .kp-aufgabe.ok{opacity:1;color:#ffd84a;border:1px solid #ffd84a;box-shadow:0 0 10px rgba(255,216,74,.45)}
+  /* ═══ Vollbild-Bühne (Gewerk buehne2, 17.12., Zero: „Vollbild mit halbtransparent würde ich versuchen wollen“) ═══
+     Kein Streifen über dem Feld mehr (vorher 52 px, CP 0). Die Anzeigen liegen IM Feld, in den Ecken, die kein Tor berühren
+     (Torpunkte KP_TORE: oben x 130 und 350, Seiten y 90 und 230; frei sind die vier Ecken bis etwa 110 × 70 Welteinheiten):
+       oben links  = das Spiel: Welle (Pille mit dem Wort „Welle“), darunter die Teamaufgabe;
+       oben rechts = du: Gold, Laden, darunter dein Leben;
+       der Kristall trägt seine Zahl selbst (Canvas, zeichneBuehne), nur als Zahl ohne „von“: Welle und Kristall sehen nie gleich aus.
+     #kp-stand bleibt role="status" mit Kristall, Welle und Gold als Text (Kristall nur für Vorleseprogramme, .kpk-sr).
+     Probe: _tests/koop_buehne_vollbild.py (P1 Streifen, P2 Feldgröße, P4 Kristallzahl, P6 Überdeckung, P8 Knöpfe). */
+  .kpkopf{position:absolute;left:0;top:0;right:0;bottom:0;margin:0;pointer-events:none;font-weight:700;font-size:15px;line-height:1;
+    white-space:nowrap;color:var(--text)}   /* schluckt keine Berührung; nur die zwei Knöpfe nehmen sie */
+  .kpkopf>*{position:absolute}
+  .kpk-welle{left:8px;top:8px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 9px;border-radius:999px;
+    background:rgba(7,11,24,.58);border:1px solid rgba(125,190,255,.32);color:#bfe3ff}
+  .kpk-welle .sym{margin:0}
+  .kpk-wt b{font-size:17px;color:#fff}
+  .kpk-wt small{font-size:12px;font-weight:600;opacity:.72}
+  .kpk-wert{display:inline-flex;align-items:center;gap:5px}
+  .kpk-wert .sym{margin:0}
+  .kpk-gold{right:58px;top:8px;height:44px;padding:0 11px;border-radius:999px;background:rgba(7,11,24,.5);color:#ffd84a}
+  .kpk-lp{right:8px;top:60px;width:104px;height:8px;border-radius:4px;background:rgba(7,11,24,.6);overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+  .kpk-lp i{display:block;height:100%;width:100%;background:#3ddc97;border-radius:4px}
+  .kpk-lp[data-q=mittel] i{background:#ffd84a}
+  .kpk-lp[data-q=knapp] i{background:#ff8a6a}
+  .kpk-knopf{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:rgba(7,11,24,.5);
+    color:inherit;display:inline-flex;align-items:center;justify-content:center;padding:0;font:inherit;cursor:pointer;touch-action:manipulation}
+  .kpk-knopf .sym{margin:0;width:1.25em;height:1.25em}
+  .kpk-aufgabe{left:8px;top:48px;opacity:.8;border-style:dashed;border-color:rgba(255,216,74,.5)}   /* Teamaufgabe (Z64): ruhig; geschafft leuchtet gold, nie Strafe */
+  .kpk-aufgabe.ok{opacity:1;color:#ffd84a;border:1px solid #ffd84a;box-shadow:0 0 10px rgba(255,216,74,.45)}
+  .kpk-aufgabe.ok .sym+.sym{width:.8em;height:.8em;margin-left:-.1em}
+  .kpk-laden{right:8px;top:8px;border-color:#ffd84a;color:#ffd84a;background:rgba(40,32,8,.62)}
+  .kpk-weg{visibility:hidden}
+  .kpk-sr{width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* nur für Vorleseprogramme */
+  /* Hinweis nur vor dem Gefecht (stand()): als Band unten im Feld, dort ist vor der ersten Welle nichts los.
+     24 % Rand: links unten stehen Stick und Pieps, rechts unten die Fähigkeiten */
+  .kpbuehne>#kp-hint{position:absolute;left:24%;right:24%;top:auto;bottom:12px;margin:0;padding:7px 12px;border-radius:12px;
+    text-align:center;background:rgba(7,11,24,.72);pointer-events:none;z-index:4}
+  #kp-hint.kp-aus{visibility:hidden}
+  /* iPad, Moodle-Rahmen, PC (alles außer Handy hoch und Handy quer): Feld so groß wie die Fläche, Bedienung halbtransparent darüber.
+     Höhe: 94 px über dem Feld (Kopfleiste), 16 px darunter; Breite: 20 px Rand. 1080 × 810 → 1040 × 693, 1080 × 700 → 885 × 590.
+     Fähigkeiten im Eck unten rechts, 126 × 126 px: 1 im Eck (größer), 2 links daneben, 3 über der 2. Über der 1 läge die 3
+     am Torpunkt rechts unten (474, 230), gerechnet mit Gegnergröße (Radius 24) bei 1080 × 700. */
+  @media (min-width:641px) and (min-height:501px),(min-width:641px) and (orientation:portrait),(orientation:landscape) and (min-height:501px){
+    #g-koop .kpbuehne{width:min(calc(100vw - 40px),calc((100vh - 110px)*1.5));width:min(calc(100vw - 40px),calc((100dvh - 110px)*1.5))}
+    #g-koop .kpfaeh{left:auto;right:8px;bottom:8px;top:auto;width:126px;height:126px;transform:none}
+    #g-koop .kpfaeh .kpf{position:absolute;width:56px;height:56px;border-color:rgba(255,255,255,.42);
+      background:conic-gradient(rgba(0,0,0,.5) calc(var(--cd,0)*360deg),rgba(40,30,80,.5) 0)}
+    #g-koop .kpfaeh .kpf-em{font-size:25px}
+    #g-koop #kp-f1{right:0;bottom:0;width:64px;height:64px}
+    #g-koop #kp-f2{left:0;bottom:0}
+    #g-koop #kp-f3{left:10px;top:0}
+    /* Namensschilder beim Lernen links neben dem Dreieck, übereinander: 3 oben, 1 in der Mitte, 2 unten
+       (über der 1 läge das Schild auf Knopf 3, gesehen im WebKit-Bild 07:39) */
+    #g-koop #kp-f1 .kpf-name{right:calc(100% + 68px);left:auto;top:-9px;bottom:auto;transform:none}
+  }
+  /* Handy hoch: das Feld ist schmal (96vw × 64vw), darunter ist Platz. Die Anzeigen stehen darum dicht unter dem Feld,
+     nicht mehr darüber; das Feld rückt 52 px hoch. Fähigkeiten und Stick wie bisher darunter. */
+  @media (max-width:640px) and (orientation:portrait){
+    .kpkopf{top:calc(64vw + 6px);bottom:auto;height:96px}
+    .kpfaeh{margin-top:122px}
+    .kpbuehne>#kp-hint{left:0;right:0;top:calc(64vw + 106px);bottom:auto;padding:0;background:none}
+  }
+  /* ═══ Stufe 3 · Händler-Karte (Gewerk buehne2, 17.12.; Gestaltung _arbeit/buehne2/stufe3_gestaltung.md) ═══
+     #kp-haendler erscheint nur, wenn der eigene Held am Händler steht. iPad, Moodle, PC: im Feld über dem Händler
+     (rechtsbündig bis Welt x 440, unten bei Welt y 140; --hr, --hb setzt koop.js aus den Leveldaten). Handy hoch: anstelle der
+     Anzeigen unter dem Feld. Handy quer: anstelle der rechten Spalte. Der Kaufknopf ist ein echter Knopf, mindestens 44 px.
+     Probe: _tests/koop_buehne_haendler.py */
+  .kphd{position:absolute;right:var(--hr,8.33%);bottom:var(--hb,56.25%);z-index:3;display:flex;flex-direction:column;gap:5px;padding:8px 10px;
+    min-width:176px;border-radius:14px;background:rgba(20,14,6,.86);border:1px solid rgba(255,216,74,.6);color:#fff3d6;font-weight:700;font-size:14px;
+    line-height:1.15;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  .kphd[hidden]{display:none}
+  .kphd-kopf{display:flex;align-items:center;gap:6px;font-size:15px}
+  .kphd-em{font-size:20px;line-height:1;display:inline-flex}
+  .kphd .sym{margin:0;width:1.2em;height:1.2em}
+  .kphd-rezept{display:flex;align-items:center;gap:3px;color:#ffe7a0}
+  .kphd-rezept small{font-size:12px;opacity:.85;margin-left:3px}
+  .kphd-zeile{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .kphd-info{font-size:12px;font-weight:600;opacity:.9}
+  .kphd-kauf{min-width:88px;min-height:44px;padding:4px 10px;border-radius:12px;border:2px solid #ffd84a;background:rgba(255,216,74,.18);color:#ffe7a0;
+    font:inherit;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;touch-action:manipulation;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .kphd-kauf .sym{width:1.1em;height:1.1em}
+  .kphd-kauf.aus{opacity:.45;cursor:default}
+  .kphd-kauf.kphd-weg{visibility:hidden}
+  .kphd.matt{opacity:.8}
+  .kphd.hat{border-color:rgba(61,220,151,.7)}
+  @media (max-width:640px) and (orientation:portrait){
+    /* zweispaltig, damit die Karte über den Namensschildern der Fähigkeiten endet: links Name, Rezept, Gold; rechts der Knopf */
+    .kphd{left:0;right:0;top:calc(64vw + 6px);bottom:auto;min-width:0;padding:6px 10px;display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:3px}
+    .kphd-zeile{display:contents}
+    .kphd-info{grid-column:1}
+    .kphd-kauf{grid-column:2;grid-row:1/span 3;align-self:center}
+    .kpbuehne:has(#kp-haendler:not([hidden])) .kpkopf{visibility:hidden}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    html.jp-an #g-koop .kphd{left:calc(100% + 10px);right:auto;top:44px;bottom:auto;width:136px;min-width:0;padding:6px 7px;font-size:13px}
+    html.jp-an #g-koop .kphd-zeile{flex-direction:column;align-items:stretch;gap:4px}
+    html.jp-an #g-koop .kphd-rezept{flex-wrap:wrap}
+    html.jp-an #g-koop .kpbuehne:has(#kp-haendler:not([hidden])) .kpkopf{visibility:hidden}
+  }
+  /* ═══ Nachtrag Prüfer v16.76 (Gewerk buehne2, 17.12.; orch/pruefer_v16_76.md Befunde 5 und 6) ═══
+     Probe: _tests/koop_buehne_klein.py (K5, K6). */
+  /* Befund 5: Handy hoch mit niedriger Höhe (unter etwa 760 px) lag Fähigkeit 1 im Feld des Sticks (fest unten links, 136 px breit),
+     die Berührung nahm der Stick. Die Reihe rückt nach rechts, Knöpfe 58 px; so bleibt sie rechts vom Stick, auch bei 360 px Breite. */
+  @media (max-width:640px) and (orientation:portrait){
+    #g-koop .kpfaeh{justify-content:flex-end;gap:6px;padding-right:16px;box-sizing:border-box}
+    #g-koop .kpfaeh .kpf{width:58px;height:58px}
+    #g-koop #kp-f2 .kpf-name{bottom:calc(100% + 24px)}   /* Schilder versetzt: bei 64 px Abstand lägen die Namen nebeneinander übereinander */
+  }
+  /* Befund 6: In kleinen Vollbild-Feldern (unter 760 px Breite, z. B. iPad geteilt 694 × 810) lag das Hinweisband in der Heldenwahl
+     über Karten und dem Wahl-Hinweis. Dort ruht es, solange die Wahl offen ist (die Wahl erklärt sich selbst). */
+  @media (min-width:641px) and (min-height:501px),(min-width:641px) and (orientation:portrait),(orientation:landscape) and (min-height:501px){
+    .kpbuehne{container-type:inline-size}   /* nur in der Vollbild-Lage: am Handy bleibt der Laden (position:fixed) am Schirm ausgerichtet */
+    /* Prüfer v16.78 Befund 4: Schwelle 699 statt 759, damit das iPad hochkant (Bühne 704, 728 px) und 960 × 600 (735 px) das Band behalten;
+       654, 601, 615 px (Befund 6 v16.76) ruhen weiter */
+    @container (max-width:699px){
+      .kpwahl:not([hidden]) ~ #kp-hint{visibility:hidden}
+    }
+    /* Prüfer v16.78 Befund 6: die kompakte Karte gilt bis 869 px. Die volle Karte (113 px) reicht bis etwa 848 px Bühnenbreite in die
+       Wellen-Lehre (gemessen 770, 780, 794 px: iPad hochkant 810 × 1080, 820 × 1180, 834 × 1194). Ab 885 px (Moodle 1080 × 700) wie bisher. */
+    @container (max-width:869px){
+      /* Stufe 3, dieselben Felder: die Kaufkarte lag mit 225 × 113 px auf Gold, Leben, Wellenansage und dem Kristall.
+         Kompakt wie hochkant: links Name, Rezept (nur Zeichen), Gold; rechts der Knopf (weiter mindestens 44 px hoch) */
+      .kphd{bottom:calc(var(--hb,60.6%) + 2.5%);min-width:0;padding:5px 8px;font-size:12px;display:grid;grid-template-columns:auto auto;column-gap:8px;row-gap:2px}
+      .kphd-kopf{font-size:13px}
+      .kphd-zeile{display:contents}
+      .kphd-info{grid-column:1;font-size:11px}
+      .kphd-kauf{grid-column:2;grid-row:1/span 3;align-self:center;min-width:76px;padding:4px 8px}
+      .kphd-rezept small{display:none}
+    }
+  }
+  /* ═══ Feinschliff Prüfer v16.78 (17.12.; orch/pruefer_v16_78.md Befund 5). Probe: _arbeit/feinschliff/mess_quer.py, buehne78_probe.py ═══
+     Handy quer unter 390 px Höhe (667 × 375, 740 × 360, 640 × 360): die Karte begann in der Spalte auf Höhe des Feldes (44 px unter
+     seiner Oberkante) und lag mit 142 px auf Fähigkeit 1 und ihrem Schild. Hier steht sie am Schirm direkt unter den Knöpfen oben rechts,
+     rechtsbündig mit den Fähigkeiten, und ist kompakter (Rezept nur als Zeichen in einer Reihe). 844 × 390 und größer bleiben wie bisher. */
+  @media (orientation:landscape) and (max-height:389px){
+    html.jp-an #g-koop .kphd{position:fixed;left:auto;right:10px;top:55px;gap:4px}
+    html.jp-an #g-koop .kphd-rezept{flex-wrap:nowrap;gap:2px}
+    html.jp-an #g-koop .kphd-rezept .sym{width:1em;height:1em}
+    html.jp-an #g-koop .kphd-rezept small{display:none}
+  }

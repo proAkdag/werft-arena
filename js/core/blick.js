@@ -356,10 +356,22 @@ function blickKameraText(){const t=$('room-cam-text');
   {const v=$('room-cam');if(v&&v.style)v.style.transform=kameraSeite('raum','environment')==='user'?'scaleX(-1)':'none';}   // v16.75: nur die Frontkamera spiegeln
  if(t)t.innerHTML=kameraSeite('raum','environment')==='user'
   ?'<b>2</b> Dann halten sie ihren Antwort-Code vor diese Kamera':'<b>2</b> Dann richte die Kamera auf ihren Antwort-Code';}
-// v16.80: Raum während des Wechsels verlassen (blick ist dann ein anderer oder keiner): den neuen Strom schließen statt zuweisen
-async function blickKameraWechseln(){if(!blick||!blick.cam)return;const b=blick,v=$('room-cam');
-  const s=await kameraWechseln('raum','environment',b.cam,v);
-  if(blick!==b){try{s&&s.getTracks().forEach(t=>t.stop());}catch(e){}if(v&&v.srcObject===s)v.srcObject=null;return;}
+// v16.80: Raum während des Wechsels verlassen (blick ist dann ein anderer oder keiner): den neuen Strom schließen statt zuweisen.
+// Prüfer v16.78 Befund 8: Ist der Wechsel überholt („Kamera starten“ oder ein zweiter Wechsel kam dazwischen, erkennbar an einem
+// anderen blick.cam oder Lauf), wird der verspätete Strom geschlossen, und das Bild behält den gültigen Strom blick.cam.
+// Nachtrag: nur ein Wechsel zugleich (Doppeltipp). Scheitert play() in kameraWechseln, hängt der neue Strom schon am Bild,
+// blick.cam ist aber der alte, gestoppte: dann übernimmt blick.cam den neuen Strom (sonst bliebe er nach dem Verlassen offen).
+async function blickKameraWechseln(){if(!blick||!blick.cam||blick.camWechsel)return;const b=blick,v=$('room-cam'),alt=b.cam,lauf=b.camLauf;
+  b.camWechsel=1;let s;
+  try{s=await kameraWechseln('raum','environment',alt,v);}
+  catch(e){const w=v&&v.srcObject;
+    if(w&&w!==alt&&w!==b.cam){if(blick===b&&b.cam===alt&&b.camLauf===lauf){b.cam=w;blickKameraText();}
+      else{try{w.getTracks().forEach(t=>t.stop());}catch(x){}v.srcObject=(blick===b&&b.cam)||null;}}
+    throw e;}
+  finally{b.camWechsel=0;}
+  const zu=()=>{try{s&&s.getTracks().forEach(t=>t.stop());}catch(e){}};
+  if(blick!==b){zu();if(v&&v.srcObject===s)v.srcObject=null;return;}
+  if(b.cam!==alt||b.camLauf!==lauf){zu();if(v&&v.srcObject===s){v.srcObject=b.cam||null;if(b.cam)v.play().catch(()=>{});}return;}
   blick.cam=s;blickKameraText();}
 async function qrLesen(video,cv,ctx,det){
   const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return null;
