@@ -352,7 +352,9 @@ async function blickKamera(run){
   };
   requestAnimationFrame(tick);
 }
-function blickKameraText(){const t=$('room-cam-text');if(t)t.innerHTML=kameraSeite('raum','environment')==='user'
+function blickKameraText(){const t=$('room-cam-text');
+  {const v=$('room-cam');if(v&&v.style)v.style.transform=kameraSeite('raum','environment')==='user'?'scaleX(-1)':'none';}   // v16.75: nur die Frontkamera spiegeln
+ if(t)t.innerHTML=kameraSeite('raum','environment')==='user'
   ?'<b>2</b> Dann halten sie ihren Antwort-Code vor diese Kamera':'<b>2</b> Dann richte die Kamera auf ihren Antwort-Code';}
 async function blickKameraWechseln(){if(!blick||!blick.cam)return;blick.cam=await kameraWechseln('raum','environment',blick.cam,$('room-cam'));blickKameraText();}
 async function qrLesen(video,cv,ctx,det){
