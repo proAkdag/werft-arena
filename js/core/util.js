@@ -31,7 +31,12 @@ function verHinweis(wer,fremd){
 // neben `v` (up, st_o_, Schnappschuss, Raum-Anker). Ältere Fassungen schicken sie nicht; dann entscheidet die
 // Fassung: neues Format tragen genau v16.69 und v16.72, altes alle übrigen davor, auch v16.70 und v16.71
 // (Folgefassungen der alten Stände). Darum kein Zahlenvergleich „kleiner als 16.69“. Fremdwert nur als kleine Ganzzahl.
-const KW_FORMAT=2;
+// Format 3 (v16.89, Stufe 4.1): eigene Stärken statt Kraftquelle und Antrieb. Ein älteres Gerät zeigt im Laden noch die
+// alten Kacheln, die der Gastgeber nicht mehr kennt, und keine Stärken.
+// Format 4 (v16.90, Stufe 4.2): in der Belagerung kauft man am Kristall, auch in der Welle; den Laden der Pause gibt es dort
+// nicht mehr. Ein älteres Gerät kauft in der Pause und weit weg, der Gastgeber lehnt still ab.
+// Format 5 (v16.91, Stufe 4.3): Markt am Rand mit Rezepten, neue Sache Phönixschutz (Index am Ende von KP_ITEMS).
+const KW_FORMAT=5;
 function kwFormat(v,kf){
   const k=typeof kf==='number'?kf:NaN;
   if(Number.isInteger(k)&&k>0&&k<100)return k;

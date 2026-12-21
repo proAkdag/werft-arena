@@ -320,7 +320,11 @@ function publishCtrl(c){
   if(pollPeerCount()>0){lastSnapWrite=0;hostWriteSnap();}
   applyCtrl(lastCtrl);                                  // lokal sofort
 }
+// Nummer des Befehls, der die laufende Partie begann („game“ oder „rem“), auf allen Geräten gleich. Schach erkennt daran,
+// ob der Zustand des Leiters noch aus der vorigen Partie stammt (der Schnappschuss mit dem Befehl geht vor dessen Neustart hinaus).
+let spielStartSeq=0;
 function applyCtrl(c){
+  if(c.c==='game'||c.c==='rem')spielStartSeq=c.seq|0;
   if(c.c==='paare'){paarAnwenden(c);return;}           // Stufe P: alle spielen gleichzeitig (Zustand, kein Ereignis)
   if(['game','auf','tbaum','menu'].includes(c.c))paarEnde(true);   // Stufe P: Paarbetrieb und Übungsspiel enden freundlich
   if(c.c==='game'||nachzuegler(c)){if(c.c!=='game')paarEnde(true);if(typeof aufEnde==='function')aufEnde();duell=c.duell||null;levelNr=c.lv|0;startGame(c.g,true);   // v16.9: Duell reist mit · v16.36: Level auch

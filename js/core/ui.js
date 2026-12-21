@@ -503,7 +503,7 @@ function fassungKarteHost(anlass){
   if(alt.length){
     const wer=FassKarte.namen(alt)+(alt.length>1?' haben':' hat')+' eine ältere Arena.';
     FassKarte.zeigen(alt.map(n=>anlass+'|'+roomCode+'|a|'+n),'Ältere Arena im Raum',
-      [wer,'In der Kristallwacht fehlen dort dann die meisten Gegner.'].concat(KWK_TUN,['Starten könnt ihr trotzdem.']),wer);
+      [wer,'Die Kristallwacht läuft dort dann nicht richtig.'].concat(KWK_TUN,['Starten könnt ihr trotzdem.']),wer);
   }else if(neu.length){
     FassKarte.zeigen(anlass+'|'+roomCode+'|n','Dieses Gerät hat eine ältere Arena',
       ['Die Kristallwacht läuft dann nicht richtig.','Hier oben „Aktualisieren“ tippen.',

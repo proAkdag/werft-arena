@@ -1,7 +1,10 @@
 /* ════════════ SCHACH (nur 2 · poll-fähig · Uhr wählbar) ════════════
    Zustandsmodell wie Blitz-Mühle: der Ziehende wendet den Zug LOKAL an
    und veröffentlicht den kompletten Zustand mit seq — der Gegner über-
-   nimmt nur neuere seq. Engine: vollständige Regeln (Rochade, en passant,
+   nimmt nur neuere seq und veröffentlicht sie selbst wieder: Der eigene
+   Zustand jedes Spielers (und des Leiters) trägt immer die neueste
+   Stellung, die er kennt. Lädt ein Gerät neu, findet es sie dort.
+   Engine: vollständige Regeln (Rochade, en passant,
    Umwandlung, Matt/Patt, Material, 50-Züge, dreifache Wiederholung).
    Uhr: Restzeiten liegen im Zustand; abgezogen wird beim eigenen Zug auf
    dem eigenen Gerät — Zeitüberschreitung meldet der Betroffene selbst. */
@@ -171,9 +174,7 @@ const gSchach={
     // v10.5 MESSBEFUND: gen wurde LOKAL gezählt — nach Neuladen/Rejoin stand der
     // Mitspieler auf gen 1, der Host auf N, gOf() verwarf dessen g → „Host wählt
     // den Modus", obwohl längst gewählt. Jetzt: gen und Farben HOST-autoritativ.
-    this.myRdy=false;this.goDone=false;this.endShown=false;
-    this.st=null;this.sel=-1;this.legal=[];this.pend=null;this.resignArm=0;
-    this.mode=null;this.ph='mode';
+    this.frisch();
     if(this.lead()){
       this.gen++;
       this.swap=this.swap===undefined?false:!this.swap; // Farben wechseln pro Partie
@@ -188,7 +189,7 @@ const gSchach={
       bo.appendChild(d);}
     brettTastatur(bo,8,'Schachbrett',i=>'Feld '+(i+1));   // v16.60 (U4)
     publishG(this.lead()
-      ?{id:'schach',gen:this.gen,rdy:0,mode:null,st:null,wj:this.whiteJid,bj:this.bj}
+      ?{id:'schach',gen:this.gen,rdy:0,mode:null,st:null,wj:this.whiteJid,bj:this.bj,cs:this.startMarke()}
       :{id:'schach',gen:this.gen,rdy:0,mode:null,st:null});
     const mo=$('sch-mode');
     mo.innerHTML='';mo.style.display=this.lead()?'grid':'none';
@@ -197,16 +198,22 @@ const gSchach={
       b.className='btn btn-ghost';b.style.padding='12px';b.style.fontSize='15px';
       b.textContent=label;b.onclick=()=>this.pickMode(m);
       mo.appendChild(b);});
-    $('sch-ready').style.display='none';
-    $('sch-promo').style.display='none';
-    $('sch-resign').style.display='none';$('sch-resign').textContent='🏳 Aufgeben';
-    $('sch-clocks').style.display='none';
     $('sch-msg').textContent=this.lead()?'Wähle den Modus.':nameOf(this.leadJid())+' wählt den Modus …';
     this.render();
     if(this.raf)cancelAnimationFrame(this.raf);
     const loop=()=>{this.tickClk();this.raf=requestAnimationFrame(loop);};
     this.raf=requestAnimationFrame(loop);
   },
+  // Lokaler Neuanfang: Felder und Anzeige einer Partie, die noch nicht begonnen hat (aus init und beim Neustart des Leiters)
+  frisch(){
+    this.myRdy=false;this.goDone=false;this.endShown=false;
+    this.st=null;this.sel=-1;this.legal=[];this.pend=null;this.resignArm=0;
+    this.mode=null;this.ph='mode';
+    ['sch-ready','sch-promo','sch-resign','sch-clocks'].forEach(id=>$(id).style.display='none');
+    $('sch-resign').textContent='🏳 Aufgeben';
+  },
+  // Start-Marke der Partie, auf allen Geräten gleich: im Paarbetrieb die Generation des Paars, sonst die Nummer des Startbefehls
+  startMarke(){return (typeof paarAktiv==='function'&&paarAktiv())?(paarGenAkt||0):(typeof spielStartSeq==='number'?spielStartSeq:0);},
   amW(){return myJid===this.whiteJid;},
   spieler(){return myJid===this.whiteJid||myJid===this.bj;},
   flip(i){return (this.amW()||!this.spieler())?i:63-i;},   // Schwarz sieht das Brett gedreht, Zuschauer von Weiß aus                   // Schwarz sieht das Brett gedreht
@@ -220,11 +227,16 @@ const gSchach={
   adopt(){                                             // v10.5: Host-Autorität übernehmen
     if(this.lead())return;
     const hg=this.hgRaw();if(!hg)return;
+    // Der Leiter hat noch nicht neu begonnen: Sein Zustand stammt aus einer früheren Partie (Revanche, neue Runde, neues
+    // Paar) und zählt nicht. Ein Leiter mit älterer Fassung trägt keine Marke; dort greift nur der Neuanfang darunter.
+    if(hg.cs!=null&&hg.cs<this.startMarke())return;
     if(this.gen!==hg.gen){
+      // Neue Partie des Leiters: alles Lokale der alten weg, auch eine schon übernommene Stellung
+      if(this.ph!=='mode'||this.st){this.frisch();$('sch-msg').textContent=nameOf(this.leadJid())+' wählt den Modus …';this.render();}
       this.gen=hg.gen;this.myRdy=false;
       publishG({id:'schach',gen:this.gen,rdy:0,mode:null,st:null});
     }
-    if(hg.wj){this.whiteJid=hg.wj;this.bj=hg.bj||'';}
+    if(hg.wj&&(hg.wj!==this.whiteJid||(hg.bj||'')!==this.bj)){this.whiteJid=hg.wj;this.bj=hg.bj||'';this.render();}   // Farben: das Brett dreht sich mit
     if(hg.mode!=null&&this.ph==='mode'&&!hg.st){this.mode=hg.mode;this.enterReady();}
     // Stufe P: Start vom Chef des Paars. Er startet nur, wenn beide bereit waren; kommt sein Start in derselben
     // Lesung wie der Modus an, gilt er trotzdem (sonst wartete das Kind auf den nächsten Schnappschuss).
@@ -281,10 +293,12 @@ const gSchach={
   go(){
     this.ph='play';
     const m=this.mode||0;
-    const st={bd:SCH_START,w:true,cr:'KQkq',ep:-1,half:0,full:1,seq:1,
-      cw:m*60000,cb:m*60000,t:now(),res:'',last:null,hist:[]};
-    st.hist=[schHash(st)];
-    this.st=st;this.stRecv=performance.now();           // beide bauen identisch — kein Publish nötig
+    if(!this.st){                                       // eine schon übernommene Stellung bleibt (der Leiter war einen Moment früher)
+      const st={bd:SCH_START,w:true,cr:'KQkq',ep:-1,half:0,full:1,seq:1,
+        cw:m*60000,cb:m*60000,t:now(),res:'',last:null,hist:[]};
+      st.hist=[schHash(st)];
+      this.st=st;this.stRecv=performance.now();         // beide bauen identisch
+    }
     if(m>0)$('sch-clocks').style.display='flex';
     $('sch-resign').style.display=duellIds().includes(myJid)?'block':'none';   // v16.9
     this.render();
@@ -427,13 +441,19 @@ const gSchach={
     this.checkRdy();
     let best=null;                                     // v10.5: neuesten Stand ALLER nehmen
     ((typeof paarAktiv==='function'&&paarAktiv())?duellIds().map(j=>[j]):roster).forEach(([jid])=>{const g=this.gOf(jid);   // Stufe P: nur das eigene Paar (andere Paare haben eigene Bretter)
-      if(g&&g.st&&(!best||g.st.seq>best.seq))best=g.st;});
-    if(best&&best.seq>((this.st&&this.st.seq)||0)){
+      if(g&&g.st&&(!best||this.neuer(g.st,best)))best=g.st;});
+    if(best&&(!this.st||this.neuer(best,this.st))){
       this.st=best;this.stRecv=performance.now();this.sel=-1;this.legal=[];this.pend=null;
       $('sch-promo').style.display='none';
       this.render();this.finish();
     }
+    // Die neueste bekannte Stellung steht auch im eigenen Zustand. Sonst läge der letzte Zug nur beim Ziehenden,
+    // und wer nach dem eigenen Zug neu lädt, käme mit der Stellung davor zurück (beide wären „am Zug“).
+    if(this.st&&this.ph==='play'&&(this.spieler()||this.lead())&&myG&&myG.id==='schach'&&myG.gen===this.gen
+      &&(!myG.st||this.neuer(this.st,myG.st)))publishG({...myG,st:this.st});
   },
+  // Welche Stellung gilt? Die mit der höheren seq; bei gleicher seq das Partie-Ende (Aufgabe oder Zeit kreuzt einen Zug)
+  neuer(a,b){return a.seq>b.seq||(a.seq===b.seq&&!!a.res&&!b.res);},
   onLeave(){/* Kern schickt bei <2 Spielern ohnehin zurück ins Menü */},
   destroy(){
     if(this.raf)cancelAnimationFrame(this.raf);this.raf=0;

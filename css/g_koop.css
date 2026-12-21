@@ -24,6 +24,7 @@
   .kpwahl.laden{justify-content:flex-start;gap:6px;padding:8px 10px;overflow:auto;background:rgba(7,11,24,.95)}   /* v16.61 (Antigravity C12): .88 ließ die HUD-Chips durchscheinen */
   .kpl-gold{color:#ffd84a}
   .kpl-gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px;width:100%}
+  .kpl-gitter.kpl-vier{grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px;margin:0 auto}   /* Stufe 4.1: vier Karten als zwei mal zwei, mittig */
   .kpl-ware{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 7px;border-radius:10px;border:1px solid var(--border);
     background:rgba(255,255,255,.08);color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
   .kpl-ware.aus{opacity:.42;cursor:default}
@@ -169,6 +170,62 @@
     min-width:176px;border-radius:14px;background:rgba(20,14,6,.86);border:1px solid rgba(255,216,74,.6);color:#fff3d6;font-weight:700;font-size:14px;
     line-height:1.15;box-shadow:0 6px 18px rgba(0,0,0,.45)}
   .kphd[hidden]{display:none}
+  /* Stufe 4.2: Karten am Kristall (#kp-leiste). Oben in der Mitte des Feldes, zwischen Wellen-Anzeige und Gold; verschiebt nichts.
+     Sie gehen nur auf einen Tipp auf den Laden-Knopf der Kopfzeile auf. */
+  .kplst{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;gap:4px;box-sizing:border-box;
+    width:max-content;min-width:min(400px,calc(100% - 8px));max-width:max(300px,calc(100% - 360px));padding:5px;border-radius:14px;border:1px solid var(--border);background:rgba(7,11,24,.9);
+    box-shadow:0 8px 20px -10px rgba(0,0,0,.9);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .kplst[hidden]{display:none}
+  .kplst .sym{margin:0;width:1.25em;height:1.25em}
+  .kplst-kopf{display:flex;align-items:stretch;gap:4px}
+  .kplst-tab,.kplst-zu,.kplst-bereit{min-width:44px;min-height:40px;padding:2px 8px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);
+    color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+  .kplst-tab.an{border-color:#b493ff;background:rgba(180,147,255,.24)}
+  .kplst-bereit{margin-left:auto;border-color:#3ddc97;color:#bff5df;white-space:nowrap}
+  .kplst-bereit[hidden]{display:none}
+  .kplst-bereit[hidden]+.kplst-zu{margin-left:auto}
+  .kplst-info{box-sizing:border-box;width:0;min-width:100%;height:16px;padding:0 4px;font-size:12px;font-weight:600;line-height:16px;color:#ffe7a0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* fest eine Zeile, bestimmt die Breite nicht: der Text wechselt, während ein Finger auf einer Karte liegt, und darf nichts verschieben */
+  .kplst-karten{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+  .kplst-k{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;column-gap:5px;min-width:78px;min-height:54px;padding:3px 6px;
+    border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.08);color:inherit;font:inherit;line-height:1.1;cursor:pointer}
+  .kplst-k.aus{opacity:.45;cursor:default}
+  .kplst-k.hat{border-color:rgba(61,220,151,.7)}
+  .kplst-k.arm{border-color:#ffd84a;background:rgba(255,216,74,.16)}
+  .kplst-k:not(.aus):active,.kplst-k:focus-visible{outline:2px solid #ffd84a;outline-offset:1px}
+  .kplst-em{grid-row:1/span 3;font-size:20px;line-height:1;display:inline-flex}
+  .kplst-k b{font-size:12px;text-align:left;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .kplst-k i{font-style:normal;font-size:10px;letter-spacing:1px;opacity:.85;text-align:left}
+  .kplst-k i:empty{display:none}
+  .kplst-k small{font-size:12px;font-weight:800;color:#ffd84a;text-align:left}
+  .kplst-gold{display:none;align-items:center;gap:4px;margin-left:auto;padding:0 6px;font-size:14px;font-weight:800;color:#ffd84a}
+  .kplst-gold+.kplst-bereit{margin-left:0}
+  .kpbuehne:has(.kpwahl:not([hidden])) .kplst{display:none}
+  .kpk-laden[aria-pressed=true]{background:rgba(255,216,74,.3)}
+  /* Handy: Karten ohne Namen (Zeichen, Stufen, Preis); der Name steht in der Infozeile, solange der Finger auf der Karte liegt.
+     Die Anzeigen liegen dort neben oder unter dem Feld, die Karten dürfen die ganze Breite nehmen. */
+  @media (max-width:640px) and (orientation:portrait),(orientation:landscape) and (max-height:500px){
+    .kplst{max-width:calc(100% - 8px)}
+    .kplst-tab span,.kplst-k b{display:none}
+    .kplst-k{grid-template-columns:auto;justify-items:center;row-gap:1px;min-width:54px;min-height:48px;padding:3px 4px}
+    .kplst-em{grid-row:auto}
+    .kplst-k i{letter-spacing:0;font-size:9px}
+    .kplst-info{font-size:11px}
+  }
+  /* Handy hoch: das Feld ist nur 64vw hoch; die Karten liegen darunter an der Stelle der Kopfzeile (wie die Händler-Karte),
+     damit Kristall und Held frei bleiben. Eine Reihe, seitlich wischbar (Wischen bricht den Druck ab, kauft also nicht). */
+  @media (max-width:640px) and (orientation:portrait){
+    .kplst{left:0;right:0;top:calc(64vw + 6px);transform:none;width:auto;max-width:none;padding:3px;gap:1px}
+    .kplst-tab,.kplst-zu,.kplst-bereit{min-height:36px;min-width:36px;padding:2px 5px}
+    .kplst-kopf{gap:3px}
+    .kplst-bereit span{display:none}
+    .kplst-gold{display:inline-flex}
+    .kplst-karten{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .kplst-karten::-webkit-scrollbar{display:none}
+    .kplst-k{flex:0 0 auto;min-height:44px;padding:2px 4px;row-gap:0}
+    .kplst-em{font-size:18px}
+    .kpbuehne:has(#kp-leiste:not([hidden])) .kpkopf{visibility:hidden}
+  }
   .kphd-kopf{display:flex;align-items:center;gap:6px;font-size:15px}
   .kphd-em{font-size:20px;line-height:1;display:inline-flex}
   .kphd .sym{margin:0;width:1.2em;height:1.2em}
