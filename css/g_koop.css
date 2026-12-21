@@ -296,3 +296,8 @@
     html.jp-an #g-koop .kphd-rezept .sym{width:1em;height:1em}
     html.jp-an #g-koop .kphd-rezept small{display:none}
   }
+  /* iPad (Zero 21.12.): im Spielbereich der Kristallwacht kein Zoom durch Kneifen oder Doppeltipp. Rollen bleibt nur, wo etwas rollt:
+     der Laden der Lernkarten (senkrecht) und die Karten am Kristall auf dem Handy (waagerecht), auch wenn der Finger auf einer Karte beginnt. */
+  #g-koop,#g-koop *{touch-action:none}
+  #g-koop .kpwahl.laden,#g-koop .kpwahl.laden *{touch-action:pan-y}
+  #g-koop .kplst-karten,#g-koop .kplst-karten *{touch-action:pan-x}

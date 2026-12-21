@@ -3,7 +3,7 @@
 // nach „Aktualisieren“ (Zeiger auf die freigegebene Version, Zero 20.10. bei der Kladde).
 // Abweichung von der Kladde: Eine fehlende Datei bekommt offline NICHT index.html, sondern einen Fehler.
 // Sonst liefe ein unvollständiger Cache still grün (Prüfpunkt G1); die Hülle zeigt den Fehler sichtbar an.
-const CACHE_NAME = "werft-arena-app-v16.91-d76a5f7fc9";
+const CACHE_NAME = "werft-arena-app-v16.94-6e6bb72b5e";
 // Alle Werft-PWAs teilen die Herkunft proakdag.github.io: aufgeräumt wird nur die eigene Familie.
 const CACHE_FAMILIE = CACHE_NAME.slice(0, CACHE_NAME.lastIndexOf('-v') + 2);   // werft-arena-app-v
 const ZEIGER = CACHE_FAMILIE.slice(0, -2) + '-zeiger';                       // werft-arena-app-zeiger
@@ -181,7 +181,7 @@ const ASSETS = [
 // SHA-256 (hex) je Precache-Datei über genau die Bytes, die Git ablegt und Pages ausliefert (der Bau schreibt Text mit LF):
 // Ein Update holt nur, was sich geändert hat (Drosselung von Pages je Adresse), und nimmt aus dem Netz nur genau diese Bytes.
 const SUMMEN = {
-"./": "fb21c831814fdf5c8a2a9d4e16bcf074bf5a27b388bb182ec1e9c537ad278db6",
+"./": "c19d41430b3781124443315dacf830463a4f90ffa10c59c7bdfd8da92e2ede98",
 "./apple-touch-icon.png": "5357ce7081d243239cbc2dc0a8cc85640431e47d2314bb089069a09474682814",
 "./bild/bf_flinka_denkt.webp": "506daac6219aef76b4316c2d2b846ce1b00a57613a4602dcfa7ac0deef321c11",
 "./bild/bf_flinka_jubel.webp": "61acc9d0d87e787cb8e2f885f1178e3e0e482f19308507c61773982ba155d255",
@@ -282,7 +282,7 @@ const SUMMEN = {
 "./css/base.css": "3aedeea0973612fc498f0b3a0669e70020193574ad553dbeb9e875ba2101e3f1",
 "./css/chrome.css": "676d9a8e6542036d50c7fa155c186729bf5dbf9aa7a7e3966fc0bc6ec7c6a39f",
 "./css/g_bojen.css": "137e0fd2345968f64a32af07ed35240846ba2e84238c9603356adc69d86a2a25",
-"./css/g_koop.css": "d5c256f58737276f332a4d1ca38fbac17a13379cb82fd1b6853802d622f5f5c1",
+"./css/g_koop.css": "a531baf4f19a53c7fd6809ffa9bad2a25c7522f81a5d41697b696679c21edd5a",
 "./css/g_panzer.css": "a14f575c11e3cb20435ca026da4119210c2adad8bfce6284378d6037a0bc827a",
 "./css/g_stern.css": "4b8ff65dc70f755cf87aa6075e16efd94e94f52a570e5c35bb4bab6f5e23148e",
 "./css/games.css": "1e1124c1bcc409c08bc8a082814047fc909486975fec9bc35f593e68b148e56e",
@@ -290,13 +290,13 @@ const SUMMEN = {
 "./css/sperre.css": "8e27a3df5fddc25e9e28efc17ace737d2c6b2fea4c3e86e4616d7d64206d2302",
 "./icon-192.png": "08f765a74cab869f5c7ab26b566deae389c4bf6ef265287a105585d3f1f1ccc3",
 "./icon-512.png": "46bd55e5dce7d82af729fa9e167d8c1cab9dc8522ec4942ac41301f424c8609e",
-"./index.html": "fb21c831814fdf5c8a2a9d4e16bcf074bf5a27b388bb182ec1e9c537ad278db6",
+"./index.html": "c19d41430b3781124443315dacf830463a4f90ffa10c59c7bdfd8da92e2ede98",
 "./js/core/blick.js": "bb3a274a76016e514bd62a59a4d9e928217e39cd021899ebe0ae7c97c45591f8",
 "./js/core/duell.js": "305790b39e96665e76f197ca38bf988b6364d34c111e004423d86e4152ffe0c8",
 "./js/core/events.js": "3f7d2c2f7684a25586b0eb6c2f14a1f082a5af03d1601b6add3d1faf214328a3",
 "./js/core/glossar.js": "ee25181da4ff70869f2860f076abf9a8bd5604a37089d46f77256482a8151f69",
 "./js/core/guest.js": "c1c5d257e95bb20d37c10ec9ea50302b6fe8f1486d6ad36425138890e20d6f97",
-"./js/core/header.js": "c211ccda76426c87c0c375b3d6ad0cd49bbb2f6b63f25c2f5f5bf1400a15cb4d",
+"./js/core/header.js": "ef4bc99a6cf5adcb755c9243573cfdc8623f85e621a8474e2ccf89d70af2bd14",
 "./js/core/host.js": "3f3449e51efd5aa1cf85bd7a1f1bb23136e933e8ed64d6d065479309f88d8382",
 "./js/core/init.js": "05a6e99e77537288cb817e4861aa9547b6b77b24926006cbf21f4c13f7a813a4",
 "./js/core/join.js": "674374325ea57478855a534a45d29baf1ad6bd644d452a638e26ec8fe431779a",
@@ -312,8 +312,8 @@ const SUMMEN = {
 "./js/core/solo.js": "1fbdf5256871c4005dbcbfec2345278a5bfb400eb4cb68e43a4dcc439b3a0373",
 "./js/core/sperre.js": "aa6a0eb0057cbb96b6627c6a0776442acf73c07fc853fc7a5f17da47fef1e004",
 "./js/core/state.js": "bdd570a3d35376d845bcebec3332496e6aa8ff65ee8732d0c0a5c417378fb851",
-"./js/core/ui.js": "814f788417092312e0269a3843bd3e2adb0204b127c9bfe8adbba7d6304db662",
-"./js/core/util.js": "52243710d706a92f7ed7235803acd81c1f6f6373fe0709b618da2dbabed293f1",
+"./js/core/ui.js": "7b2ebe1ecb555cbdc9eb9975cad8a9bf6d3d91785b7c535dfb2869b5a69cd7ef",
+"./js/core/util.js": "b801f311b20921add3290c8dfe8c8da92640958ad4a6f110aeb4f5ebbb11bb8e",
 "./js/fx/bild.js": "fbd277dda116b9407eca7c5ca5975a25fa50db08d2048e7f27400dad49eda28b",
 "./js/fx/joypad.js": "d07e91f5bf5233f880f612fdfb0d1b198bb74ee8bfb926633ef63c9ebd5b153a",
 "./js/fx/klang.js": "602d2be266f6632164cca19108b01f483224e477bfccd7ca02f67f759ab73ae6",
@@ -326,7 +326,7 @@ const SUMMEN = {
 "./js/games/flotte.js": "0bebaf6306d278053dbab8b8410bb19f3bf8afdd084fc7e465cbed73b3445a35",
 "./js/games/hockey.js": "314d6b29529f0a0f03dad9a14dfca5c5a8139a9fd18b3e49541533a5085ce1ca",
 "./js/games/imp.js": "451c640a3f4ca16b47c29a3633e26050c57164b0148ee4a677997dfcf04efc91",
-"./js/games/koop.js": "ce935b7ee81944e3e5b0369e7e906a118a7baaac007ee1a35d3a82521cc622e4",
+"./js/games/koop.js": "2b010f2734f55892dcf1f460be2848ea0174cece8d164c9930bc728f15c2b191",
 "./js/games/leucht.js": "ccac621c98e55465b1b55239d2e3e9480d4ce567863aa7f1ebf8d8716965e70b",
 "./js/games/malen.js": "8a2121d014b8244f1eaffe88605cc3c2fedaa62e5e74be9c51bb1ae96064129e",
 "./js/games/mu.js": "2c94cacacddfe91a9b9e21503e3c89d6f8a4e4fd72d8dcfb25404b0fabce0c37",
@@ -347,7 +347,7 @@ const SUMMEN = {
 "./pwa/huelle.css": "828ee92387ba61d0209d66c42671887edab82cf627b90a9c54cff7ce8fe48d73",
 "./pwa/huelle.js": "392cf7841c76aef7fb8d9d3f6f0a29cc17750a71769f7f1e7a8bc0618720a1ef",
 "./pwa/w1.js": "88eff212235ab081a6ae8e08460b3dd94c576e3bc4f9db66799ac8646edf73bf",
-"./soll.json": "3f8f186d19fd576bc3d8c73aa7405fba2ebc0bbc9a9a12d9a6f9ee64f1223b5b",
+"./soll.json": "2b6cf30ae0053033c73cd625b258218e44df964e7c8d64c4a8b755ddc4e88269",
 "./vendor/jsqr.js": "9f31efacbab64df71257225ba4175c0ab4ea6c3b742aa58c584074ea848ecd8d",
 "./vendor/qrcode.js": "63fc3e99b0818803f484f92582d8704cf39daf5146d9b02300fd9c63914fdea0"
 };

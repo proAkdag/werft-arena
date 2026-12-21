@@ -93,15 +93,16 @@ const KP_ITEMS={
 // Laden und Kind-Modell sehen nur die Ladenware; das Netz packt alle Sachen über KP_ITEM_PACK (gleiche Indizes, Händlerware hinten)
 const KP_ITEM_LISTE=Object.keys(KP_ITEMS).filter(id=>!KP_ITEMS[id].rezept),KP_ITEM_PACK=Object.keys(KP_ITEMS);
 // Probespiel: KP_HAENDLER_R Abstand, in dem der Händler sein Angebot zeigt und verkauft (px) · KP_DONNER Grundschaden-Zuschlag der Donnerklinge
-const KP_HAENDLER_R=34,KP_DONNER=0.6;
+const KP_HAENDLER_R=34,KP_DONNER=0.6,KP_DONNER_MARKT=0.3;   // Belagerung (Markt): Zero 21.12. „Donnerklinge schwächer“ (+30 % statt +60 %), Probespiel unverändert
 // ── Stufe 4.3 · Markt am Rand der Belagerung (L.markt): zwei Rezepte aus vier Grundteilen (Vorlage Codex, „Relikte“).
 //    Beide brauchen Funkenring und Schutzlaterne; dazu die Sturmklinge (Donnerklinge) oder das Frostamulett (Phönixschutz).
 //    Wer zwei der drei Teile trägt, bekommt beim Händler das dritte und gleich das Ergebnis: ein Platz statt drei. Vor dem
 //    dritten Teil kann man noch umplanen. Das Ergebnis trägt die Wirkung aller drei Teile und eine eigene dazu:
-//    Donnerklinge +60 % Grundschaden; Phönixschutz fängt einmal je Welle unter 35 % Leben auf (70 % Leben, stößt Gegner weg).
+//    Donnerklinge +30 % Grundschaden (KP_DONNER_MARKT); Phönixschutz fängt einmal je Welle unter 35 % Leben auf (70 % Leben, stößt Gegner weg).
 //    Der Händler steht ab Welle ab+1 bis zum Ende; Kauf nur in seiner Nähe (Spielraum wie am Kristall). Das Probespiel behält
 //    seinen eigenen Händler (L.haendler) unverändert.
-const KP_MARKT={x:452,y:160,ab:6};
+// Zero 21.12. „der Shop sollte auch getrennt sein“: der Händler steht von Welle 1 an und verkauft auch die Sachen (der Kristall nicht mehr)
+const KP_MARKT={x:452,y:160,ab:0};
 const KP_REZEPTE={donner:{aus:['ring','klinge','laterne2']},phoenix:{aus:['ring','amulett','laterne2']}};
 const KP_REZEPT_LISTE=Object.keys(KP_REZEPTE);
 const KP_PHOENIX_Q=0.35,KP_PHOENIX_LP=0.7,KP_PHOENIX_R=70;
@@ -163,14 +164,20 @@ const KP_HTYPEN={
   j: {hp:20,xp:9, gold:5,dps:12,k:1,r:9, v:2.0,jagd:1},
   a: {hp:9, xp:10,gold:5,dps:4, k:1,r:9, v:1.15,weich:1},       // Ausweicher (Z67): springt zurück, wenn ein Held in Angriffsweite kommt         // Jäger (Z43): jagt den nächsten Helden in KP_JAGD px;
                                                                 // Schaden wächst mit den Wellen (× Wellenleben^KP_JAGD_WACHS)
-  r: {hp:14,xp:9, gold:5,dps:5, k:1,r:10,v:0.8,front:1},       // Schildschleimi (CP 1): vorn ein Schild (KP_STUFEN.schildVorn), nach dem Hieb offen
+  r: {hp:14,xp:9, gold:5,dps:5, k:1,r:10,v:0.8,front:1},
+  x: {hp:8, xp:9, gold:5,dps:3, k:1,r:9, v:0.95,fern:105,schuss:240,ziel:130,kite:70,spuck:14},   // Spucker (Stufe 4.4, Zero „Ranger“): siehe kpSchritt       // Schildschleimi (CP 1): vorn ein Schild (KP_STUFEN.schildVorn), nach dem Hieb offen
   g: {hp:120,xp:15,gold:8,dps:10,k:1,r:10,glied:1},             // Glied des Eiswurms (Phase 3: k 2 → 1, 8 Glieder × 2 = 16 ≥ Kristall 15 war eine Wand)
   b: {hp:400,xp:120,gold:60,dps:12,k:5,r:26},                   // Boss (Leben aus der Welle)
 };
 // Absicht je Art (Z43): jagd = Jäger, sonst Kristall-Läufer. Jäger schalten um: nächster lebender Held in KP_JAGD px,
 // sonst zum Kristall. Läufer schaden Helden nur im Vorbeigehen (Berührung), Jäger bleiben am Helden und greifen an.
-const KP_TYP_LISTE=['s','f','b','p','t','h','g','j','a','r'];
-const KP_MIX_LISTE=['s1','s2','s3','f','p','t','h','j','a','r'];
+const KP_TYP_LISTE=['s','f','b','p','t','h','g','j','a','r','x'];
+const KP_MIX_LISTE=['s1','s2','s3','f','p','t','h','j','a','r','x'];
+// Stufe 4.4 (Zero 21.12., Z98: Druck ab Welle 8 über „Ranger und Ausweichen“): In der Belagerung kommen ab Welle 8 Spucker dazu und
+// mehr Ausweicher, beides wächst mit der Spielerzahl (allein wenig, zu viert viel). Anteile in der Mischung, je Spieler über einem.
+const KP_DRUCK_AB=8,KP_SPUCK_GRUND=0.03,KP_SPUCK_JE=0.03,KP_WEICH_JE=0.03;
+// Spucker auf Helden: der Klecks landet nach KP_SPUCK_FLUG Schritten im Kreis KP_SPUCK_R dort, wo der Held beim Spucken stand
+const KP_SPUCK_R=20,KP_SPUCK_FLUG=40;
 // Hiebe (Z67, Swingtimer): r = Reichweite über die Berührung hinaus (px), k = Kraft, t = Takt bis zum Hieb (Frames).
 //   Klein kurz, schwach, schnell · Panzerschale kurz, stark, langsam · Jäger mittel · Boss weit, stark, deutliches Ausholen.
 //   Die Reichweite kleiner Gegner bleibt unter dem Grundangriff der Helden (Schildträgerin 40 px): wer klug steht, trifft und wird nicht getroffen.
@@ -227,14 +234,29 @@ const KP_STUFEN={
   hart:      {name:'Hart',      w18:KP_W18_HP,hp:KP_HART_HP,n:1.0, k:KP_HART_K,tempo:1,solo:KP_HART_SOLO,schildVorn:0.25},
   unmoeglich:{name:'Unmöglich', hp:KP_UNM_HP, n:1.05,k:15,tempo:1.08,schildVorn:0.25,vier:KP_UNM_VIER},
 };
-function kpBelagerungWellen(){
+// Wellen-Muster (Zero 21.12. „schlauere Gegnerwellen“, Plan CP 3): ab Welle 8, nie in Boss-Wellen. Die Stufen staffeln sich über die
+// Muster: Normal nur Zange und Sprint, Hart alle vier, Unmöglich zusätzlich in jeder Welle ab 8.
+//   zange    alle Tore schicken ihre Trupps im selben Schritt („Nein, nicht von da!“)
+//   phalanx  vorn Schildschleimis, dahinter Spucker (je Trupp)
+//   sprint   ein Schwarm Flitzer durch ein einziges Tor
+//   ueberfall die Tore liegen auf der Seite des Händlers
+// Beim Wellenbeginn zeigen Pfeile an den Toren und ein Wort das Muster (2 s).
+const KP_MUSTER={normal:{9:'zange',13:'sprint',16:'zange',21:'sprint'},
+  hart:{8:'zange',9:'phalanx',10:'sprint',11:'ueberfall',14:'zange',15:'phalanx',16:'sprint',17:'ueberfall',20:'zange',21:'phalanx',22:'sprint',23:'ueberfall'},
+  unmoeglich:'alle'};
+const KP_MUSTER_FOLGE=['zange','phalanx','sprint','ueberfall'],KP_UEBERFALL_TORE=[2,3,1,4];
+const KP_MUSTER_NAME={zange:'Zange! Sie kommen von allen Seiten zugleich.',phalanx:'Phalanx! Vorn Schilde, dahinter Spucker.',sprint:'Sprint! Flitzer durch ein Tor.',ueberfall:'Überfall am Händler!'};
+function kpMusterFuer(stufe,w){const M=KP_MUSTER[stufe];if(!M||w<KP_DRUCK_AB)return null;return M==='alle'?KP_MUSTER_FOLGE[(w-KP_DRUCK_AB)%4]:M[w]||null;}
+function kpBelagerungWellen(stufe){
   const B=KP_BELAGERUNG,wellen=[];
   for(let w=1;w<=24;w++){
     const bo=B.bosse[w];
     if(bo){const vor=B.abschnitte.filter(a=>a.bis<w).pop()||B.abschnitte[0];
       wellen.push({n:bo.n,mix:vor.mix(vor.bis),tempo:vor.tempo,boss:Object.assign({name:bo.name},bo.boss),pause:1800,hpW:Math.pow(B.wachstum,w-1)});continue;}
     const a=B.abschnitte.find(a=>w>=a.von&&w<=a.bis),t=(w-a.von)/Math.max(1,a.bis-a.von);
-    wellen.push({n:Math.round(a.n[0]+(a.n[1]-a.n[0])*t),mix:a.mix(w),tempo:a.tempo,nacht:a.nacht,hpW:Math.pow(B.wachstum,w-1)});
+    const mu=kpMusterFuer(stufe,w);
+    wellen.push({n:Math.round(a.n[0]+(a.n[1]-a.n[0])*t),mix:mu==='sprint'?{f:.8,s1:.2}:a.mix(w),tempo:a.tempo*(mu==='sprint'?1.1:1),nacht:a.nacht,hpW:Math.pow(B.wachstum,w-1),
+      muster:mu||undefined,zange:mu==='zange'?1:undefined});
   }
   return wellen;
 }
@@ -242,7 +264,7 @@ function kpBelagerung(stufe,ziel){
   const S=KP_STUFEN[stufe];
   return {id:'B-'+stufe,rekord:'welle_'+stufe,rekordText:n=>n>24?'geschafft':'Welle '+n+' von 24',name:'Belagerung: '+S.name,kapitel:'Die große Belagerung',farbe:'#3a1f5c',helden:1,laden:1,
     belagerung:1,stufe,stufeDaten:S,kristall:S.k,tempo:0.42*S.tempo,hpF:S.hp,nF:S.n,takt:30,trupp:3,spawnDauer:36,pause:1200,maxGegner:KP_MAXGEGNER_B,
-    torWahl:1,jeTor:1,lauf:1,markt:KP_MARKT,fels:KP_FELS_BELAGERUNG,wellen:kpBelagerungWellen(),ohneSterne:1,ziel};
+    torWahl:1,jeTor:1,lauf:1,markt:KP_MARKT,fels:KP_FELS_BELAGERUNG,wellen:kpBelagerungWellen(stufe),ohneSterne:1,ziel};
 }
 // ── Kampagne: Kapitel I (Grundlagen) · Kapitel II (Aufstieg und Laden) · Belagerung · Wilde Wache.
 //    ziel: Zielwerte der Suiten (Siegquote als Anteil, Dauer-Median in s) · Solo = Kind-Modell + Pieps.
@@ -460,13 +482,16 @@ function kpWelleRest(st,w){
   const d=st.L.wellen[w-1];return d?kpProTor(st,d)*Math.max(1,st.tore.length):0;}
 // Probespiel: Torzahl je Welle (toreN, sonst wie bisher) und Zange: zwei gegenüberliegende Tore (Platz i und i+4)
 const kpTorZahl=(st,w)=>{const d=!st.L.wild&&st.L.wellen&&st.L.wellen[w-1];return d&&d.toreN||st.tore.length;};
-function kpZangeLage(st,w){const d=!st.L.wild&&st.L.wellen&&st.L.wellen[w-1];if(d&&d.zange&&st.tore.length)st.tore=[st.tore[0],(st.tore[0]+4)%8];}
+function kpZangeLage(st,w){const d=!st.L.wild&&st.L.wellen&&st.L.wellen[w-1];if(!d||!st.tore.length)return;
+  if(d.muster==='ueberfall'){st.tore=KP_UEBERFALL_TORE.slice(0,Math.min(st.tore.length,KP_UEBERFALL_TORE.length)).concat(st.tore.filter(t=>!KP_UEBERFALL_TORE.includes(t))).slice(0,st.tore.length);return;}
+  if(d.zange&&!st.L.belagerung)st.tore=[st.tore[0],(st.tore[0]+4)%8];}   // Probespiel: zwei gegenüberliegende Tore; Belagerung: alle Tore zugleich
 function kpZangeTrupps(st,rnd){let n=0;
   for(const t of st.tore){if((st.torRest[t]|0)<=0)continue;const m=Math.min(st.torRest[t],1+Math.floor(rnd()*(st.L.trupp||1)));st.torRest[t]-=m;
     for(let i=0;i<m;i++)st.s.push(kpGegner(st,rnd,t,i));n+=m;}
   return n;}
 function kpWelleStart(st,w){st.rest=st.restStart=kpWelleRest(st,w);st.torRest={};st.torNeu=0;
-  const d=!st.L.wild&&st.L.wellen[w-1];if(d){const m=kpProTor(st,d);st.tore.forEach(t=>st.torRest[t]=m);}}
+  const d=!st.L.wild&&st.L.wellen[w-1];if(d){const m=kpProTor(st,d);st.tore.forEach(t=>st.torRest[t]=m);
+    if(d.muster==='sprint'&&st.tore.length){const alle=m*st.tore.length;st.tore.forEach(t=>st.torRest[t]=0);st.torRest[st.tore[0]]=alle;}}}   // Sprint: alles durch ein Tor
 function kpTorNaechstes(st){const n=st.tore.length;
   for(let i=0;i<n;i++){const t=st.tore[(st.torNr+i)%n];if((st.torRest[t]|0)>0){st.torNr=(st.torNr+i+1)%n;return t;}}
   return -1;}
@@ -522,7 +547,7 @@ const kpStaerkeF=(p,id)=>1+KP_STAERKEN[id].wert*kpStaerke(p,id);                
 const kpLpMax=p=>100+8*(p.stufe-1)+(kpHat(p,'mantel')?80:0)+(p.lpPlus||0)+KP_STAERKEN.leben.wert*kpStaerke(p,'leben');   // lpPlus: Aufwertung Heldenleben (Z67)
 const kpTempo=(st,p)=>KP_V*(kpHat(p,'stiefel')?1.25:1)*kpStaerkeF(p,'tempo');
 const kpReichH=p=>KP_HELDEN[p.held].a.r*(kpHat(p,'fernrohr')?1.2:1)*kpStaerkeF(p,'weite');
-const kpSchadenH=(st,p)=>KP_HELDEN[p.held].a.sch*(kpHat(p,'glut')?1+KP_GLUT:1)*(kpHat(p,'donner')?1+KP_DONNER:1)*(1+0.08*(p.stufe-1))*(1+0.1*p.kraft)*(st.buff.leucht>0?1+st.buff.leuchtMehr:1)*kpStaerkeF(p,'kraft');
+const kpSchadenH=(st,p)=>KP_HELDEN[p.held].a.sch*(kpHat(p,'glut')?1+KP_GLUT:1)*(kpHat(p,'donner')?1+(st.L.markt?KP_DONNER_MARKT:KP_DONNER):1)*(1+0.08*(p.stufe-1))*(1+0.1*p.kraft)*(st.buff.leucht>0?1+st.buff.leuchtMehr:1)*kpStaerkeF(p,'kraft');
 const kpFaehSchaden=(st,p,v)=>v*(1+0.05*(p.stufe-1))*(st.buff.leucht>0?1+st.buff.leuchtMehr:1)*kpStaerkeF(p,'kraft');
 // v16.61: Joypad über einen Alias, damit Suiten diese Datei auch ohne js/fx/joypad.js laden (stille Attrappe)
 const kpJp=typeof Joypad!=='undefined'?Joypad:{an:()=>false,ein(){},aus(){},stick:()=>({reset(){}}),kreuz:()=>({}),wischen(){},beiWechsel(){}};
@@ -597,7 +622,9 @@ const KP_KAUF_R=75,KP_KAUF_TOL=15,KP_UEBERGANG=300,KP_UEBERGANG_BOSS=600;
 const kpVorStart=st=>st.welle===1&&st.pause>0;
 const kpAmKristall=(st,p,r)=>!!(st.held&&st.phase==='spiel'&&st.k>0&&st.welle<=kpWellenZahl(st.L)&&p&&p.held&&!(p.tot>0)&&(kpVorStart(st)||kpNahK(p,r||KP_KAUF_R+KP_KAUF_TOL)));
 const kpKaufOffen=(st,j)=>st.L.lauf?kpAmKristall(st,st.w[j]):kpAufwOffen(st);       // Stärken, Kasse
-const kpSachenOffen=(st,j)=>st.L.lauf?kpAmKristall(st,st.w[j]):kpLadenOffen(st);    // Sachen kaufen und verkaufen, Gold geben
+// Sachen kaufen und verkaufen: mit Markt beim Händler am Rand (vor Welle 1 überall), sonst am Kristall bzw. im Laden der Pause
+const kpSachenOffen=(st,j)=>{const p=st.w[j];if(!st.L.lauf)return kpLadenOffen(st);
+  if(!st.L.markt)return kpAmKristall(st,p);return !!(st.held&&st.phase==='spiel'&&st.k>0&&p&&p.held&&!(p.tot>0)&&(kpVorStart(st)||kpMarktNah(st,p)));};
 // Tore: vor der ersten Welle überall (das Team wählt sie beim Start), danach am Kristall, auch in der Welle
 const kpTorOffen=(st,j)=>st.L.lauf?!!(st.held&&st.L.torWahl&&st.w[j]&&st.k>0&&(kpVorStart(st)||kpAmKristall(st,st.w[j]))):kpTorWahlOffen(st);
 // Ein Tor, das mitten in der Welle aufgeht, bringt erst ab der nächsten Welle Gegner, Beute und Torzoll (st.torNeu: so viele
@@ -609,7 +636,7 @@ function kpStaerkeKauf(st,j,id,ev){const p=st.w[j],i=KP_STAERKEN_LISTE.indexOf(i
   const altMax=kpLpMax(p);p.gold-=preis;(p.sk=p.sk||KP_STAERKEN_LISTE.map(()=>0))[i]++;p.lp+=kpLpMax(p)-altMax;(ev||[]).push(['staerke',j,id,p.sk[i]]);return true;}
 // Gold geben (Z43): nur in der Pause, nur eigenes Gold, nicht an sich selbst
 function kpGeben(st,j,an,m,ev){m=Math.floor(+m);const p=st.w[j],q=st.w[an];
-  if(!p||!q||!kpSachenOffen(st,j)||j===an||!p.held||!q.held||!(m>0)||p.gold<m)return false;
+  if(!p||!q||!(st.L.lauf?kpAmKristall(st,p):kpLadenOffen(st))||j===an||!p.held||!q.held||!(m>0)||p.gold<m)return false;
   p.gold-=m;q.gold+=m;(ev||[]).push(['gibt',j,an,m]);return true;}
 // Beute (Z43): gleichmäßig auf alle Helden der Partie (auch gerade gefallene)
 function kpBeute(st,g){const ids=Object.keys(st.w).filter(i=>st.w[i].held);if(!ids.length||!(g>0))return;const je=g/ids.length;ids.forEach(i=>st.w[i].gold+=je);}
@@ -624,7 +651,9 @@ function kpGegner(st,rnd,tor,i){
     if(w>=3&&rnd()<KP_WILD_JAGD)return kpGegnerTyp(st,'j',x,y,-1,KP_HTYPEN.j.v*(0.3+0.06*w),Math.pow(1.12,w-1));   // Phase 3: Jäger ab Welle 3
     return kpGegnerTyp(st,'s'+gr,x,y,-1,(0.3+0.06*w+rnd()*0.12),Math.pow(1.12,w-1));
   }
-  const d=L.wellen[w-1],mix=d.mix,r=rnd();let k='s1',acc=0,sum=0;
+  const d=L.wellen[w-1],r=rnd();let k='s1',acc=0,sum=0,mix=d.mix;
+  if(d.muster==='phalanx')mix=(i|0)<2?{r:1}:{x:1};
+  if(L.belagerung&&w>=KP_DRUCK_AB&&!d.boss&&d.muster!=='phalanx'&&d.muster!=='sprint'){const n=Math.max(0,(st.nSp||1)-1);mix=Object.assign({},mix,{x:KP_SPUCK_GRUND+KP_SPUCK_JE*n,a:(mix.a||0)+KP_WEICH_JE*n});}
   for(const m of KP_MIX_LISTE)sum+=mix[m]||0;
   for(const m of KP_MIX_LISTE){acc+=(mix[m]||0)/(sum||1);if(r<acc){k=m;break;}}
   const T=KP_HTYPEN[k],[tx,ty]=KP_TORE[tor],ux=KP_W/2-tx,uy=KP_H/2-ty,ul=Math.hypot(ux,uy)||1;
@@ -905,6 +934,9 @@ function kpSchrittHeld(st,ein,dt,rnd){
       L.wild||!L.takt?Math.max(10,(62-9*Math.min(st.welle,5))/(0.5+0.25*st.nSp)):L.takt*1.5/(1+0.25*st.nSp)*Math.max(1,n);
   }
   // Zonen (Eisfeld, Bollwerk) altern
+  // Spucker-Kleckse landen: wer noch im Kreis steht, verliert Leben (nicht in der Schonzeit)
+  for(const z of st.zonen)if(z[0]==='spuck'&&z[4]-dt<=0)for(const j in st.w){const p=st.w[j];
+    if(lebt(p)&&!(p.unv>0)&&Math.hypot(p.x-z[1],p.y-z[2])<z[3]+KP_WR){const k=z[5]||10;p.lp-=k;p.unv=KP_UNV;ev.push(['hieb',j,z[1],z[2],k]);}}
   st.zonen=st.zonen.filter(z=>(z[4]-=dt)>0);
   st.neu=st.neu||[];             // Kinder von Teilern/Bossen (auch aus Fähigkeiten zwischen zwei Schritten)
   const kaR=kpAufwWert(st,'kaelte','r'),kaW=kpAufwWert(st,'kaelte');
@@ -925,7 +957,24 @@ function kpSchrittHeld(st,ein,dt,rnd){
     if(T.jagd&&!st.ohneJagd){let bd=KP_JAGD;for(const j in st.w){const p=st.w[j];if(!lebt(p))continue;const d=Math.hypot(p.x-s.x,p.y-s.y);if(d<bd){bd=d;jz=j;}}}
     if(s.spT>0)jz=s.spJ;
     s.ziel=jz;
-    if(jz){const p=st.w[jz];if(Math.hypot(p.x-s.x,p.y-s.y)>KP_WR+T.r-1){const offen=st.offen||kpSicht(st,s.x,s.y,p.x,p.y);kpZiehen(st,s,p.x,p.y,offen?null:kpHeldFluss(st,jz),s.v*f*dt,offen);}}
+    // Spucker (Zero 21.12.: „sollen auch die Spieler abschießen und sich schlau bewegen“): Steht ein Held in T.ziel, nimmt er
+    // ihn, sonst den Kristall, sobald er fern vor ihm steht. Kommt ein Held näher als T.kite, weicht er aus (weg vom Helden, nicht
+    // in den Kristall hinein). Alle T.schuss Schritte spuckt er: in den Kristall sofort 1 Leben; auf einen Helden als Klecks, der
+    // nach KP_SPUCK_FLUG Schritten dort landet, wo der Held beim Spucken stand (Warnkreis als Zone; wer weiterläuft, weicht aus).
+    const dK=Math.hypot(s.x-KP_W/2,s.y-KP_H/2);let hz=null;
+    if(T.fern&&!jz){let bd=T.ziel;for(const j in st.w){const p=st.w[j];if(!lebt(p))continue;const d=Math.hypot(p.x-s.x,p.y-s.y);if(d<bd){bd=d;hz=p;}}}
+    const steht=!!(T.fern&&!jz&&(dK<=T.fern||hz));
+    if(steht){
+      if(hz&&f>0&&Math.hypot(hz.x-s.x,hz.y-s.y)<T.kite){const l=Math.hypot(s.x-hz.x,s.y-hz.y)||1;let mx=(s.x-hz.x)/l,my=(s.y-hz.y)/l;
+        const rx=(s.x-KP_W/2)/(dK||1),ry=(s.y-KP_H/2)/(dK||1),q=mx*rx+my*ry;if(dK<T.fern&&q<0){mx-=q*rx;my-=q*ry;}   // nicht zum Kristall hin
+        kpBeweg(st,s,mx*s.v*f*dt,my*s.v*f*dt,0);}
+      if(f>0&&(s.fcd=(s.fcd==null?T.schuss*0.5:s.fcd)-dt*f)<=0){s.fcd=T.schuss;
+        if(hz){st.zonen.push(['spuck',Math.round(hz.x),Math.round(hz.y),KP_SPUCK_R,KP_SPUCK_FLUG,Math.round(T.spuck*Math.pow(s.hw||1,KP_HIEB_WACHS))]);
+          ev.push(['spuck',Math.round(s.x),Math.round(s.y),Math.round(hz.x),Math.round(hz.y)]);}
+        else{const ex=KP_W/2+(s.x-KP_W/2)/(dK||1)*KP_KR,ey=KP_H/2+(s.y-KP_H/2)/(dK||1)*KP_KR;
+          ev.push(['spuck',Math.round(s.x),Math.round(s.y),Math.round(ex),Math.round(ey)]);
+          if(!(st.buff.kschild>0)){st.k-=1;if(st.auf&&st.auf.art==='ganz')st.auf.weg=1;ev.push(['kristall',ex,ey,1]);}else ev.push(['schild',ex,ey]);}}}
+    else if(jz){const p=st.w[jz];if(Math.hypot(p.x-s.x,p.y-s.y)>KP_WR+T.r-1){const offen=st.offen||kpSicht(st,s.x,s.y,p.x,p.y);kpZiehen(st,s,p.x,p.y,offen?null:kpHeldFluss(st,jz),s.v*f*dt,offen);}}
     else if(kpKriechen(st,s,s.v*f*dt)){
       if(s.typ==='f'&&st.auf&&st.auf.art==='flitzer')st.auf.weg=1;
       const sch=s.klein?KP_TEILBOSS_K:T.k;     // Teilbosse (Spaltermutter, Schattenschleim) kosten weniger als der ganze Boss
@@ -1005,7 +1054,9 @@ function kpBotHaendler(st,j,plan){const H=kpHaendler(st),p=st.w[j];if(!H||!p||!p
   return [H.x,H.y];}
 // Stufe 4.3: Ein Bot geht zum Markt, wenn ein Rezept nur noch ein Teil braucht und das Gold reicht; nicht, wenn Gegner am Kristall sind
 function kpBotMarktWahl(st,j){const p=st.w[j];return KP_REZEPT_LISTE.find(id=>{const A=kpRezeptAngebot(st,j,id);return A&&p.gold>=A.preis;})||null;}
-function kpBotMarkt(st,j,plan){const M=kpMarkt(st),p=st.w[j];if(!M||!p||!p.held||p.tot>0||(plan&&plan.ohneHaendler)||!kpBotMarktWahl(st,j))return null;
+// die nächste Sache der Kaufliste, wenn ein Platz frei ist und das Gold reicht (mit Markt kauft der Bot sie beim Händler)
+function kpBotSache(st,j){const p=st.w[j],id=KP_BOT_KAUF_MARKT.find(id=>!kpHatW(p,id)&&p.items.length<KP_PLAETZE);return id&&p.gold>=KP_ITEMS[id].preis?id:null;}
+function kpBotMarkt(st,j,plan){const M=kpMarkt(st),p=st.w[j];if(!M||!p||!p.held||p.tot>0||(plan&&plan.ohneHaendler)||!(kpBotMarktWahl(st,j)||kpBotSache(st,j)))return null;
   if(st.pause<=0&&st.s.some(s=>s.hp>0&&Math.hypot(s.x-KP_W/2,s.y-KP_H/2)<100))return null;
   return [M.x,M.y];}
 function kpBotZiel(st,j,klug,plan){
@@ -1061,6 +1112,9 @@ function kpRandBeiGegner(p,s,r){const mx=KP_W/2,my=KP_H/2,R=KP_KR_FEST+0.5,ex=s.
 function kpBotHeld(st,j){const da=Object.keys(st.w).filter(i=>i!==j).map(i=>st.w[i].held);
   const vor=['schmied','eis','kette','schild','laterne'].filter(h=>st.frei.includes(h));return vor.find(h=>!da.includes(h))||vor[0];}
 const KP_BOT_KAUF=['trank','glut','sanduhr','mantel','ring','klinge','fernrohr'];
+// Stufe 4.4 (Zero: Bots zum Händler): mit Markt erst Ring und Laterne, damit der Händler das dritte Teil verbinden kann
+const KP_BOT_KAUF_MARKT=['trank','glut','ring','laterne2','sanduhr','mantel','fernrohr'];
+const kpHatW=(p,id)=>kpHat(p,id)||(typeof KP_REZEPT_LISTE!=='undefined'&&KP_REZEPT_LISTE.some(r=>kpHat(p,r)&&KP_REZEPTE[r].aus.includes(id)));   // trägt die Wirkung (auch im Rezept)
 const KP_BOT_AUFW=['quelle','kaelte','blitz','haut','leben'];   // Z67: Heldenleben zuletzt (vorn kostete es die Kristall-Abwehr: B-hart 2 × Omega 35 → 2 %)   // wohin ein Bot einzahlt, wenn seine Plätze voll sind
 // Tor-Politik (Z37): 'min' bleibt bei der Mindestzahl; 'meister' öffnet ein Tor mehr, wenn die letzte Welle den Kristall
 // nicht traf, der schwächste Held die Stufe KP_MEISTER_STUFE + 2 je Zusatz-Tor hat und der Kristall mindestens 60 % hält.
@@ -1086,14 +1140,14 @@ function kpBotAktionen(st,j,klug,stil,cap,plan){
   if(p.fp>0)for(const f of [0,2,1])if(kpLernbar(st,j,f)){out.push(['l',f]);break;}
   // Händler (Probespiel): kaufen, sobald der Bot dort steht und es geht (derselbe Kauf-Wunsch wie ein Kind: {t:'kk',g:ware})
   if(st.L.haendler&&!(plan&&plan.ohneHaendler)&&kpHaendlerKann(st,j))out.push(['k',st.L.haendler.ware]);
-  if(st.L.markt&&!(plan&&plan.ohneHaendler)&&kpMarktNah(st,p)){const r=kpBotMarktWahl(st,j);if(r)out.push(['m',r]);}
+  if(st.L.markt&&!(plan&&plan.ohneHaendler)&&kpMarktNah(st,p)){const r=kpBotMarktWahl(st,j);if(r)out.push(['m',r]);else{const id=kpBotSache(st,j);if(id)out.push(['k',id]);}}
   const tor=kpBotTor(st,j,stil,cap);if(tor>=0)out.push(['t',tor]);
   // Kaufen: im Laden der Pause; in Leveln mit Kauf im Lauf (Stufe 4.2) am Kristall, auch mitten in der Welle
   if(st.L.lauf?kpAmKristall(st,p):kpLadenOffen(st)){
-    const id=KP_BOT_KAUF.find(id=>!kpHat(p,id)&&p.items.length<KP_PLAETZE);
+    const id=(st.L.markt?KP_BOT_KAUF_MARKT:KP_BOT_KAUF).find(id=>!kpHatW(p,id)&&p.items.length<KP_PLAETZE);
     const au=st.auf&&st.auf.art==='kasse'&&!st.auf.ok?st.auf:null;
     if(au&&!au.von[j]&&au.wohin&&kpAufwOffen(st)&&(st.aufw[au.wohin]|0)<kpAufwMax(au.wohin)&&p.gold>=1)out.push(['a',au.wohin]);   // Teamaufgabe II-2: der Bot zahlt mit ein, wenn ein Mitspieler angefangen hat
-    else if(id&&p.gold>=KP_ITEMS[id].preis)out.push(['k',id]);
+    else if(id&&!st.L.markt&&p.gold>=KP_ITEMS[id].preis)out.push(['k',id]);   // mit Markt spart der Bot für die Sache und geht zum Händler
     else if(!id&&(st.L.lauf||kpAufwOffen(st))){const a=stil==='meister'?kpBilligsteAufw(st):KP_BOT_AUFW.find(a=>(st.aufw[a]|0)<kpAufwMax(a));
       // Sind die Plätze voll: zwei eigene Stärken je Stufe am Kristall, dann wieder die Kasse. Für eine Stärke spart der Bot, bis es reicht.
       const sid=kpBilligsteStaerke(p),eigen=(p.sk||[]).reduce((x,y)=>x+y,0),kristall=Object.values(st.aufw).reduce((x,y)=>x+y,0);
@@ -1126,7 +1180,8 @@ function kpBotAnwenden(st,j,akt,ev,z){
 const KP_ART=['s1','s2','s3','f','p','t','h','g','b','j','a'];
 // CP 1 (Fassungsschnitt v16.69): normale Gegner packen über eine eigene Artliste ohne Boss und Glied (die reisen genau in sb,
 //   über KP_ART). Mit 10 Arten: Höchstwert 64,9 Mio < 93^4 = 74,8 Mio (Test: _tests/koop_cp1_test.js P11).
-const KP_ART_N=['s1','s2','s3','f','p','t','h','j','a','r'],KP_ART_PACK=KP_ART_N;
+// Stufe 4.4: Spucker x als elfte Art. Höchstwert ((351·512+511)·33+32)·6+5)·2+1 = 71.368.703 < 93^4 = 74.805.201 (Codex, Zweitprüfung)
+const KP_ART_N=['s1','s2','s3','f','p','t','h','j','a','r','x'],KP_ART_PACK=KP_ART_N;
 const kpArt=s=>s.typ==='b'?'b':s.typ==='g'?'g':s.k||('s'+Math.min(3,s.max||1));
 // Gegner verdichtet (Antigravity T2, 16.12.): Der Zustand reist ungesichert über den schnellen Kanal; über ~1200 B zerlegt
 // SCTP ihn, und ein verlorenes Stück kostet den ganzen Schnappschuss. Je normalem Gegner 4 Zeichen aus einem JSON-sicheren
@@ -1165,7 +1220,7 @@ function kpGegnerEntpacken(t){const out=[];
     out.push({x,y,hp:gross?hq:1,max:gross?5:1,k,typ:k[0]==='s'?'s':k,eis:z===2?1:0,frost:z===1?1:0,boss:false});}
   return out;}
 // flüchtige Ereignisse: reisen mit dem schnellen Zustand (Kommentar vor der Zeile: die Sim schneidet vor gKoop ab)
-const kpFlink=e=>e[0]==='zap'||e[0]==='hieb'||e[0]==='weicht'||e[0]==='heil'||e[0]==='spott';
+const kpFlink=e=>e[0]==='zap'||e[0]==='hieb'||e[0]==='weicht'||e[0]==='heil'||e[0]==='spott'||e[0]==='spuck';
 const gKoop={
   title:'💎 Kristallwacht',
   level:KP_LEVEL,
@@ -1189,7 +1244,7 @@ const gKoop={
     this.mein={z:null,r:null};this.letzteR=null;if(this.stick)this.stick.reset();kpJp.ein('links');this.tasten.clear();this.ladenReiter='held';this.over=false;this.lauf=false;this.zaps=[];this.fx=[];
     this.wahlKey='';this.knopfKey='';this.standKey='';this.ladenZu=!L.torWahl;Saft.reset();
     // Stufe 4.2: Karten am Kristall, vor der ersten Welle offen (dort wählt das Team die Tore)
-    this.leisteAuf=!!L.lauf;this.leisteReiter=L.torWahl?'tore':'staerken';this.leisteBau='';this.leisteKey='';this._kaufNah=false;this.bereitW=0;this.leisteT=0;this.leisteArm=null;this.leisteZeiger=null;
+    this.leisteAuf=!!L.lauf;this.marktReiter='sachen';this.leisteReiter=L.torWahl?'tore':'staerken';this.leisteBau='';this.leisteKey='';this._kaufNah=false;this.bereitW=0;this.leisteT=0;this.leisteArm=null;this.leisteZeiger=null;
     this.tastatur=this.tastatur||!!(typeof matchMedia==='function'&&matchMedia('(pointer:fine)').matches);
     this.hinweis();
     if(this.raf)cancelAnimationFrame(this.raf);
@@ -1398,7 +1453,7 @@ const gKoop={
     ev.forEach(e=>{
       if(e[0]==='hieb'){(this.hiebe=this.hiebe||[]).push({j:e[1],t:performance.now()});const p=st&&st.w[e[1]];
         if(p&&p.x!=null)Saft.funken(p.x,p.y,'#fff2c0',8,1.6,14);if(e[1]===myJid)Klang.probe('hieb')||Klang.tipp();}
-      if(e[0]==='weicht')this.fx.push({e,t:performance.now()});
+      if(e[0]==='weicht'||e[0]==='spuck')this.fx.push({e,t:performance.now()});
       if(e[0]==='zap'){const n=Number.isFinite(e[4])?e[4]:this.zaps.filter(z=>z.j===e[1]&&z.t===evT).length,rueck=[...this.zaps].reverse(),v=n>0&&rueck.find(z=>z.j===e[1]&&z.n===n-1),h=n>0&&rueck.find(z=>z.j===e[1]&&z.n===0);this.zaps.push({j:e[1],x:e[2],y:e[3],t:evT,n,v:v||null,h:h||null});/* n vom Kampfteil (B2-Nachtrag 03:10), sonst Reihenfolge im Bündel */if(e[1]===myJid&&Math.random()<0.4)Klang.tipp();}
       if(e[0]==='weg'){const b=e[4]==='b';Saft.funken(e[2],e[3],b?'#ffd84a':'#3ddc97',b?30:8,b?3:1.6,16);neu=true;
         if(b){Klang.punkt();Saft.schuettel(6);}}
@@ -1419,6 +1474,7 @@ const gKoop={
       if(e[0]==='schutz'){Saft.funken(e[2],e[3],'#ffe7a0',12,2,18);if(e[1]===myJid)toast('🕯️ Die Schutzlaterne hat dich gerettet');}
       if(e[0]==='kblitz')this.fx.push({e,t:performance.now()});
       if(e[0]==='welle'){Klang.countdown(true);this.welleT=performance.now();
+        {const d=st&&!st.L.wild&&st.L.wellen&&st.L.wellen[e[1]-1];if(d&&d.muster&&KP_MUSTER_NAME[d.muster])toast(KP_MUSTER_NAME[d.muster]);}   // Wellen-Muster ansagen
         if(st&&st.L.lauf){if(performance.now()-(this.leisteT||0)>3000)this.leisteAuf=false;if(this.leisteReiter==='tore')this.leisteReiter='staerken';}}   // Stufe 4.2: die Welle beginnt, die Karten gehen zu (außer das Kind tippt gerade)   // welleT: Zange leuchtet 2 s ab Wellenbeginn
       if(e[0]==='haendler'){neu=true;const H=st&&st.L.haendler;if(H)Saft.funken(H.x,H.y,'#ffd84a',e[1]?16:8,2,18);if(e[1])Klang.punkt();
         toast(e[1]?'Ein Händler ist da.':'Der Händler zieht weiter.');}
@@ -1523,7 +1579,9 @@ const gKoop={
     this.zeichneKaufKreis(x);this.zeichneHaendler(x,performance.now());
     const jetzt=performance.now();
     // Zonen: Eisfeld, Bollwerk
-    st.zonen.forEach(z=>{x.fillStyle=z[0]==='eis'?'rgba(150,220,255,.18)':'rgba(184,196,255,.2)';x.strokeStyle=z[0]==='eis'?'rgba(190,235,255,.7)':'rgba(220,225,255,.8)';
+    st.zonen.forEach(z=>{if(z[0]==='spuck'){x.fillStyle='rgba(181,232,106,.22)';x.strokeStyle='#c8f060';x.lineWidth=2;x.setLineDash([3,3]);   // Warnkreis des Spuckers
+        x.beginPath();x.arc(z[1],z[2],z[3],0,7);x.fill();x.stroke();x.setLineDash([]);return;}
+      x.fillStyle=z[0]==='eis'?'rgba(150,220,255,.18)':'rgba(184,196,255,.2)';x.strokeStyle=z[0]==='eis'?'rgba(190,235,255,.7)':'rgba(220,225,255,.8)';
       x.lineWidth=2;x.setLineDash(z[0]==='halt'?[6,4]:[]);x.beginPath();x.arc(z[1],z[2],z[3],0,7);x.fill();x.stroke();x.setLineDash([]);});
     const kq=st.k/st.kMax,puls=1+Math.sin(jetzt/300)*0.06,kr=KP_KR*puls*(0.6+0.4*kq);
     const kb=kr*2.3,bildNr=Math.floor(jetzt/90);   // Blender-Bildfolge: 24 Bilder, ~11 je Sekunde
@@ -1611,7 +1669,7 @@ const gKoop={
     this.kaeufe.forEach(k=>{const q=st.w[k.j];if(!q||q.x==null)return;const a=(jetzt-k.t)/700;x.globalAlpha=1-a;x.strokeStyle='#ffd84a';x.lineWidth=3;x.beginPath();x.arc(q.x,q.y,KP_WR+6+a*20,0,7);x.stroke();});
     x.globalAlpha=1;
     if(d){const a=(jetzt-(this.welleT||-1e9))/2000;
-      if(d.zange&&st.pause<=0&&a<1)st.tore.forEach(t=>{const P=KP_TORE[t];if(!P)return;const w=Math.atan2(KP_H/2-P[1],KP_W/2-P[0]),q=this.ruhig()?0.95:0.8+0.2*Math.sin(jetzt/120);
+      if((d.zange||d.muster)&&st.pause<=0&&a<1)(d.muster==='sprint'?st.tore.slice(0,1):st.tore).forEach(t=>{const P=KP_TORE[t];if(!P)return;const w=Math.atan2(KP_H/2-P[1],KP_W/2-P[0]),q=this.ruhig()?0.95:0.8+0.2*Math.sin(jetzt/120);
         x.save();x.translate(P[0]+Math.cos(w)*24,P[1]+Math.sin(w)*24);x.rotate(w);x.globalAlpha=(1-a*a)*q;x.fillStyle='#ffe7a0';x.strokeStyle='rgba(7,11,24,.85)';x.lineWidth=1.8;
         x.beginPath();x.moveTo(15,0);x.lineTo(-8,-11);x.lineTo(-3,0);x.lineTo(-8,11);x.closePath();x.fill();x.stroke();x.restore();});
       const p=st.w[myJid];
@@ -1695,10 +1753,12 @@ const gKoop={
       if(typeof addEventListener==='function'){const weg=()=>{const a=document.activeElement;if(a&&a!==el&&el.contains(a)&&typeof a.blur==='function')a.blur();};
         addEventListener('pointerup',weg);addEventListener('pointercancel',weg);}}
     const ich=st.w[myJid],gold=Math.floor(ich.gold||0),andere=Object.keys(st.w).filter(j=>j!==myJid&&st.w[j].held);
-    const reiter=markt?[['markt',kpKw('laden','donner','🌩️'),'Händler']]:[['staerken',kpKw('staerke','kraft','💪'),'Stärken'],['kristall',kpKw('aufw','haut','💎'),'Kristall'],['sachen',kpSym('laden')||'🛒','Sachen']]
-      .concat(st.L.torWahl?[['tore','🚪','Tore']]:[],andere.length?[['geben','🤝','Geben']]:[]);
-    if(!markt&&!reiter.some(r=>r[0]===this.leisteReiter))this.leisteReiter='staerken';
-    const R=markt?'markt':this.leisteReiter,arm=this.leisteArm&&performance.now()<this.leisteArm.bis?this.leisteArm.id:'';
+    const sachenHier=!st.L.markt||kpVorStart(st);   // Shop getrennt: Sachen gibt es beim Händler (vor Welle 1 überall)
+    const reiter=markt?[['sachen',kpSym('laden')||'🛒','Sachen'],['markt',kpKw('laden','donner','🌩️'),'Rezepte']]
+      :[['staerken',kpKw('staerke','kraft','💪'),'Stärken'],['kristall',kpKw('aufw','haut','💎'),'Kristall']].concat(sachenHier?[['sachen',kpSym('laden')||'🛒','Sachen']]:[],
+        st.L.torWahl?[['tore','🚪','Tore']]:[],andere.length?[['geben','🤝','Geben']]:[]);
+    if(markt){if(this.marktReiter!=='markt')this.marktReiter='sachen';}else if(!reiter.some(r=>r[0]===this.leisteReiter))this.leisteReiter='staerken';
+    const R=markt?this.marktReiter:this.leisteReiter,arm=this.leisteArm&&performance.now()<this.leisteArm.bis?this.leisteArm.id:'';
     // Karte: [Schlüssel, Zeichen, Name, Zeile, Preis, geht, Grund wenn nicht, Klasse, Beschreibung]
     let K=[],info='';const ganz='Das ist schon ganz ausgebaut.',arm0='Dafür fehlt dir Gold.';
     if(R==='markt'){info='Bring zwei Teile mit. Der Händler hat das dritte und verbindet sie.';
@@ -1748,10 +1808,10 @@ const gKoop={
     el.hidden=false;},
   leisteTipp(q,b){const st=this.st;if(!st||!this.lauf||this.over)return;const t=String(q).split(':'),art=t[0],id=t[1];
     this.leisteT=performance.now();
-    if(art==='r'){this.leisteReiter=id;this.leisteArm=null;Klang.tipp();this.leisteZeigen();return;}
+    if(art==='r'){if(this._marktNah&&!this.marktZu)this.marktReiter=id;else this.leisteReiter=id;this.leisteArm=null;Klang.tipp();this.leisteZeigen();return;}
     if(art==='z'){if(this._marktNah)this.marktZu=true;else this.leisteAuf=false;Klang.tipp();this.leisteZeigen();this.stand();return;}
     if(art==='b'){Klang.tipp();this.bereitW=st.welle;this.tu('b');this.leisteKey='';return;}
-    const ich=st.w[myJid];if(!ich||!(art==='m'?kpMarktNah(st,ich):kpAmKristall(st,ich)))return;
+    const ich=st.w[myJid];if(!ich||!(art==='m'?kpMarktNah(st,ich):art==='k'?kpSachenOffen(st,myJid):kpAmKristall(st,ich)))return;
     if(art==='k'&&ich.items.includes(id)){const jetzt=performance.now();   // eigene Sache: erst der zweite Tipp verkauft
       if(jetzt-((this.leisteGekauft||{})[id]||-1e9)<1500)return;   // gerade gekauft: ein schneller Doppel- oder Dreifachtipp verkauft nicht
       if(this.leisteArm&&this.leisteArm.id===id&&jetzt<this.leisteArm.bis){this.leisteArm=null;Klang.tipp();this.tu('x',ich.items.indexOf(id));}
@@ -1891,6 +1951,7 @@ const gKoop={
       x.save();x.globalAlpha=Math.max(0,a);x.strokeStyle=farbe;x.fillStyle=farbe;x.lineWidth=3;
       if(e[0]==='blitz'&&p){x.strokeStyle='#fff6a0';x.beginPath();x.moveTo(e[2],e[3]-40);x.lineTo(e[2]+5,e[3]-20);x.lineTo(e[2]-4,e[3]-12);x.lineTo(e[2],e[3]);x.stroke();}
       else if(e[0]==='kblitz'){x.strokeStyle='#d9c2ff';x.lineWidth=2.5;x.beginPath();x.moveTo(KP_W/2,KP_H/2);x.lineTo((KP_W/2+e[1])/2+6,(KP_H/2+e[2])/2-6);x.lineTo(e[1],e[2]);x.stroke();}
+      else if(e[0]==='spuck'){x.fillStyle='#b5e86a';x.strokeStyle='#b5e86a';x.lineWidth=3;x.beginPath();x.moveTo(e[1],e[2]);x.lineTo(e[3],e[4]);x.stroke();x.beginPath();x.arc(e[3],e[4],5,0,7);x.fill();}
       else if(e[0]==='weicht'){x.strokeStyle='#9ff3ea';x.lineWidth=2;x.setLineDash([3,4]);x.beginPath();x.moveTo(e[1],e[2]);x.lineTo(e[3],e[4]);x.stroke();x.setLineDash([]);}
       else if(e[0]==='wurf'){x.strokeStyle='#3ddc97';x.beginPath();x.arc(e[1],e[2],12*(2-a),0,7);x.stroke();}
       else if(e[0]==='fx'){const id=e[2];
@@ -1914,10 +1975,10 @@ const gKoop={
       x.fillStyle='#9fd6ff';x.beginPath();x.arc(s.x,s.y,10,0,7);x.fill();x.strokeStyle='#2a5f8a';x.lineWidth=2;x.stroke();
       x.fillStyle='rgba(0,0,0,.5)';x.fillRect(s.x-10,s.y+12,20,3);x.fillStyle='#ffd84a';x.fillRect(s.x-10,s.y+12,20*Math.max(0,s.hp)/s.max,3);
     }else{
-      const gr={s1:1,s2:2,s3:3,f:1,p:3,t:2,h:2,j:2,a:2}[a]||1,kl=a==='f'?0.75:1,sb='kp_schleimi'+gr+'_bogen',sg=(9+gr*2)*3.2*kl;
+      const gr={s1:1,s2:2,s3:3,f:1,p:3,t:2,h:2,j:2,a:2,x:2}[a]||1,kl=a==='f'?0.75:1,sb='kp_schleimi'+gr+'_bogen',sg=(9+gr*2)*3.2*kl;
       if(a==='f'){x.strokeStyle='rgba(255,240,140,.5)';x.lineWidth=2;for(let i=-1;i<=1;i++){x.beginPath();x.moveTo(s.x-12,s.y+i*4);x.lineTo(s.x-20,s.y+i*4);x.stroke();}}
       let ok=false;if(Bild.da(sb)){x.globalAlpha=s.hp<s.max?0.8:1;ok=Bild.bogen(x,sb,s.x,s.y-sg*0.18,sg,sg,Math.floor(jetzt/(a==='f'?50:85)+s.x*0.1),6,12);x.globalAlpha=1;}
-      if(!ok){x.fillStyle=a==='a'?'#5fd0c8':a==='j'?'#ff7a59':a==='f'?'#e8d44a':a==='p'?'#7d8a7a':a==='t'?'#c06bd6':a==='h'?'#5b8ad6':gr>1?'#3aa86b':'#3ddc97';x.beginPath();x.ellipse(s.x,s.y,(9+gr*2)*kl,(7+gr*2)*kl,0,0,7);x.fill();
+      if(!ok){x.fillStyle=a==='a'?'#5fd0c8':a==='j'?'#ff7a59':a==='f'?'#e8d44a':a==='p'?'#7d8a7a':a==='t'?'#c06bd6':a==='h'?'#5b8ad6':a==='x'?'#9bd24a':gr>1?'#3aa86b':'#3ddc97';x.beginPath();x.ellipse(s.x,s.y,(9+gr*2)*kl,(7+gr*2)*kl,0,0,7);x.fill();
         x.fillStyle='#0b101c';x.beginPath();x.arc(s.x-3,s.y-1,1.6,0,7);x.arc(s.x+3,s.y-1,1.6,0,7);x.fill();}
       if(a==='p'){x.strokeStyle='#c9d1c4';x.lineWidth=3;x.beginPath();x.arc(s.x,s.y,14,Math.PI*1.1,Math.PI*1.9);x.stroke();}   // Panzerschale
       if(a==='t'){x.strokeStyle='#e9b6ff';x.lineWidth=1.5;x.beginPath();x.moveTo(s.x,s.y-10);x.lineTo(s.x,s.y+10);x.stroke();}  // Teiler: Naht
@@ -1926,6 +1987,12 @@ const gKoop={
       if(a==='f'){x.strokeStyle='#ffe066';x.lineWidth=1.5;x.beginPath();x.arc(s.x,s.y,sg*0.32,0,7);x.stroke();}
       if(a==='a'){x.strokeStyle='#9ff3ea';x.lineWidth=2;x.beginPath();x.arc(s.x,s.y,12,Math.PI*0.15,Math.PI*0.85);x.stroke();   // Ausweicher: türkiser Bogen, zwei Winkel
         [-4,4].forEach(k=>{x.beginPath();x.moveTo(s.x+k-3,s.y-16);x.lineTo(s.x+k,s.y-13);x.lineTo(s.x+k+3,s.y-16);x.stroke();});}
+      if(a==='x'){const dK=Math.hypot(s.x-KP_W/2,s.y-KP_H/2),w=Math.atan2(KP_H/2-s.y,KP_W/2-s.x);   // Spucker: Maul zum Kristall; steht er, zeigt ein Strich die Bahn
+        x.strokeStyle='#c8f060';x.lineWidth=2.5;x.beginPath();x.arc(s.x,s.y,14,0,7);x.stroke();x.fillStyle='#e6ffb0';x.beginPath();x.arc(s.x+Math.cos(w)*10,s.y+Math.sin(w)*10,4,0,7);x.fill();
+        let hz=null,bd=KP_HTYPEN.x.ziel;for(const j in this.st.w){const p=this.st.w[j];if(p.x==null||p.tot>0||!p.held)continue;const d=Math.hypot(p.x-s.x,p.y-s.y);if(d<bd){bd=d;hz=p;}}
+        if(hz){x.save();x.globalAlpha=0.55;x.strokeStyle='#c8f060';x.lineWidth=1.5;x.setLineDash([3,6]);x.beginPath();x.moveTo(s.x,s.y);x.lineTo(hz.x,hz.y);x.stroke();x.restore();}   // zielt auf einen Helden
+        else if(dK<=KP_HTYPEN.x.fern+3){x.save();x.globalAlpha=this.ruhig()?0.8:0.55+0.25*Math.sin(jetzt/180);x.strokeStyle='#c8f060';x.lineWidth=2;x.setLineDash([5,5]);
+          x.beginPath();x.moveTo(s.x+Math.cos(w)*12,s.y+Math.sin(w)*12);x.lineTo(KP_W/2-Math.cos(w)*KP_KR,KP_H/2-Math.sin(w)*KP_KR);x.stroke();x.restore();}}
       if(a==='j'){x.strokeStyle='#ff7a59';x.lineWidth=2;x.beginPath();x.arc(s.x,s.y,13,0,7);x.stroke();   // Jäger: orange Ring mit zwei Zacken
         x.fillStyle='#ff7a59';[-1,1].forEach(k=>{x.beginPath();x.moveTo(s.x+k*5,s.y-12);x.lineTo(s.x+k*9,s.y-19);x.lineTo(s.x+k*10,s.y-10);x.fill();});}
       if(s.max>4&&s.hp<s.max){x.fillStyle='rgba(0,0,0,.5)';x.fillRect(s.x-9,s.y+11,18,3);x.fillStyle='#3ddc97';x.fillRect(s.x-9,s.y+11,18*Math.max(0,s.hp)/s.max,3);}
