@@ -38,7 +38,7 @@ function verHinweis(wer,fremd){
 // Format 5 (v16.91, Stufe 4.3): Markt am Rand mit Rezepten, neue Sache Phönixschutz (Index am Ende von KP_ITEMS).
 // Format 6 (v16.92, Stufe 4.4): neue Gegnerart Spucker (Index 10 der Packliste); ein älteres Gerät kennt sie nicht.
 // Format 7 (v16.95, Stufe 5): Gegner-Packung auf 2-px-Raster mit zwölf Arten (Heiler); ältere Geräte lesen die Lage falsch.
-const KW_FORMAT=7;
+const KW_FORMAT=8;
 function kwFormat(v,kf){
   const k=typeof kf==='number'?kf:NaN;
   if(Number.isInteger(k)&&k>0&&k<100)return k;

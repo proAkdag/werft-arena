@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Werft-Arena — Mehrspieler</title>
 <!-- GATE-ALLOW: fetch() ruft nur die Schul-Logineo selbst auf (login/token.php + webservice/rest/server.php) — das IST der Schulmodus (Anmeldung, Glossar als Briefkasten fürs Verbinden). Kein Drittanbieter, keine Kinderdaten nach außen; ohne Anmeldung läuft die Arena ganz ohne Netz (Solo, Blick-Beitritt). Bestand seit v2, bewusst (WERFT_MULTIPLAYER.md). v16.63 (Schulweg der PWA): nur wenn die Anmeldung am Netz scheitert, ein Abruf der Logineo-Hauptseite logineonrw-lms.de ohne Daten (no-cors), um „Schulcode falsch“ von „WLAN weg“ zu trennen (blick.js loginFehlerText). -->
-<script src="pwa/frueh.js?v=19cbbdae67"></script>
-<link rel="stylesheet" href="css/base.css?v=19cbbdae67">
-<link rel="stylesheet" href="css/games.css?v=19cbbdae67">
-<link rel="stylesheet" href="css/g_koop.css?v=19cbbdae67">
-<link rel="stylesheet" href="css/g_stern.css?v=19cbbdae67">
-<link rel="stylesheet" href="css/g_bojen.css?v=19cbbdae67">
-<link rel="stylesheet" href="css/g_panzer.css?v=19cbbdae67">
-<link rel="stylesheet" href="css/chrome.css?v=19cbbdae67">
-<link rel="stylesheet" href="css/sperre.css?v=19cbbdae67">
-<link rel="stylesheet" href="css/joypad.css?v=19cbbdae67">
-<link rel="stylesheet" href="pwa/huelle.css?v=19cbbdae67">
+<script src="pwa/frueh.js?v=fb51ad8edf"></script>
+<link rel="stylesheet" href="css/base.css?v=fb51ad8edf">
+<link rel="stylesheet" href="css/games.css?v=fb51ad8edf">
+<link rel="stylesheet" href="css/g_koop.css?v=fb51ad8edf">
+<link rel="stylesheet" href="css/g_stern.css?v=fb51ad8edf">
+<link rel="stylesheet" href="css/g_bojen.css?v=fb51ad8edf">
+<link rel="stylesheet" href="css/g_panzer.css?v=fb51ad8edf">
+<link rel="stylesheet" href="css/chrome.css?v=fb51ad8edf">
+<link rel="stylesheet" href="css/sperre.css?v=fb51ad8edf">
+<link rel="stylesheet" href="css/joypad.css?v=fb51ad8edf">
+<link rel="stylesheet" href="pwa/huelle.css?v=fb51ad8edf">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -653,60 +653,81 @@
 <div id="count"></div>
 <div id="dbglog"></div>
 
-<script src="vendor/qrcode.js?v=19cbbdae67"></script>
-<script src="vendor/jsqr.js?v=19cbbdae67"></script>
-<script src="js/core/header.js?v=19cbbdae67"></script>
-<script src="js/fx/symbole.js?v=19cbbdae67"></script>
-<script src="js/core/util.js?v=19cbbdae67"></script>
-<script src="js/core/state.js?v=19cbbdae67"></script>
-<script src="js/core/scorm.js?v=19cbbdae67"></script>
-<script src="js/core/moodle.js?v=19cbbdae67"></script>
-<script src="js/core/rtc.js?v=19cbbdae67"></script>
-<script src="js/core/netz.js?v=19cbbdae67"></script>
-<script src="js/core/glossar.js?v=19cbbdae67"></script>
-<script src="js/core/host.js?v=19cbbdae67"></script>
-<script src="js/core/join.js?v=19cbbdae67"></script>
-<script src="js/core/ui.js?v=19cbbdae67"></script>
-<script src="js/core/duell.js?v=19cbbdae67"></script>
-<script src="js/core/raumturnier.js?v=19cbbdae67"></script>
-<script src="js/core/paare.js?v=19cbbdae67"></script>
-<script src="js/fx/klang.js?v=19cbbdae67"></script>
-<script src="js/fx/saft.js?v=19cbbdae67"></script>
-<script src="js/fx/bild.js?v=19cbbdae67"></script>
-<script src="js/fx/rahmen.js?v=19cbbdae67"></script>
-<script src="js/fx/joypad.js?v=19cbbdae67"></script>
-<script src="js/games/_registry.js?v=19cbbdae67"></script>
-<script src="js/games/run.js?v=19cbbdae67"></script>
-<script src="js/games/mu.js?v=19cbbdae67"></script>
-<script src="js/games/vier.js?v=19cbbdae67"></script>
-<script src="js/games/schaetz.js?v=19cbbdae67"></script>
-<script src="js/games/flotte.js?v=19cbbdae67"></script>
-<script src="js/games/bombe.js?v=19cbbdae67"></script>
-<script src="js/games/wort.js?v=19cbbdae67"></script>
-<script src="js/games/malen.js?v=19cbbdae67"></script>
-<script src="js/games/hockey.js?v=19cbbdae67"></script>
-<script src="js/games/schlange.js?v=19cbbdae67"></script>
-<script src="js/games/panzer.js?v=19cbbdae67"></script>
-<script src="js/games/koop.js?v=19cbbdae67"></script>
-<script src="js/games/leucht.js?v=19cbbdae67"></script>
-<script src="js/games/waage.js?v=19cbbdae67"></script>
-<script src="js/games/bojen.js?v=19cbbdae67"></script>
-<script src="js/games/team.js?v=19cbbdae67"></script>
-<script src="js/games/pong.js?v=19cbbdae67"></script>
-<script src="js/games/tron.js?v=19cbbdae67"></script>
-<script src="js/games/stern.js?v=19cbbdae67"></script>
-<script src="js/games/schach.js?v=19cbbdae67"></script>
-<script src="js/games/imp.js?v=19cbbdae67"></script>
-<script src="js/core/room.js?v=19cbbdae67"></script>
-<script src="js/core/lobby.js?v=19cbbdae67"></script>
-<script src="js/core/solo.js?v=19cbbdae67"></script>
-<script src="js/core/kampagne.js?v=19cbbdae67"></script>
-<script src="js/core/blick.js?v=19cbbdae67"></script>
-<script src="pwa/w1.js?v=19cbbdae67"></script>
-<script src="js/core/events.js?v=19cbbdae67"></script>
-<script src="js/core/guest.js?v=19cbbdae67"></script>
-<script src="js/core/sperre.js?v=19cbbdae67"></script>
-<script src="js/core/init.js?v=19cbbdae67"></script>
-<script src="pwa/huelle.js?v=19cbbdae67"></script>
+<script src="vendor/qrcode.js?v=fb51ad8edf"></script>
+<script src="vendor/jsqr.js?v=fb51ad8edf"></script>
+<script src="js/core/header.js?v=fb51ad8edf"></script>
+<script src="js/fx/symbole.js?v=fb51ad8edf"></script>
+<script src="js/core/util.js?v=fb51ad8edf"></script>
+<script src="js/core/state.js?v=fb51ad8edf"></script>
+<script src="js/core/scorm.js?v=fb51ad8edf"></script>
+<script src="js/core/moodle.js?v=fb51ad8edf"></script>
+<script src="js/core/rtc.js?v=fb51ad8edf"></script>
+<script src="js/core/netz.js?v=fb51ad8edf"></script>
+<script src="js/core/glossar.js?v=fb51ad8edf"></script>
+<script src="js/core/host.js?v=fb51ad8edf"></script>
+<script src="js/core/join.js?v=fb51ad8edf"></script>
+<script src="js/core/ui_anzeige.js?v=fb51ad8edf"></script>
+<script src="js/core/ui_start.js?v=fb51ad8edf"></script>
+<script src="js/core/ui.js?v=fb51ad8edf"></script>
+<script src="js/core/ui_dialog.js?v=fb51ad8edf"></script>
+<script src="js/core/ui_zugang.js?v=fb51ad8edf"></script>
+<script src="js/core/duell.js?v=fb51ad8edf"></script>
+<script src="js/core/raumturnier.js?v=fb51ad8edf"></script>
+<script src="js/core/paare.js?v=fb51ad8edf"></script>
+<script src="js/fx/klang.js?v=fb51ad8edf"></script>
+<script src="js/fx/saft.js?v=fb51ad8edf"></script>
+<script src="js/fx/bild.js?v=fb51ad8edf"></script>
+<script src="js/fx/rahmen.js?v=fb51ad8edf"></script>
+<script src="js/fx/joypad.js?v=fb51ad8edf"></script>
+<script src="js/games/_registry.js?v=fb51ad8edf"></script>
+<script src="js/games/run.js?v=fb51ad8edf"></script>
+<script src="js/games/mu.js?v=fb51ad8edf"></script>
+<script src="js/games/vier.js?v=fb51ad8edf"></script>
+<script src="js/games/schaetz.js?v=fb51ad8edf"></script>
+<script src="js/games/flotte.js?v=fb51ad8edf"></script>
+<script src="js/games/bombe.js?v=fb51ad8edf"></script>
+<script src="js/games/wort.js?v=fb51ad8edf"></script>
+<script src="js/games/malen.js?v=fb51ad8edf"></script>
+<script src="js/games/hockey.js?v=fb51ad8edf"></script>
+<script src="js/games/schlange.js?v=fb51ad8edf"></script>
+<script src="js/games/panzer_kern.js?v=fb51ad8edf"></script>
+<script src="js/games/panzer_ki.js?v=fb51ad8edf"></script>
+<script src="js/games/panzer.js?v=fb51ad8edf"></script>
+<script src="js/games/koop_daten.js?v=fb51ad8edf"></script>
+<script src="js/games/koop_feld.js?v=fb51ad8edf"></script>
+<script src="js/games/koop_partie.js?v=fb51ad8edf"></script>
+<script src="js/games/koop_kampf.js?v=fb51ad8edf"></script>
+<script src="js/games/koop_bots.js?v=fb51ad8edf"></script>
+<script src="js/games/koop_netz.js?v=fb51ad8edf"></script>
+<script src="js/games/koop.js?v=fb51ad8edf"></script>
+<script src="js/games/koop_bild.js?v=fb51ad8edf"></script>
+<script src="js/games/leucht.js?v=fb51ad8edf"></script>
+<script src="js/games/waage_kern.js?v=fb51ad8edf"></script>
+<script src="js/games/waage.js?v=fb51ad8edf"></script>
+<script src="js/games/bojen_kern.js?v=fb51ad8edf"></script>
+<script src="js/games/bojen.js?v=fb51ad8edf"></script>
+<script src="js/games/team.js?v=fb51ad8edf"></script>
+<script src="js/games/pong.js?v=fb51ad8edf"></script>
+<script src="js/games/tron.js?v=fb51ad8edf"></script>
+<script src="js/games/stern_daten.js?v=fb51ad8edf"></script>
+<script src="js/games/stern_strecke.js?v=fb51ad8edf"></script>
+<script src="js/games/stern_kern.js?v=fb51ad8edf"></script>
+<script src="js/games/stern.js?v=fb51ad8edf"></script>
+<script src="js/games/schach.js?v=fb51ad8edf"></script>
+<script src="js/games/imp.js?v=fb51ad8edf"></script>
+<script src="js/core/room.js?v=fb51ad8edf"></script>
+<script src="js/core/lobby.js?v=fb51ad8edf"></script>
+<script src="js/core/solo.js?v=fb51ad8edf"></script>
+<script src="js/core/kampagne.js?v=fb51ad8edf"></script>
+<script src="js/core/blick_schule.js?v=fb51ad8edf"></script>
+<script src="js/core/blick_code.js?v=fb51ad8edf"></script>
+<script src="js/core/blick.js?v=fb51ad8edf"></script>
+<script src="js/core/blick_gast.js?v=fb51ad8edf"></script>
+<script src="pwa/w1.js?v=fb51ad8edf"></script>
+<script src="js/core/events.js?v=fb51ad8edf"></script>
+<script src="js/core/guest.js?v=fb51ad8edf"></script>
+<script src="js/core/sperre.js?v=fb51ad8edf"></script>
+<script src="js/core/init.js?v=fb51ad8edf"></script>
+<script src="pwa/huelle.js?v=fb51ad8edf"></script>
 </body>
 </html>
