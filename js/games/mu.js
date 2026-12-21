@@ -7,7 +7,7 @@
 const MU_MS=5000,MU_MS_MIN=2500,MU_MS_STEP=250,MU_LEGE=6,MU_MAXZUG=MU_LEGE+24;
 const WINS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const gMu={
-  title:'⚡ Blitz-Mühle',
+  buehne:'brett',title:'⚡ Blitz-Mühle',
   mu:null,sel:-1,raf:0,deadline:0,curMs:MU_MS,timerOn:false,over:false,nextStarter:'H',
   gen:0,myRdy:false,startedMu:false,
   zugMs(){const s=this.mu?this.mu.seq:0;

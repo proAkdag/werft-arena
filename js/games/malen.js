@@ -100,7 +100,7 @@ function malDuenn(pts,min){                            // Punktliste [x,y,x,y,�
   return o;
 }
 const gMalen={
-  title:'🎨 Malen & Raten',
+  buehne:'form',title:'🎨 Malen & Raten',
   L:null,gen:0,loop:0,eigen:null,_ph:'',_ende:false,_sig:'',farbe:0,dick:6,zug:null,_sende:0,
   leiter(){const g=isHost?this.L:players['0'];return (g&&g.id==='malen'&&g.gen===this.gen)?g:null;},
   teil(j){
@@ -267,7 +267,7 @@ const gMalen={
   },
   punkte(){return (this.eigen.striche||[]).reduce((s,z)=>s+z.p.length/2,0);},
   zeichne(striche){
-    const cv=$('mal-cv'),x=cv.getContext('2d');
+    const x=buehneScharf($('mal-cv'),MAL_W,MAL_H);
     x.fillStyle='#0b101c';x.fillRect(0,0,MAL_W,MAL_H);
     x.lineCap='round';x.lineJoin='round';
     (Array.isArray(striche)?striche:[]).forEach(z=>{

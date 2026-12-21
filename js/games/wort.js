@@ -79,7 +79,7 @@ function wjWerten(antw,bu,zweifel,ids,nk,erst){
   return {p,det};
 }
 const gWort={
-  title:'🔤 Wortjagd',
+  buehne:'form',title:'🔤 Wortjagd',
   L:null,gen:0,loop:0,eigen:null,_ph:'',_r:0,_ende:false,_tipp:0,
   leiter(){const g=isHost?this.L:players['0'];return (g&&g.id==='wort'&&g.gen===this.gen)?g:null;},
   init(){

@@ -59,7 +59,7 @@ function flotteLage(sA,aB,sB,aA,startA){
 }
 function flotteVersenkt(a){return (a||[]).filter(x=>x&&x[0]==='v').length;}
 const gFlotte={
-  title:'🚢 Flottenjagd',
+  buehne:'brett',title:'🚢 Flottenjagd',
   gen:0,flotte:null,s:[],a:[],myRdy:false,los:false,over:false,_ton:'',
   rolle(){const d=duellIds();return myJid===d[0]?'A':(myJid===d[1]?'B':null);},
   jid(r){const d=duellIds();return r==='A'?d[0]:d[1];},

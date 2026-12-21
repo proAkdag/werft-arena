@@ -89,7 +89,9 @@ const Sperre=(()=>{
   // ── Zustand ──
   function bis(){try{return +localStorage.getItem(MERK)||0;}catch(e){return 0;}}
   // v16.79 (Zero 17.12.): ohne Code frei am Wochenende und an Schultagen (Montag bis Freitag) von 15 bis 21 Uhr, nach der Uhr des Geräts
-  function freiZeit(t){const d=new Date(t===undefined?Date.now():t),w=d.getDay(),h=d.getHours();return w===0||w===6||(h>=15&&h<21);}
+  // v16.98 (Zero 21.12.: „soll auch bis zum 7. Januar offen sein, also kein code verlangen“): in dieser Spanne immer frei, der 7. zählt mit.
+  const OFFEN_VON=new Date(2026,11,21).getTime(),OFFEN_BIS=new Date(2027,0,8).getTime();
+  function freiZeit(t){const d=new Date(t===undefined?Date.now():t),w=d.getDay(),h=d.getHours();if(d.getTime()>=OFFEN_VON&&d.getTime()<OFFEN_BIS)return true;return w===0||w===6||(h>=15&&h<21);}
   function frei(){const t=Date.now(),x=bis();return freiZeit(t)||(x>t&&x-t<=GILT*BLOCK);}   // zurückgestellte Uhr hebt die Grenze nicht an
   // Gedeckelt auf jetzt + 1 h: ein Code aus dem nächsten Block (Uhr des Geräts geht nach) gäbe sonst eine Grenze
   // über 1 h hinaus, und frei() verwürfe sie als zurückgestellte Uhr.

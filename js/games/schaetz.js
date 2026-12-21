@@ -11,7 +11,7 @@
 const SCH_RUNDEN=5,SCH_ZEIGEN=2500,SCH_FRIST=25000,SCH_AUF=4200;
 function schRng(seed){let s=seed>>>0||1;return ()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 const gSchaetz={
-  title:'🎯 Schätzduell',
+  buehne:'form',title:'🎯 Schätzduell',
   L:null,gen:0,r:0,tippR:0,meinTipp:null,zeit0:0,loop:0,phaseT:0,_auf:0,
   leiter(){return isHost?myG&&myG.id==='schaetz'?myG:null:(players['0']&&players['0'].id==='schaetz'?players['0']:null);},
   init(){
@@ -93,7 +93,7 @@ const gSchaetz={
     }
   },
   punkte(L){
-    const cv=$('sch2-cv'),x=cv.getContext('2d'),W=cv.width,H=cv.height,rnd=schRng(L.seed+7);
+    const W=420,H=300,x=buehneScharf($('sch2-cv'),W,H),rnd=schRng(L.seed+7);
     x.clearRect(0,0,W,H);x.fillStyle='#0b101c';x.fillRect(0,0,W,H);
     const farben=['#5aa7ff','#ff8a5f','#3ddc97','#ffd166','#b493ff'];
     for(let i=0;i<L.ziel;i++){

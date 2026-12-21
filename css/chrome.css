@@ -184,7 +184,7 @@
     .botecke .botfig{width:56px;height:56px}
     /* Notch und Statusleiste (PWA „black-translucent“): wirkt erst mit viewport-fit=cover, sonst ist env() 0 */
     .gear{top:max(4px,env(safe-area-inset-top,0px));right:max(6px,env(safe-area-inset-right,0px))}
-    .gear.vollbild{right:calc(max(6px,env(safe-area-inset-right,0px)) + 46px)}
+    .gear.vollbild{right:calc(max(6px,env(safe-area-inset-right,0px)) + 56px)}
   }
   /* Flottenjagd-Reiter (fein M3, flotte.js:107: unter 640 px nur ein Meer, Aussehen beim Gewerk mobil).
      Ohne Abfrage, weil flotte.js die Reiter selbst nur unter 640 px einblendet (sonst display:none). */

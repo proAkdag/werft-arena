@@ -6,7 +6,7 @@ const WG_TICK_MS=1000/60;
 const wgKisten=n=>n+(n===1?' Kiste':' Kisten');       // im Kindertext heißt es immer „Kiste“
 
 const gWaage={
-  title:'🚢 Frachtschiff',                             // v16.86: neuer Name (Bestmarke allein unter 'fracht', alte 'container' zählen nicht: anderes Spiel)
+  buehne:'feld',title:'🚢 Frachtschiff',                             // v16.86: neuer Name (Bestmarke allein unter 'fracht', alte 'container' zählen nicht: anderes Spiel)
   st:null,raf:0,over:false,
   kranPx:WG_W/2,schiffX:0,auslauf:false,einfahrt:false,visWinkel:0,
   L:null,gen:0,logik:null,angewandt:0,gesendet:-1,loop:0,stGen:-1,
@@ -343,7 +343,7 @@ const gWaage={
 
   zeichne(ts){
     const cv=$('wg-cv');if(!cv||!this.st)return;
-    const ctx=cv.getContext('2d'),st=this.st,t=ts/1000,cfg=waageStage(st.level),D=cfg.deckHalb;
+    const ctx=buehneScharf(cv,WG_W,WG_H),st=this.st,t=ts/1000,cfg=waageStage(st.level),D=cfg.deckHalb;
     ctx.save();Saft.ruckAnwenden(ctx);
     // 1. Hafen-Hintergrund
     const bg=ctx.createLinearGradient(0,0,0,WG_H);

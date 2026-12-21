@@ -66,7 +66,7 @@ const lfSchrittMs=r=>Math.max(430,580-r*28);
 const lfZeigeMs=r=>550+LF_LAENGEN[Math.min(4,Math.max(0,r-1))]*lfSchrittMs(r)+220;
 
 const gLeucht={
-  title:'💡 Leuchtfeuer',
+  buehne:'form',title:'💡 Leuchtfeuer',
   L:null,gen:0,r:0,ergR:0,meinErg:null,folge:[],eingaben:[],phase:'',timers:[],loop:0,_auf:0,
   leiter(){return isHost?(myG&&myG.id==='leucht'?myG:null):(players['0']&&players['0'].id==='leucht'?players['0']:null);},
   init(){

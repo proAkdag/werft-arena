@@ -62,7 +62,6 @@ function kpNeu(ids,L,opt){
   const winkel=held?kpStartWinkel(st,nSp):[...Array(nSp)].map((_,i)=>i/Math.max(1,nSp)*Math.PI*2);
   ids.forEach((j,i)=>{const [x,y]=kpStartPlatz(st,winkel[i]);st.w[j]=held?kpHeldNeu(st,x,y):{x,y,cool:0,pkt:0,zaps:0};});
   if(held){if(st.frei.length===1)ids.forEach(j=>kpHeldSetzen(st,j,st.frei[0]));else st.phase='held';}
-  if(st.phase==='spiel')kpAufgabeStart(st);
   kpWelleStart(st,1);
   return st;
 }
@@ -74,14 +73,14 @@ function kpHeldSetzen(st,j,h){const p=st.w[j];p.held=h;p.lp=kpLpMax(p);}
 function kpWaechterNeu(st,j){   // Nachzügler: Held mit dem ersten freien Helden (Wahl ist dann vorbei), steht am Kristall
   const [x,y]=kpFreiPunkt(st,KP_W/2,KP_H/2+KP_TREFF+KP_WR+6);
   if(!st.held)return st.w[j]={x,y,cool:0,pkt:0,zaps:0};
-  // Wiederbeitritt (Probespiel): ein abgemeldeter Held kommt mit allem zurück (kpAbmelden), sonst gilt das Händlerbuch
+  // Wiederbeitritt: ein abgemeldeter Held kommt mit allem zurück (kpAbmelden), sonst gilt das Händlerbuch
   // Abgang vor der eigenen Wahl: nach der Heldenwahl bekommt der Rückkehrer den ersten freien Helden wie jeder Nachzügler
   const alt=st.weg&&st.weg[j];if(alt){delete st.weg[j];alt.x=x;alt.y=y;st.w[j]=alt;if(!alt.held&&st.phase!=='held')kpHeldSetzen(st,j,st.frei[0]);return alt;}
   const p=st.w[j]=kpHeldNeu(st,x,y);if(st.phase!=='held')kpHeldSetzen(st,j,st.frei[0]);
   if(st.buch&&st.buch[j])kpBuchAnwenden(st,p,st.buch[j]);return p;}
-// Abgang eines Spielers (für gKoop.onLeave): in Leveln mit Händler wird der Held geparkt, Käufe und Rezept bleiben;
-// in allen anderen Leveln wird er gelöscht wie bis v16.76, ein Rückkehrer beginnt dort neu
-function kpAbmelden(st,j){if(st.w[j]){if(st.L&&st.L.haendler)(st.weg=st.weg||{})[j]=st.w[j];delete st.w[j];}if(st.bereit)delete st.bereit[j];}
+// Abgang eines Spielers (für gKoop.onLeave): Der Held wird geparkt, Stufe, Gold und Käufe bleiben (bis v16.97 nur im
+// Probespiel). Wiedererkannt wird die Kennung (jid): fest bei Anmeldung über Logineo, sonst je Beitritt neu
+function kpAbmelden(st,j){if(st.w[j]){if(st.held)(st.weg=st.weg||{})[j]=st.w[j];delete st.w[j];}if(st.bereit)delete st.bereit[j];}
 // Rückkehr nach der Auszeit (Z41: kein Schutzring): direkt neben dem Kristall, auf der Seite, wo der Held fiel
 function kpRueckkehr(st,p){const a=Math.atan2(p.y-KP_H/2,p.x-KP_W/2)||0,r=KP_TREFF+KP_WR+4;
   const [x,y]=kpFreiPunkt(st,KP_W/2+Math.cos(a)*r,KP_H/2+Math.sin(a)*r);p.x=x;p.y=y;}
@@ -149,8 +148,6 @@ function kpEinzahlen(st,j,id,ev){const p=st.w[j],A=KP_AUFW_LISTE.includes(id)&&K
   if(!p||!p.held||!A||!kpKaufOffen(st,j))return false;const n=st.aufw[id]|0;if(n>=kpAufwMax(id))return false;
   const preis=kpAufwPreis(id,n,st.nSp),m=Math.min(Math.floor(p.gold),preis-(st.kasse[id]|0));if(m<=0)return false;
   p.gold-=m;st.kasse[id]=(st.kasse[id]|0)+m;
-  const au=st.auf&&st.auf.art==='kasse'?st.auf:null;
-  if(au){au.von[j]=1;au.wohin=id;if(Object.keys(st.w).filter(i=>st.w[i].held).every(i=>au.von[i]))kpAufgabeGeschafft(st,ev||[]);}
   if(st.kasse[id]>=preis){st.kasse[id]=0;st.aufw[id]=n+1;if(id==='haut'){st.k+=3;st.kMax+=3;}
     if(id==='leben')for(const i in st.w){const q=st.w[i],alt=kpLpMax(q);q.lpPlus=KP_AUFW.leben.wert[n];q.lp=Math.max(0,q.lp)+kpLpMax(q)-alt;}(ev||[]).push(['aufw',id,n+1,j]);}
   return true;}

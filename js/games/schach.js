@@ -26,7 +26,7 @@ const SCH_FORM={
   B:'<circle cx="20" cy="7" r="2.2"/><path d="M14 31 Q13 22 20 9.5 Q27 22 26 31 Z"/><path d="M22.5 14 L18 20" fill="none"/>',
   N:'<path d="M13 31 Q13 23 19 18.5 Q16 17.5 13 19.5 L10.5 15.5 Q15 8 22 8 Q29.5 10 28.5 20 L28 31 Z"/><circle cx="19.5" cy="12.5" r="1.3" class="aug"/>',
   Q:'<path d="M11 31 L9 13.5 L15 21 L20 9.5 L25 21 L31 13.5 L29 31 Z"/><circle cx="9" cy="12" r="2.2"/><circle cx="20" cy="8" r="2.2"/><circle cx="31" cy="12" r="2.2"/>',
-  K:'<path d="M12 31 Q11 20 20 17 Q29 20 28 31 Z"/><path d="M20 4.5 V15 M16 8.5 H24" fill="none" stroke-width="2.6"/>'
+  K:'<path d="M18.8 4 H21.2 V7.3 H24.6 V9.7 H21.2 V19 H18.8 V9.7 H15.4 V7.3 H18.8 Z"/><path d="M12 31 Q11 20 20 17 Q29 20 28 31 Z"/>'
 };
 function schFigur(pc){
   if(!pc||pc==='.')return '';
@@ -166,7 +166,7 @@ function schEnd(st){
 // ── Spiel-Objekt ─────────────────────────────────────────────
 const SCH_MODES=[[0,'∞ Ohne Uhr'],[3,'⚡ 3 Minuten'],[5,'⏱ 5 Minuten'],[10,'🕰 10 Minuten']];
 const gSchach={
-  title:'♟️ Schach',usesReady:true,
+  buehne:'brett',title:'♟️ Schach',usesReady:true,
   gen:0,ph:'mode',mode:null,myRdy:false,goDone:false,endShown:false,
   st:null,sel:-1,legal:[],pend:null,swap:undefined,whiteJid:'',raf:0,resignArm:0,
   stRecv:0,   // v13.4 (Codex 2.3): lokale Monoton-Marke des letzten Zustandsempfangs — Uhr misst NIE fremde Gerätestempel

@@ -186,7 +186,6 @@ const KP_HTYPEN={
 };
 // Absicht je Art (Z43): jagd = Jäger, sonst Kristall-Läufer. Jäger schalten um: nächster lebender Held in KP_JAGD px,
 // sonst zum Kristall. Läufer schaden Helden nur im Vorbeigehen (Berührung), Jäger bleiben am Helden und greifen an.
-const KP_TYP_LISTE=['s','f','b','p','t','h','g','j','a','r','x','y'];
 const KP_MIX_LISTE=['s1','s2','s3','f','p','t','h','j','a','r','x','y'];
 // Heiler ab Hart in der Belagerung ab Welle KP_DRUCK_AB: Anteil KP_HEIL_GRUND + KP_HEIL_JE je Spieler über einem
 const KP_HEIL_GRUND=0.03,KP_HEIL_JE=0.01;
@@ -215,7 +214,6 @@ const kpBossSkala=n=>[KP_BOSS_SOLO,1,1.4,KP_BOSS_VIER][Math.max(1,Math.min(4,n))
 //    bestimmt die Gegnermenge, die LAGE würfelt der Host zu Beginn jeder Pause neu aus den acht Plätzen (L.torPool: nur diese; heute nutzt kein Level ihn, Zero 16.12. „überall immer“).
 const KP_TORE=[[130,6],[350,6],[474,90],[474,230],[350,314],[130,314],[6,230],[6,90]];
 const KP_TOR_FOLGE=[0,4,2,6,1,5,3,7];               // Mindest-Tore: gegenüberliegend verteilt (Prüfstände, die Tore von Hand setzen)
-const KP_TORE_LK=[[0],[0],[0,3],[0,4]];             // Zahl der Tore in Lernkarten: 2 allein und zu zweit, 3 zu dritt, 4 zu viert (Lage gewürfelt, verborgen)
 // Zufall im Zustand (gesät): Torlage und „ein Tor mehr“ ohne eigenen Zufallsparameter, in der Simulation wiederholbar
 function kpZufall(st){let t=st.saat=(st.saat+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
 const kpTorPool=st=>st.L.torPool||KP_TORE.map((_,i)=>i);
@@ -322,7 +320,6 @@ const KP_LEVEL=[
    // gemessen 17.12. (200 Läufe): Kind-Modell + Pieps 46 %, allein 72 %, still 0 %, 2 × Robo 100 %, 4 × Robo 94 %, Dauer 171 s
    ziel:{allein:[0.55,0.9],solo:[0.25,0.6],still:[0,0.05],dauer:[140,240]}},
 ];
-const KP_WILD=KP_LEVEL.find(L=>L.wild);   // CP 1: nicht mehr der letzte Eintrag (dort steht die Heldenprobe)
 const KP_ALT={id:'alt',name:'Wilde Wache',wild:1};   // ohne Level (Prüfstand): Wächter-Regeln von v16.18
 function kpWellenGroesse(w,n){return Math.round((4+3*w)*(0.35+0.37*n)*(n<=1?KP_WILD_SOLO:1));}
 function kpWellenZahl(L){return L.wild?KP_WELLEN:L.wellen.length;}

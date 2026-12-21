@@ -20,7 +20,7 @@ function boAufgabe(n){                                  // nächste Aufgabe aus 
   return {n,op,b,erg};
 }
 const gBombe={
-  title:'💣 Zahlenbombe',
+  buehne:'form',title:'💣 Zahlenbombe',
   L:null,gen:0,loop:0,_seq:-1,_r:0,_knall:0,_ende:false,hostAnt:null,_s:-1,
   leiter(){const g=isHost?this.L:players['0'];return (g&&g.id==='bombe'&&g.gen===this.gen)?g:null;},
   init(){

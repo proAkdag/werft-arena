@@ -62,7 +62,7 @@ const gKoop={
     (schluss?rtSend:rtSendSchnell)({t:'ks',lv:this.lv,w,s:'',sn:kpGegnerPacken(st.s),rs:kpSchildPacken(st.s)||undefined,sp:kpSpottPacken(Object.keys(w),st.s)||undefined,sb:st.s.filter(kpGegnerBoss).map(s=>[Math.round(s.x),Math.round(s.y),Math.ceil(s.hp),s.max,KP_ART.indexOf(kpArt(s)),s.eis>0?2:s.frost>0?1:0,Math.round(kpSwingQ(s)*9)]),sw:kpSwingPacken(st.s)||undefined,
       k:st.k,km:st.kMax,welle:st.welle,p:Math.ceil(st.pause/60),ph:st.phase==='held'?1:0,ber:Object.keys(st.bereit),
       z:st.zonen.map(z=>[z[0],Math.round(z[1]),Math.round(z[2]),z[3]]),bf:[b.kschild>0?1:0,b.gold>0?1:0,b.leucht>0?1:0],
-      to:st.tore,au:st.aufw,ka:st.kasse,af:st.auf?(st.auf.ok?2:1):0,ev:zaps.length?zaps:undefined,
+      to:st.tore,au:st.aufw,ka:st.kasse,ev:zaps.length?zaps:undefined,
       n:st.nSp,tn:st.torNeu||undefined});   // Stufe 4.2: Spielerzahl (Kassenpreis) und Tore aus dieser Welle; ältere Gäste lesen beides nicht
     if(schluss)rtSend({t:'ke',ev:fest});
   },
@@ -121,7 +121,6 @@ const gKoop={
       st.k=d.k;st.kMax=d.km;st.welle=d.welle;kpRandPruefen(st);if(d.to)st.tore=d.to;st.aufw=d.au||{};st.kasse=d.ka||{};st.pause=d.p*60;st.phase=d.ph?'held':'spiel';
       if(d.n>0)st.nSp=d.n|0;st.torNeu=d.tn|0;            // Stufe 4.2: der Gast rechnet Kassenpreis und Beute wie der Gastgeber
       st.bereit={};(d.ber||[]).forEach(j=>st.bereit[j]=1);
-      const A=KP_AUFGABE[st.L.id];st.auf=d.af&&A?{id:st.L.id,art:A.art,ok:d.af===2?1:0,weg:0,n:0,von:{}}:null;   // Teamaufgabe: an (1) oder geschafft (2)
       st.zonen=(d.z||[]).map(z=>[z[0],z[1],z[2],z[3],1]);st.buff={kschild:d.bf[0],gold:d.bf[1],leucht:d.bf[2]};
       this.wahlZeigen();
       if(d.ev)this.keEreignisse(d.ev);                   // heute nur Zaps; ältere Hosts schickten alles hier
@@ -258,7 +257,6 @@ const gKoop={
       if(e[0]==='kauf'){neu=true;const p=st&&st.w[e[1]];if(p&&p.x!=null)Saft.funken(p.x,p.y,'#ffd84a',18,2.4,22);(this.kaeufe=this.kaeufe||[]).push({j:e[1],t:performance.now()});
         const was=e[2]==='donner'?'die Donnerklinge':e[2]==='phoenix'?'den Phönixschutz':'den Donnerkern';
         if(e[1]===myJid){Klang.punkt();toast('Du hast '+was+'!');}else toast(esc(nameOf(e[1]))+' hat '+was+'.');}
-      if(e[0]==='aufgabe'){neu=true;Klang.punkt();toast('✨ Teamaufgabe geschafft! Gewinnt ihr, gibt es einen Stern mehr.');}
       if(e[0]==='stufe'){neu=true;this.stufeAuf(e[1],e[2]);}   // CP 0: Lichtimpuls am Helden, eine Meldung je Bündel (stufeAuf)
       if(e[0]==='faellt'){neu=true;Saft.funken(e[2],e[3],'#ff8a8a',12,2,20);if(e[1]===myJid)toast('💫 Dein Held ist erschöpft. In 20 s ist er zurück am Kristall.');}
       if(e[0]==='trank'&&e[1]===myJid)toast('🧪 Heiltrank getrunken');
@@ -272,7 +270,7 @@ const gKoop={
   },
   // CP 0 (17.12.), Vollbild (buehne2, 17.12.): Anzeigen IM Feld an festen Plätzen (g_koop.css). Das Gerüst wird einmal gebaut,
   // danach wechseln nur Werte und Sichtbarkeit (visibility, nie display): nichts verschiebt das Feld. Welle oben links als Pille
-  // mit dem Wort, Teamaufgabe darunter; Gold, Laden und dein Leben oben rechts; die Kristallzahl zeichnet zeichneBuehne() am
+  // mit dem Wort; Gold, Laden und dein Leben oben rechts; die Kristallzahl zeichnet zeichneBuehne() am
   // Kristall, hier steht sie nur als Text für Vorleseprogramme (.kpk-sr).
   stand(){
     const st=this.st,kopf=$('kp-stand');if(!st||!kopf||typeof kopf.querySelector!=='function')return;
@@ -280,13 +278,10 @@ const gKoop={
     if(!kopf.querySelector('.kpk-krist')){
       kopf.className='kpkopf';kopf.setAttribute('role','status');
       kopf.innerHTML='<span class="kpk-welle">'+kpSym('welle')+'<span class="kpk-wt">Welle <b></b> <small></small></span></span>'+
-        '<button type="button" class="kpk-knopf kpk-aufgabe"></button>'+
         '<span class="kpk-wert kpk-gold">'+kpSym('gold')+'<span class="kpk-sr">Gold </span><b></b></span>'+
         '<button type="button" class="kpk-knopf kpk-laden" aria-label="Laden öffnen">'+kpSym('laden')+'</button>'+
         '<span class="kpk-lp" role="img"><i></i></span><span class="kpk-krist kpk-sr"></span>';
-      kopf.querySelector('.kpk-laden').onclick=()=>this.ladenKnopf();
-      kopf.querySelector('.kpk-aufgabe').onclick=()=>{const s2=this.st,A2=s2&&s2.auf&&KP_AUFGABE[s2.auf.id];
-        if(A2){Klang.tipp();toast(A2.text+(s2.auf.ok?' Geschafft!':''));}};}
+      kopf.querySelector('.kpk-laden').onclick=()=>this.ladenKnopf();}
     const setz=(sel,t)=>{const el=kopf.querySelector(sel);if(el&&el.textContent!==t)el.textContent=t;};
     // nur echte Elemente (Node-Suiten liefern Attrappen ohne Kinder, Datensatz und Klassenliste)
     const zeig=(sel,an)=>{const el=kopf.querySelector(sel);if(!(el&&el.classList&&typeof el.classList.toggle==='function'&&el.dataset&&typeof el.setAttribute==='function'))return null;
@@ -298,9 +293,6 @@ const gKoop={
     if(lp&&held){const lm=ich.lpm||kpLpMax(ich),q=Math.max(0,Math.min(1,ich.lp/lm)),i=lp.firstChild;
       if(i&&i.style)i.style.width=Math.round(q*100)+'%';lp.dataset.q=q>0.5?'gut':q>0.25?'mittel':'knapp';
       lp.setAttribute('aria-label','Dein Leben: '+Math.ceil(Math.max(0,ich.lp))+' von '+lm);}
-    const A=st.auf&&KP_AUFGABE[st.auf.id],ab=zeig('.kpk-aufgabe',!!A);
-    if(ab&&A){const k=A.sym+(st.auf.ok?'|ok':'');if(ab.dataset.k!==k){ab.dataset.k=k;ab.innerHTML=kpSym(A.sym)+(st.auf.ok?kpSym('stern'):'');}
-      ab.classList.toggle('ok',!!st.auf.ok);ab.setAttribute('aria-label','Teamaufgabe: '+A.text+(st.auf.ok?' Geschafft.':''));}
     {const lb=zeig('.kpk-laden',st.L.lauf?!!this._kaufNah:!!(st.held&&st.L.laden&&kpLadenOffen(st)&&this.ladenZu&&(st.welle>1||st.L.torWahl)));
       if(lb&&st.L.lauf){lb.setAttribute('aria-pressed',String(!!this.leisteAuf));lb.setAttribute('aria-label',this.leisteAuf?'Laden schließen':'Laden öffnen');}}
     // Hinweis nur vor dem Gefecht (Heldenwahl, Countdown); er liegt unter der Bühne außerhalb des Flusses
@@ -308,7 +300,7 @@ const gKoop={
   },
   ende(gewonnen){
     if(this.over)return;this.over=true;this.lauf=false;clearInterval(this.takt);this.stand();this.wahlZeigen();this.knoepfe();
-    const st=this.st,L=st.L,N=kpWellenZahl(L),auf=kpAufgabeSterne(st,gewonnen),sterne=kpSterne(st,gewonnen)+auf,welle=gewonnen?N:Math.min(st.welle,N);
+    const st=this.st,L=st.L,N=kpWellenZahl(L),sterne=kpSterne(st,gewonnen),welle=gewonnen?N:Math.min(st.welle,N);
     // Eichung des Kind-Modells (ENTWURF §5): eine Zeile je Partie im Verbindungsprotokoll
     clog('koop ende',L.id,gewonnen?'geschafft':'fast','Kristall '+st.k+'/'+st.kMax,'Welle '+welle+'/'+N,
       (st.n/60).toFixed(0)+' s (Host-Schritte)',soloMode?'solo':'mp '+Object.keys(st.w).length,
@@ -325,7 +317,7 @@ const gKoop={
     setTimeout(()=>{if(game!==gKoop)return;
       kampagneErgebnis(sterne);                         // Vertrag v16.36: vor showOverlay
       showOverlay(gewonnen?(allein?'🏆 Geschafft!':'🏆 Gemeinsam geschafft!'):'✨ Fast! Welle '+welle+' von '+N,
-        (gewonnen?'Der Kristall leuchtet weiter ('+st.k+' von '+st.kMax+'). ':'Die Schleimis waren diesmal zu viele. ')+beitr+rek+(auf?' Teamaufgabe geschafft: ein Stern mehr!':''),allein?'🔁 Nochmal!':'🔁 Nochmal zusammen!');},700);
+        (gewonnen?'Der Kristall leuchtet weiter ('+st.k+' von '+st.kMax+'). ':'Die Schleimis waren diesmal zu viele. ')+beitr+rek,allein?'🔁 Nochmal!':'🔁 Nochmal zusammen!');},700);
   },
   // Kaufkarte (DOM #kp-haendler, liegt in .kpbuehne vor der Wahl-Ebene): nur bei Nähe des eigenen Helden. Gerüst einmal, danach Texte
   // und Klassen. Gekauft wird nur, wenn eine Berührung AUF dem Knopf beginnt und dort endet (pointerdown merkt die Zeiger-Id,
@@ -475,7 +467,7 @@ const gKoop={
     this.ladenZu=false;this.wahlZeigen();this.stand();},
   kaufen(){const st=this.st,t=performance.now();if(!st||!this.lauf||this.over||!kpHaendlerKann(st,myJid))return false;
     if(t-(this.kaufT||-1e9)<1500)return false;this.kaufT=t;Klang.tipp();this.tu('k',kpHaendler(st).ware);return true;},   // Doppeltipp: eine Anfrage
-  onLeave(j){if(this.st)kpAbmelden(this.st,j);this.stand();},   // kpAbmelden parkt den Helden nur in Leveln mit Händler, kpWaechterNeu holt ihn mit Sachen und Gold zurück
+  onLeave(j){if(this.st)kpAbmelden(this.st,j);this.stand();},   // kpAbmelden parkt den Helden, kpWaechterNeu holt ihn mit Sachen und Gold zurück
   destroy(){if(this.raf)cancelAnimationFrame(this.raf);this.raf=0;clearInterval(this.takt);this.takt=0;
     const el=$('kp-wahl');if(el){el.hidden=true;el.innerHTML='';el.className='kpwahl';}
     const fb=$('kp-faeh');if(fb)fb.hidden=true;this.wahlKey='';this.knopfKey='';

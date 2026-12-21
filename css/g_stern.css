@@ -1,10 +1,8 @@
 /* Sternenflug · eigene Datei des Gewerks `stern` (v16.36). Alt-CSS steht noch in games.css. */
-  /* v16.61 (Antigravity C10): allein (Rolle XY) zwei Knopfgruppen, ◀ ▶ für den linken, ▲ ▼ für den rechten Daumen */
-  #stern-ctl .stxy{display:flex;gap:12px}
-  #stern-ctl .stxy-r{margin-left:12px}
-  /* Handy quer: ◀ ▶ fest links neben dem Feld (Feld rückt um eine Spalte), ▲ ▼ rechts in der Spalte aus chrome.css */
-  @media (orientation:landscape) and (max-height:500px){
-    #s-play>#g-stern.xy{padding-left:96px;--frei:calc(100vw - var(--seite) - 150px)}
-    #g-stern.xy #stern-ctl .stxy-l{position:fixed;left:max(10px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);flex-direction:column;z-index:30}
-    #g-stern.xy #stern-ctl .stxy-r{flex-direction:column;margin-left:0}
-  }
+  /* Halteknöpfe je Rolle, Lage aus buehne.css (v16.98). X: ◀ links, ▶ rechts · Y: ▲ über ▼ rechts · XY: ◀ ▶ links, ▲ ▼ rechts · ab drei Kindern ein Knopf */
+  #stern-ctl .stxy{display:flex;gap:10px}
+  #stern-ctl .stxy-r{flex-direction:column}
+  #s-play.buehne #stern-ctl[data-rolle="Y"]{flex-direction:column;align-items:flex-end!important}
+  #s-play.buehne #stern-ctl:is([data-rolle="RIGHT"],[data-rolle="UP"],[data-rolle="DOWN"]){justify-content:flex-end!important}
+  /* hochkant ist unter dem Feld nur eine Knopfreihe frei */
+  @media (orientation:portrait){#stern-ctl .stxy-r,#s-play.buehne #stern-ctl[data-rolle="Y"]{flex-direction:row;justify-content:flex-end!important}#s-play.buehne #stern-ctl:is([data-rolle="XY"],[data-rolle="Y"]) button{width:76px!important}}

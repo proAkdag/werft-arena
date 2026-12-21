@@ -78,13 +78,12 @@
     html.jp-an #s-play>#g-koop{--kpH:min(calc((100vw - 304px)/1.5),calc(100dvh - 30px));padding:0;--seite:0px;column-gap:0;
       grid-template-columns:auto!important;justify-content:center}
     html.jp-an #g-koop .kpbuehne{width:calc(var(--kpH)*1.5);margin-top:max(0px,calc((100dvh - 12px - var(--kpH))/2))}
-    /* buehne2 (17.12.): rechte Spalte wie bisher, ihre Teile liegen fest (absolut): Welle, Gold, Leben, Teamaufgabe und Laden */
+    /* buehne2 (17.12.): rechte Spalte wie bisher, ihre Teile liegen fest (absolut): Welle, Gold, Leben und Laden */
     html.jp-an #g-koop .kpkopf{left:calc(100% + 10px);right:auto;top:44px;bottom:auto;width:136px;height:146px}
     html.jp-an #g-koop .kpk-welle{left:0;top:0;font-size:13px;padding:5px 9px 5px 7px;gap:5px}
     html.jp-an #g-koop .kpk-wt b{font-size:15px}
     html.jp-an #g-koop .kpk-gold{left:0;right:auto;top:38px;height:30px;padding:0 9px}
     html.jp-an #g-koop .kpk-lp{left:0;right:auto;top:76px;width:120px}
-    html.jp-an #g-koop .kpk-aufgabe{left:0;top:96px}
     html.jp-an #g-koop .kpk-laden{left:52px;right:auto;top:96px}
     /* Namensschild beim Lernen nur in der Spalte (bis v16.72 ragte es 11 px ins Feld, am Torpunkt rechts unten); lange Namen umbrechen */
     html.jp-an #g-koop .kpf-name{max-width:76px;white-space:normal;line-height:1.1;text-align:right}

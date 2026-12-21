@@ -59,7 +59,7 @@ function hkTastenZiel(m,tasten,spiegel){let x=0,y=0;
   if(!x&&!y)return [m[0],m[1]];
   const d=Math.hypot(x,y);if(spiegel)x=-x;return [m[0]+x/d*60,m[1]+y/d*60];}
 const gHockey={
-  title:'🏒 Air-Hockey',
+  buehne:'feld',title:'🏒 Air-Hockey',
   s:null,ziel:null,gegnerZiel:null,raf:0,lastFrame:0,lastPub:0,over:false,net:null,tasten:new Set(),
   spielt(){return imDuell();},
   links(){return myJid===duellIds()[0];},              // der Chef spielt links
@@ -133,8 +133,8 @@ const gHockey={
   },
   punkte(){
     const d=duellIds(),s=this.s;
-    $('hk-stand').innerHTML='<span style="color:'+colorOf(d[0])+'">'+esc(d[0]===myJid?'Du':nameOf(d[0]))+' '+s.sa+'</span>'
-      +' : <span style="color:'+colorOf(d[1])+'">'+s.sb+' '+esc(d[1]===myJid?'Du':nameOf(d[1]))+'</span>';
+    $('hk-stand').innerHTML='<span class="nmk" style="color:'+colorOf(d[0])+'">'+esc(d[0]===myJid?'Du':nameOf(d[0]))+'</span><span style="color:'+colorOf(d[0])+'">'+s.sa+'</span>'
+      +':<span style="color:'+colorOf(d[1])+'">'+s.sb+'</span><span class="nmk" style="color:'+colorOf(d[1])+'">'+esc(d[1]===myJid?'Du':nameOf(d[1]))+'</span>';
   },
   finish(){
     if(this.over)return;this.over=true;
@@ -143,7 +143,7 @@ const gHockey={
     setTimeout(()=>{if(game===gHockey)showOverlay(sj===myJid?'🏆 Du gewinnst!':'✨ '+nameOf(sj)+' gewinnt!',s.sa+' : '+s.sb);},600);
   },
   zeichne(){
-    const cv=$('hk-cv'),x=cv.getContext('2d'),s=this.s,sp=this.spiegel();
+    const cv=$('hk-cv'),x=buehneScharf(cv,HK_W,HK_H),s=this.s,sp=this.spiegel();
     const X=v=>sp?HK_W-v:v;
     x.save();Saft.ruckAnwenden(x);
     x.fillStyle='#071226';x.fillRect(-20,-20,HK_W+40,HK_H+40);

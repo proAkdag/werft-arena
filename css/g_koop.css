@@ -103,7 +103,7 @@
   /* ═══ Vollbild-Bühne (Gewerk buehne2, 17.12., Zero: „Vollbild mit halbtransparent würde ich versuchen wollen“) ═══
      Kein Streifen über dem Feld mehr (vorher 52 px, CP 0). Die Anzeigen liegen IM Feld, in den Ecken, die kein Tor berühren
      (Torpunkte KP_TORE: oben x 130 und 350, Seiten y 90 und 230; frei sind die vier Ecken bis etwa 110 × 70 Welteinheiten):
-       oben links  = das Spiel: Welle (Pille mit dem Wort „Welle“), darunter die Teamaufgabe;
+       oben links  = das Spiel: Welle (Pille mit dem Wort „Welle“);
        oben rechts = du: Gold, Laden, darunter dein Leben;
        der Kristall trägt seine Zahl selbst (Canvas, zeichneBuehne), nur als Zahl ohne „von“: Welle und Kristall sehen nie gleich aus.
      #kp-stand bleibt role="status" mit Kristall, Welle und Gold als Text (Kristall nur für Vorleseprogramme, .kpk-sr).
@@ -126,9 +126,6 @@
   .kpk-knopf{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:rgba(7,11,24,.5);
     color:inherit;display:inline-flex;align-items:center;justify-content:center;padding:0;font:inherit;cursor:pointer;touch-action:manipulation}
   .kpk-knopf .sym{margin:0;width:1.25em;height:1.25em}
-  .kpk-aufgabe{left:8px;top:48px;opacity:.8;border-style:dashed;border-color:rgba(255,216,74,.5)}   /* Teamaufgabe (Z64): ruhig; geschafft leuchtet gold, nie Strafe */
-  .kpk-aufgabe.ok{opacity:1;color:#ffd84a;border:1px solid #ffd84a;box-shadow:0 0 10px rgba(255,216,74,.45)}
-  .kpk-aufgabe.ok .sym+.sym{width:.8em;height:.8em;margin-left:-.1em}
   .kpk-laden{right:8px;top:8px;border-color:#ffd84a;color:#ffd84a;background:rgba(40,32,8,.62)}
   .kpk-weg{visibility:hidden}
   .kpk-sr{width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* nur für Vorleseprogramme */

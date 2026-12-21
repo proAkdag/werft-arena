@@ -4,7 +4,7 @@
 const pzFarbe=(st,j)=>{const p=st&&st.p[j];return p&&p.profil?PZ_PROFIL[p.profil].farbe:colorOf(j);};
 const pzName=(st,j)=>{const p=st&&st.p[j];if(p&&p.profil){const P=PZ_PROFIL[p.profil];return P.emoji+' '+P.name;}return j===myJid?'Du':nameOf(j);};
 const gPanzer={
-  title:'🛡️ Panzerduell',
+  buehne:'feld',title:'🛡️ Panzerduell',
   level:PZ_LEVEL,
   levelFrei(i,sterneVon){const L=PZ_LEVEL[i];return !!(L&&(L.frei||i===0||sterneVon(i-1)>=1));},
   ohneBot(lv){const L=PZ_LEVEL[lv];return !!(L&&L.art!=='arena');},   // Feldzug: der Kader-Bot spielt nicht mit (Vertrag v16.39, Bot-Chip weg)
@@ -120,7 +120,7 @@ const gPanzer={
   stand(){
     const st=this.st,L=this.L||PZ_ARENA_STANDARD;
     const chip=(j,extra)=>{const p=st&&st.p[j];
-      return '<div class="chip"><span class="cd" style="background:'+pzFarbe(st,j)+'"></span>'+esc(pzName(st,j))+(extra||'')
+      return '<div class="chip"><span class="cd" style="background:'+pzFarbe(st,j)+'"></span>'+'<span class="nmk">'+esc(pzName(st,j))+'</span>'+(extra||'')
         +' <span class="pzschild">'+(p?(p.lebt?pzSym('schild').repeat(Math.max(0,p.s)):pzSym('pause')):'')+'</span></div>';};
     if(L.art==='arena'){$('pz-stand').innerHTML=orderIds().map(j=>chip(j,' '+pzSym('pokal').repeat(this.siege[j]||0))).join('');return;}
     const kinder=st?Object.keys(st.p).filter(j=>st.team&&st.team[j]==='s'):[];

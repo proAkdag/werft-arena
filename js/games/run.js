@@ -1,7 +1,7 @@
 /* ════════════════ SPIEL 1 · BLITZRECHNEN (2–4 · Poll-fähig) ═ */
 const RUN_GOAL=20;
 const gRun={
-  title:'🏃 Blitzrechnen',usesReady:true,
+  buehne:'form',title:'🏃 Blitzrechnen',usesReady:true,
   cur:null,start:0,done:false,ended:false,rg:0,myRdy:false,goDone:false,
   init(){
     this.done=false;this.ended=false;this.start=now();

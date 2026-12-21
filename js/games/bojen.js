@@ -2,7 +2,7 @@
    Nur verschoben, nicht geändert; Reihenfolge in build.py JS_ORDER. */
 /* ── SPIEL-CONTROLLER (Canvas + Touch + Maus + Tastatur + Animation) ── */
 const gBojen={
-  title:'🎈 Bojen-Wurf',
+  buehne:'feld',title:'🎈 Bojen-Wurf',
   level:BJ_LEVEL,                                       // Vertrag kampagne.js: Levelwahl vor dem Start
   // Freies Spiel und Level 1 sind immer offen, danach je ein Stern im Level davor
   levelFrei(i,sterneVon){return i<=1||sterneVon(i-1)>=1;},
@@ -212,7 +212,7 @@ const gBojen={
       $('bj-runde').textContent=L.name;
     }else{
       $('bj-stand').innerHTML=st.ids.map(j=>
-        `<span class="lf-pill"><span class="cd" style="background:${colorOf(j)}"></span>${esc(j===myJid?myName:nameOf(j))} <b>${st.pkt[j]||0}</b>/${st.ziel}</span>`
+        `<span class="lf-pill"><span class="cd" style="background:${colorOf(j)}"></span><span class="nmk">${esc(j===myJid?myName:nameOf(j))}</span> <b>${st.pkt[j]||0}</b>/${st.ziel}</span>`
       ).join('');
       $('bj-runde').textContent=st.elf?`⚽ Elfmeterschießen, Runde ${st.elf.runde}`:
         `${st.bucht?L.name+', ':''}Runde ${Math.min(st.runde,st.maxRunden)}/${st.maxRunden}`;
@@ -226,7 +226,7 @@ const gBojen={
 
   zeichne(ts){
     const cv=$('bj-cv');if(!cv||!this.st)return;
-    const ctx=cv.getContext('2d'),st=this.st,t=(ts-this.t0)/1000;
+    const ctx=buehneScharf(cv,BJ_W,BJ_H),st=this.st,t=(ts-this.t0)/1000;
     const dt=Math.min(2.5,Math.max(0.2,(ts-(this.lastTs||ts))/16.67));
     this.lastTs=ts;
     ctx.save();

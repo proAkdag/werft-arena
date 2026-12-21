@@ -1,0 +1,252 @@
+  /* ═══ BÜHNE (v16.98) · Spielfeld über den ganzen Schirm (Logik: js/fx/buehne.js) ═══
+     Gilt für Spiele mit buehne:<Art> auf allen Geräten, darum nach chrome.css und joypad.css. Teile im Markup:
+     .bn-cv Leinwand · .bn-hud Punkte und Leben · .bn-text Hinweis vor dem Start · .bn-start Bereit-Knopf · .bn-ctl Halteknöpfe */
+  #s-play.buehne{--bn-oben:54px;--bn-unten:6px;--bn-knopf:96px;padding:0;gap:0;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+  @media (orientation:portrait){#s-play.buehne{--bn-unten:130px}}
+  #s-play.buehne.buehne:not([data-bn="form"])>[id^="g-"]:not([style*="display:none"]):not([style*="display: none"]){display:block!important;padding:0;width:100%!important;max-width:none!important}
+  #s-play.buehne.buehne .bn-cv{position:fixed;left:0;top:0;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;
+    border:0;border-radius:0;box-shadow:none;z-index:0;touch-action:none}
+
+  /* Kopf: eine Zeile ohne Kasten. Rechts 108 px frei für ⛶ und ⚙ */
+  #s-play.buehne>.playhead{position:fixed;z-index:6;left:max(8px,env(safe-area-inset-left));right:calc(max(6px,env(safe-area-inset-right)) + 108px);
+    top:max(4px,env(safe-area-inset-top));width:auto;max-width:none;padding:0;margin:0;border:0;background:none;box-shadow:none;flex-wrap:nowrap;pointer-events:none}
+  #s-play.buehne>.playhead>*{pointer-events:auto}
+  #s-play.buehne>.playhead #play-chips{order:0;flex:0 1 auto;flex-wrap:nowrap;gap:6px;max-width:calc(50vw - 170px)}   /* bis an die Punkte in der Mitte, lange Namen kürzen */
+  #s-play.buehne>.playhead #play-chips .chip{flex:0 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #s-play.buehne>.playhead .chip .cd{display:inline-block;vertical-align:-1px}
+  #s-play.buehne>.playhead .mid{visibility:hidden;flex:1;min-width:0;height:1px;overflow:hidden}
+  #s-play.buehne>.playhead :is(.chip,.leavebtn){background:rgba(11,16,28,.5)}
+  #s-play.buehne .bn-hud{position:fixed;z-index:5;top:max(4px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);height:44px;display:flex;align-items:center;
+    gap:14px;padding:0 16px;border-radius:999px;background:rgba(11,16,28,.5);font-weight:900;font-size:20px;white-space:nowrap;pointer-events:none}
+  #s-play.buehne>.zuschauband{position:fixed;z-index:5;top:54px;left:50%;transform:translateX(-50%)}
+
+  /* Halteknöpfe: am linken und rechten Rand, wo die Daumen das Gerät halten */
+  #s-play.buehne .bn-ctl{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));
+    bottom:max(16px,env(safe-area-inset-bottom));display:flex!important;justify-content:space-between!important;align-items:flex-end;gap:10px;pointer-events:none}
+  #s-play.buehne .bn-ctl button{pointer-events:auto;width:var(--bn-knopf)!important;height:var(--bn-knopf);padding:0!important;border-radius:26px;
+    background:rgba(20,30,52,.55);border:2px solid rgba(125,141,176,.5);font-size:26px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  #s-play.buehne .bn-ctl button .sym{margin:0}
+  #s-play.buehne .bn-ctl button small{font-size:14px;font-weight:800;letter-spacing:.02em}
+  #s-play.buehne .bn-ctl button:active{background:rgba(90,167,255,.45);border-color:var(--a)}
+
+  /* Vor dem Start: Hinweis und Bereit unten in der Mitte. Beim Fliegen ist beides weg. */
+  #s-play.buehne .bn-start{position:fixed;z-index:6;left:50%;margin-left:-140px;width:280px;max-width:none!important;bottom:max(24px,env(safe-area-inset-bottom))}
+  #s-play.buehne .bn-text{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(max(24px,env(safe-area-inset-bottom)) + 68px);
+    width:max-content;max-width:min(460px,92vw);padding:8px 16px;border-radius:14px;background:rgba(11,16,28,.6);color:var(--text);text-align:center;transition:opacity .4s;pointer-events:none}
+  #s-play.buehne .bn-lauf .bn-text{opacity:0}
+
+  /* Pieps über dem linken Knopf im freien Rand; hochkant zwischen den Knöpfen */
+  body:has(#s-play.buehne.active) .botecke{left:max(16px,env(safe-area-inset-left));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 108px)}
+  body:has(#s-play.buehne.active) .botecke .botfig{width:72px;height:72px}
+  @media (orientation:portrait){
+    #s-play.buehne .bn-start{bottom:150px}
+    #s-play.buehne .bn-text{bottom:218px}
+    body:has(#s-play.buehne.active) .botecke{left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom))}
+  }
+  /* Handy hoch: Punkte in eine zweite Zeile, neben Namen und Knöpfen ist kein Platz */
+  @media (max-width:639px) and (orientation:portrait){
+    #s-play.buehne{--bn-oben:102px}
+    #s-play.buehne>.playhead #play-chips{flex:1 1 0;max-width:none;min-width:0;flex-wrap:wrap;gap:3px 4px}   /* bis vier Namen in zwei Reihen */
+    #s-play.buehne>.playhead #play-chips .chip{max-width:calc(50% - 2px);padding:2px 7px;font-size:12px;line-height:1.35}
+    #s-play.buehne>.playhead .mid{display:none}
+    #s-play.buehne .bn-hud{top:calc(max(4px,env(safe-area-inset-top)) + 50px);height:40px;font-size:18px}
+  }
+  /* Handy quer: Knöpfe etwas kleiner, Hinweis schmal */
+  @media (orientation:landscape) and (max-height:500px){
+    #s-play.buehne{--bn-oben:50px;--bn-knopf:78px}
+    #s-play.buehne .bn-start{bottom:12px}
+    #s-play.buehne .bn-text{bottom:74px;font-size:14px;padding:5px 12px}
+    body:has(#s-play.buehne.active) .botecke{bottom:102px}
+    body:has(#s-play.buehne.active) .botecke .botfig{width:48px;height:48px}
+  }
+
+  /* ─── Art feld: Leinwand mit festem Verhältnis --q, so groß wie Breite und Höhe erlauben ─── */
+  #s-play.buehne[data-bn]{--bn-rand:8px;--fh:calc(100vh - var(--bn-oben) - var(--bn-unten));--fh:calc(100dvh - var(--bn-oben) - var(--bn-unten));
+    --fb:min(calc(100vw - var(--bn-rand)),calc(var(--fh)*var(--q,1)))}
+  #s-play.buehne>#g-hockey{--q:1.6}#s-play.buehne>#g-pong{--q:1.5333}#s-play.buehne>#g-panzer{--q:1.5}#s-play.buehne>#g-schlange{--q:1.3333}
+  #s-play.buehne>:is(#g-waage,#g-bojen){--q:1.7778}#s-play.buehne>#g-vier{--q:1.15}
+  /* --fb hängt an --q, darum an den Spielen neu ausrechnen */
+  #s-play.buehne[data-bn]>[id^="g-"]{--fh:calc(100vh - var(--bn-oben) - var(--bn-unten));--fh:calc(100dvh - var(--bn-oben) - var(--bn-unten));
+    --fb:min(calc(100vw - var(--bn-rand)),calc(var(--fh)*var(--q,1)))}
+  #s-play.buehne.buehne :is(.bn-feld,.bn-brett){position:fixed;z-index:1;left:50%;top:calc(var(--bn-oben) + var(--fh)/2);transform:translate(-50%,-50%);
+    width:var(--fb)!important;max-width:none!important;margin:0}
+  #s-play.buehne.buehne .bn-feld{height:auto;border-radius:12px}
+  #s-play.buehne[data-bn="feld"]{--bn-unten:6px}
+  /* Punkte mit Namen stehen links und ersetzen die Namensschilder */
+  #s-play.buehne:has(>[id^="g-"]:not([style*="display:none"]):not([style*="display: none"])>.bn-namen) #play-chips{visibility:hidden;max-height:44px;overflow:hidden}
+  #s-play.buehne .bn-hud.bn-namen{left:max(8px,env(safe-area-inset-left));transform:none;max-width:calc(100vw - 292px);padding:0;gap:6px;background:none;overflow:hidden;flex-wrap:nowrap;justify-content:flex-start}
+  #s-play.buehne .bn-hud :is(.chip,.lf-pill){background:rgba(11,16,28,.6);white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #s-play.buehne .bn-namen :is(.chip,.lf-pill):has(.nmk){min-width:88px}   /* „Du 0“ behält Platz, lange Namen geben nach */
+  #s-play.buehne .bn-hud .lf-stand{flex:0 1 auto;flex-wrap:nowrap;min-width:0}
+  #s-play.buehne #bj-runde{flex:none;font-size:14px}
+  /* langer Name wird gekürzt, die Punkte daneben nie */
+  .nmk{flex:0 1 auto;min-width:1.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #s-play.buehne .bn-hud :is(b,.cd,.pzschild){flex:none}
+  #s-play.buehne #hk-stand{max-width:calc(100vw - 600px);gap:10px}
+  @media (max-width:900px) and (orientation:portrait){#s-play.buehne #hk-stand{max-width:calc(100vw - 460px)}}
+  @media (orientation:landscape) and (max-height:500px){#s-play.buehne #hk-stand{max-width:calc(100vw - 580px);font-size:17px}}
+  #s-play.buehne #wg-stand.bn-hud{padding:0;background:none}
+  /* eine Zeile unter dem Kopf: wer dran ist */
+  #s-play.buehne .bn-zeile{position:fixed;z-index:5;left:50%;transform:translateX(-50%);top:calc(var(--bn-oben) - 32px);width:max-content;max-width:94vw;min-height:0;font-size:18px;line-height:28px;pointer-events:none}
+  #s-play.buehne:has(>:is(#g-waage,#g-bojen):not([style*="display:none"]):not([style*="display: none"])){--bn-oben:86px}
+  /* Bedienhinweis: nach dem Start kurz lesbar, dann weg */
+  #s-play.buehne .bn-kurz{bottom:max(14px,env(safe-area-inset-bottom));animation:bnweg .8s 7s forwards}
+  @keyframes bnweg{to{opacity:0;visibility:hidden}}
+  /* Frachtschiff: Anker und Abwurf unter dem Feld */
+  #s-play.buehne:has(>#g-waage:not([style*="display:none"]):not([style*="display: none"])){--bn-unten:72px}
+  #s-play.buehne .wg-leiste{position:fixed;z-index:5;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom))}
+  #s-play.buehne #g-waage.wg-alt .bn-zeile{top:40vh}
+  /* Panzer: Stick und Feuer halbtransparent über den unteren Ecken, wie in der Kristallwacht */
+  #s-play.buehne #pz-stick .jpring{background:rgba(11,16,28,.3)}
+  #s-play.buehne #pz-feuer{position:fixed;z-index:30;right:max(18px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:96px;height:96px;padding:0;
+    border-radius:50%;font-size:15px;opacity:.82;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  html:not(.jp-an) #s-play.buehne #pz-feuer{display:none}
+  /* Schlange und Lichtspur: Steuerkreuz neben dem Feld, das Feld lässt ihm quer eine Spalte */
+  #s-play.buehne .snpad{position:fixed;z-index:5;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}
+  html:not(.jp-touch) #s-play.buehne .snpad{display:none}
+  @media (orientation:landscape){html.jp-touch:not(.jp-tasten) #s-play.buehne>#g-schlange{--bn-rand:176px}
+    html.jp-touch:not(.jp-tasten) #s-play.buehne #sn-cv{left:calc((100vw - 168px)/2)}}
+  @media (orientation:portrait){
+    #s-play.buehne:has(>:is(#g-panzer,#g-schlange,#g-tron):not([style*="display:none"]):not([style*="display: none"])){--bn-unten:176px}
+    #s-play.buehne[data-bn="feld"] .bn-kurz{bottom:190px}}
+
+  /* ─── Art brett: Brett mittig, quer steht der Text in der rechten Spalte, hochkant darunter ─── */
+  #s-play.buehne[data-bn="brett"]{--bn-unten:8px}
+  #s-play.buehne .bn-seite{position:fixed;z-index:5;right:8px;width:calc((100vw - var(--fb))/2 - 16px);top:52%;min-height:0;font-size:16px!important;text-align:center}
+  #s-play.buehne #mu-hint.bn-seite{color:var(--muted)}
+  #s-play.buehne .schboard>div{font-size:calc(var(--fb)/10.5)}
+  #s-play.buehne .bn-brett.muboard{gap:calc(var(--fb)*.03)}
+  #s-play.buehne .bn-brett.muboard .mucell{font-size:calc(var(--fb)/5)}
+  #s-play.buehne #g-mu .mutimer{position:fixed;z-index:6;left:0;right:0;top:0;width:100%;max-width:none;height:5px;border:0;border-radius:0}
+  #s-play.buehne #sch-clocks{position:fixed;z-index:5;right:8px;width:calc((100vw - var(--fb))/2 - 16px);top:32%;flex-direction:column;align-items:stretch}
+  #s-play.buehne #sch-clocks .chip{justify-content:center;font-size:17px}
+  #s-play.buehne #sch-resign{position:fixed;z-index:5;right:8px;bottom:14px;width:calc((100vw - var(--fb))/2 - 16px);min-width:118px}
+  #s-play.buehne #sch-mode{position:fixed;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);width:min(var(--fb),420px)!important;max-width:none!important;padding:18px;border-radius:20px;background:rgba(11,16,28,.92);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  #s-play.buehne #sch-promo{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px;border-radius:18px;background:rgba(11,16,28,.94)}
+  #s-play.buehne[data-bn="brett"] .bn-hud{font-size:17px;font-weight:800}
+  @media (orientation:portrait){
+    #s-play.buehne[data-bn="brett"]{--bn-unten:116px}
+    #s-play.buehne .bn-seite{left:12px;right:12px;width:auto;top:auto;bottom:70px}
+    #s-play.buehne #sch-resign{left:50%;right:auto;transform:translateX(-50%);width:200px}
+    #s-play.buehne #sch-clocks{left:50%;right:auto;top:5px;transform:translateX(-50%);width:auto;flex-direction:row}
+    #s-play.buehne[data-bn="brett"] .bn-start{bottom:18px}}
+  /* Flottenjagd: zwei Bretter, quer nebeneinander, hochkant untereinander */
+  #s-play.buehne:has(>#g-flotte:not([style*="display:none"]):not([style*="display: none"])){--bn-unten:100px}
+  #s-play.buehne #g-flotte{--fl:min(calc(50vw - 38px),calc(var(--fh) - 34px))}
+  #s-play.buehne .flmeere{position:fixed;left:0;right:0;top:var(--bn-oben);height:var(--fh);display:flex!important;flex-wrap:nowrap;align-items:center;justify-content:center;gap:32px}
+  #s-play.buehne .flbrett{width:var(--fl)!important}
+  #s-play.buehne #fl-stand{position:fixed;left:0;right:0;bottom:74px;text-align:center}
+  #s-play.buehne .fl-knoepfe{position:fixed;z-index:6;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(94vw,440px)!important}
+  @media (orientation:portrait){#s-play.buehne #g-flotte{--fl:min(calc(100vw - 40px),calc(var(--fh)/2 - 36px))}#s-play.buehne .flmeere{flex-direction:column;gap:8px}}
+
+  /* ─── Art form: Rechnen, Wörter, Raten. Größer, mittig, Rollen bleibt (die Bildschirmtastatur braucht Platz) ─── */
+  #s-play.buehne[data-bn="form"]{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+  #s-play.buehne.buehne[data-bn="form"]>[id^="g-"]{min-height:100vh;min-height:100dvh;padding:calc(var(--bn-oben) + 6px) 16px 14px!important;justify-content:center;max-width:none!important}
+  #s-play.buehne[data-bn="form"] .hint{font-size:17px}
+  @media (min-width:640px) and (min-height:501px){
+    #s-play.buehne[data-bn="form"]>[id^="g-"]{gap:18px!important}
+    #s-play.buehne .problem,#s-play.buehne #team-problem{font-size:clamp(64px,9vw,112px)!important}
+    #s-play.buehne .boaufg{font-size:clamp(48px,6.5vw,84px)}
+    #s-play.buehne .mathin{max-width:420px;font-size:44px!important;padding:14px}
+    #s-play.buehne .numpad{width:min(460px,46vw);gap:12px}
+    #s-play.buehne .numpad button{min-height:clamp(64px,13.5vh,128px);font-size:36px;border-radius:18px}
+    #s-play.buehne :is(.bars,.teambahn,#g-team .mutimer){max-width:560px}
+    #s-play.buehne .schfrage{font-size:26px;min-height:0}
+    #s-play.buehne .schcv{width:min(calc(100vw - 32px),calc((100dvh - 200px)*1.4))}
+    #s-play.buehne .bobombe{font-size:120px}#s-play.buehne .bobombe .bobild{width:200px;height:200px}
+    #s-play.buehne .bohalter{font-size:24px}
+    #s-play.buehne #team-count{font-size:52px!important}
+    #s-play.buehne .lf-bojen{max-width:none;gap:clamp(12px,2vw,28px)}
+    #s-play.buehne .lf-stage{max-width:min(1500px,calc((100dvh - 330px)*4.6));padding:32px 24px;gap:28px}
+    #s-play.buehne .lf-boje{border-radius:30px}#s-play.buehne .lf-sym svg{width:8vw;height:8vw;max-width:120px;max-height:120px}
+    #s-play.buehne #g-wort>*{max-width:1000px}
+    #s-play.buehne .wjkopf{font-size:28px}#s-play.buehne .wjfelder{gap:16px}
+    #s-play.buehne .wjfeld input{font-size:24px;padding:16px 18px}
+    #s-play.buehne .wjwahl{min-height:72px;font-size:20px}
+    #s-play.buehne .impcard{width:min(640px,90vw);max-width:none;padding:44px 36px;font-size:1.35em}
+    #s-play.buehne .impwahl{max-width:640px}#s-play.buehne #g-imp .mmsg{font-size:22px!important}
+    #s-play.buehne .malwahl .btn{font-size:22px;padding:18px 28px}
+  }
+  /* quer: Aufgabe links, Ziffernblock rechts */
+  @media (min-width:640px) and (min-height:501px) and (orientation:landscape){
+    #s-play.buehne.buehne>:is(#g-run,#g-team,#g-bombe):not([style*="display:none"]):not([style*="display: none"]){display:grid!important;grid-template-columns:minmax(0,680px) auto;column-gap:40px;align-content:center;justify-content:center;justify-items:center}
+    #s-play.buehne>:is(#g-run,#g-team,#g-bombe)>*{grid-column:1}
+    #s-play.buehne>:is(#g-run,#g-team)>.numpad,#s-play.buehne>#g-bombe>#bo-ein{grid-column:2;grid-row:1/span 12;align-self:center}
+    /* Malen: Leinwand links, Werkzeug und Raten rechts */
+    #s-play.buehne.buehne>#g-malen:not([style*="display:none"]):not([style*="display: none"]){display:grid!important;grid-template-columns:auto minmax(260px,1fr);column-gap:20px;row-gap:12px!important;align-content:center;justify-items:center}
+    #s-play.buehne>#g-malen>*{grid-column:2;max-width:100%}
+    #s-play.buehne>#g-malen>.malcv{grid-column:1;grid-row:1/span 12;align-self:center;width:min(calc(100vw - 320px),calc((100dvh - 74px)*4/3))!important}
+    #s-play.buehne .malwerkzeug button{width:56px;height:56px}
+  }
+  @media (min-width:640px) and (min-height:501px) and (orientation:portrait){#s-play.buehne .malcv{width:calc(100vw - 32px)}#s-play.buehne .malwerkzeug button{width:56px;height:56px}
+    #s-play.buehne .numpad{width:min(560px,80vw)}#s-play.buehne .numpad button{min-height:92px}}
+
+  /* großer Schirm (PC, Tafel): Text und Knöpfe mitwachsen lassen */
+  @media (min-width:1500px) and (min-height:850px){#s-play.buehne>:is(#g-wort,#g-imp,#g-run,#g-team,#g-bombe)>*{zoom:1.25}#s-play.buehne>#g-wort>*{max-width:1150px}}
+
+  /* ─── Voller Raum: Punkte in zwei kurzen Reihen, damit Name und Zahl lesbar bleiben ─── */
+  @media (max-width:1400px){
+    #s-play.buehne #sn-stand:has(.chip:nth-child(5)){flex-wrap:wrap;align-content:center;gap:2px 4px;width:calc(100vw - 292px)}
+    #s-play.buehne #sn-stand:has(.chip:nth-child(5)) .chip{flex:0 0 calc(25% - 3px);max-width:none;padding:0 8px;font-size:12px;line-height:18px}
+    #s-play.buehne:has(>#g-waage:not([style*="display:none"]):not([style*="display: none"])):has(.chip:nth-child(3))>.playhead #play-chips{flex-wrap:wrap;gap:2px 4px;max-width:calc(50vw - 232px)}
+    #s-play.buehne:has(>#g-waage:not([style*="display:none"]):not([style*="display: none"])):has(.chip:nth-child(3))>.playhead #play-chips .chip{flex:0 0 calc(50% - 2px);max-width:none;padding:0 7px;font-size:12px;line-height:18px}
+  }
+  @media (max-width:900px){
+    #s-play.buehne #pz-stand:has(.chip:nth-child(4)){flex-wrap:wrap;align-content:center;gap:2px 4px}
+    #s-play.buehne #pz-stand:has(.chip:nth-child(4)) .chip{padding:0 8px;font-size:12px;line-height:18px}
+  }
+  #s-play.buehne[data-bn="brett"] .bn-hud{max-width:calc(100vw - 500px);overflow:hidden}
+  @media (orientation:portrait){
+    #s-play.buehne[data-bn="brett"]{--bn-oben:102px}
+    #s-play.buehne[data-bn="brett"] .bn-hud{top:calc(max(4px,env(safe-area-inset-top)) + 50px);max-width:calc(100vw - 16px)}
+    #s-play.buehne #sch-clocks{top:54px}
+  }
+  @media (max-width:639px) and (orientation:portrait){
+    #s-play.buehne #sn-stand:has(.chip:nth-child(5)){width:calc(100vw - 16px)}
+    #s-play.buehne:has(>#g-waage:not([style*="display:none"]):not([style*="display: none"])):has(.chip:nth-child(3))>.playhead #play-chips{max-width:none}
+  }
+
+  /* ─── Pieps: nie über Feld oder Knopf. Quer in der Kopfzeile vor dem Ton, hochkant in der freien Ecke ─── */
+  @media (orientation:landscape){
+    body:has(#s-play.buehne.active:not([data-bn="voll"])) .botecke{left:auto;right:calc(max(6px,env(safe-area-inset-right)) + 234px);bottom:auto;top:max(2px,env(safe-area-inset-top))}
+    body:has(#s-play.buehne.active:not([data-bn="voll"])) .botecke .botfig{width:46px;height:46px}
+    body:has(#s-play.buehne.active>#g-waage:not([style*="display:none"]):not([style*="display: none"])) .botecke{right:auto;left:max(16px,env(safe-area-inset-left));top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+  }
+  @media (orientation:landscape) and (max-height:500px){body:has(#s-play.buehne.active:not([data-bn="voll"])) .botecke .botfig{width:36px;height:36px}}
+  @media (orientation:portrait){
+    body:has(#s-play.buehne.active:is([data-bn="brett"],[data-bn="form"])) .botecke,body:has(#s-play.buehne.active>#g-waage:not([style*="display:none"]):not([style*="display: none"])) .botecke{left:max(10px,env(safe-area-inset-left));transform:none;bottom:max(8px,env(safe-area-inset-bottom))}
+    body:has(#s-play.buehne.active:is([data-bn="brett"],[data-bn="form"])) .botecke .botfig,body:has(#s-play.buehne.active>#g-waage:not([style*="display:none"]):not([style*="display: none"])) .botecke .botfig{width:54px;height:54px}
+    /* Frachtschiff: Punkte in die zweite Zeile, der Name des Schiffs ist lang */
+    #s-play.buehne:has(>#g-waage:not([style*="display:none"]):not([style*="display: none"])){--bn-oben:134px}
+    #s-play.buehne #wg-stand.bn-hud{top:calc(max(4px,env(safe-area-inset-top)) + 50px);max-width:calc(100vw - 16px);flex-wrap:nowrap}
+  }
+  @media (max-width:639px) and (orientation:portrait){
+    #s-play.buehne .bn-hud.bn-namen{max-width:calc(100vw - 16px);width:calc(100vw - 16px);flex-wrap:wrap;align-content:flex-start;gap:2px 4px;height:auto}
+    #s-play.buehne .bn-hud :is(.chip,.lf-pill){padding:1px 8px;font-size:12px;line-height:1.5;max-width:calc(50% - 2px)}
+    #s-play.buehne #hk-stand{max-width:calc(100vw - 16px)}#s-play.buehne .bn-hud .lf-stand{flex:1 1 auto;flex-wrap:wrap;gap:3px 4px;justify-content:flex-start}
+    #s-play.buehne[data-bn="brett"] .bn-start{width:220px;margin-left:-110px}
+    #s-play.buehne #wg-stand.bn-hud{gap:5px}#s-play.buehne #wg-stand.bn-hud .lf-pill{max-width:none}
+    #s-play.buehne .lf-kopf.bn-hud.bn-namen{flex-wrap:nowrap;align-items:center}
+    #s-play.buehne .bn-zeile{font-size:15px}
+    #s-play.buehne:has(>#g-bojen:not([style*="display:none"]):not([style*="display: none"])){--bn-oben:134px}
+    /* Flottenjagd: Umschalter zwischen den Meeren in eigener Zeile, ein Brett in voller Breite */
+    #s-play.buehne:has(>#g-flotte:not([style*="display:none"]):not([style*="display: none"])){--bn-oben:152px}
+    #s-play.buehne .fltabs{position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:96px;width:calc(100vw - 24px)}
+    #s-play.buehne #g-flotte{--fl:min(calc(100vw - 48px),calc(var(--fh) - 36px))}
+    body:has(#s-play.buehne.active>#g-flotte:not([style*="display:none"]):not([style*="display: none"])) .botecke{display:none!important}
+    #s-play.buehne #sch-clocks{top:54px}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    #s-play.buehne[data-bn="brett"] .bn-hud{font-size:14px;padding:0 10px}
+    #s-play.buehne.buehne>#g-imp:not([style*="display:none"]):not([style*="display: none"]){display:flex!important}
+    #s-play.buehne .impcard{width:min(600px,80vw);max-width:none;padding:14px 20px}#s-play.buehne .impcard .btn{margin-top:8px!important}
+  }
+
+  /* ═══ KEIN MARKIEREN IM SPIEL (v16.98, Zero 21.12.) ═══ Langer Druck oder Wischen färbte Text und Feld blau und öffnete die Lupe.
+     Gilt für alle Spiele, Menü, Levelwahl und Ergebnis; Eingabefelder bleiben normal. Zoom: ui_zugang.js (Kneifen), base.css (Doppeltipp). */
+  :is(#s-play,#s-menu,#overlay,#lvwahl,#count,.botecke,.playhead),:is(#s-play,#s-menu,#overlay,#lvwahl,#count) *{
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  :is(#s-play,#s-menu,#overlay) :is(input,textarea){-webkit-user-select:text;user-select:text}
+  /* Bühne: kein Rollen, kein Kneifen, kein Doppeltipp-Zoom, an keiner Stelle */
+  #s-play.buehne:not([data-bn="form"]),#s-play.buehne:not([data-bn="form"]) *{touch-action:none!important}
+  body:has(#s-play.buehne.active:not([data-bn="form"])){overflow:hidden;touch-action:none}

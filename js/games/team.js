@@ -3,7 +3,7 @@
 const TEAM_MAXLVL=8;
 const teamMs=lvl=>(120-15*(lvl-1))*1000;
 const gTeam={
-  title:'🤝 Team-Race',usesReady:true,
+  buehne:'form',title:'🤝 Team-Race',usesReady:true,
   level:1,tg:0,cur:null,c:0,fin:false,start:0,run:false,raf:0,ended:false,goal:40,
   myRdy:false,goDone:false,goSent:false,
   init(){this.tg++;

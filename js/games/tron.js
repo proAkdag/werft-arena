@@ -5,7 +5,7 @@ function tronStarts(W,H){const M=30;
 // v16.61: Joypad über einen Alias, damit Suiten diese Datei auch ohne js/fx/joypad.js laden (stille Attrappe)
 const trJp=typeof Joypad!=='undefined'?Joypad:{an:()=>false,ein(){},aus(){},stick:()=>({reset(){}}),kreuz:()=>({}),wischen(){},beiWechsel(){}};
 const gTron={
-  title:'🌀 Lichtspur',
+  buehne:'feld',title:'🌀 Lichtspur',
   W:320,H:320,SP:2.3,starts:null,
   me:null,dir:1,nextDir:1,trails:{},pos:{},alive:{},wins:{},
   roundOn:false,raf:0,lastPub:0,lastFrame:0,ended:false,
@@ -136,7 +136,7 @@ const gTron={
     roster.forEach(([jid,name])=>{
       const d=document.createElement('div');d.className='chip';
       d.innerHTML='<span class="cd" style="background:'+colorOf(jid)+'"></span>'
-        +(jid===myJid?'Du':esc(name))+' '+(this.wins[jid]||0);
+        +'<span class="nmk">'+(jid===myJid?'Du':esc(name))+'</span>'+'<b>'+(this.wins[jid]||0)+'</b>';
       el.appendChild(d);
     });
   },
@@ -145,7 +145,7 @@ const gTron={
   // Aufprall · Aufblitzen in Siegerfarbe. Ereignisse aus dem alive-Wechsel erkannt.
   fxTot:{},
   draw(){
-    const ctx=$('tron-cv').getContext('2d'),W=this.W,H=this.H;
+    const W=this.W,H=this.H,ctx=buehneScharf($('tron-cv'),W,H);
     for(const jid in this.alive){                       // Aufprall erkennen (eigener + fremder)
       if(this.fxTot[jid]===true&&this.alive[jid]===false){
         const p=this.pos[jid];

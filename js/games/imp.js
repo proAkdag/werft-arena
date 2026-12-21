@@ -63,7 +63,7 @@ function impPasst(rat,wort){
 }
 
 const gImp={
-  title:'🕵️ Imposter',
+  buehne:'form',title:'🕵️ Imposter',
   gen:0,order:[],impJid:'',word:null,myOk:false,revealed:false,endShown:0,loop:0,_wahlSig:'',_ratSig:'',_tipp:0,_alle:0,_namen:{},
   init(){
     // v10.5 MESSBEFUND: gen wurde lokal gezählt und JEDES Gerät fror die EIGENE

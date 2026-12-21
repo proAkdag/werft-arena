@@ -20,7 +20,7 @@ function vierSieg(b,wer){                              // → Gewinnlinie (Indiz
 function vierSchweben(c){document.querySelectorAll('#vier-brett .vspalte').forEach(sp=>sp.classList.toggle('botschwebt',+sp.dataset.c===c));}
 function vierZiel(b,c){for(let r=VIER_R-1;r>=0;r--)if(!b[r*VIER_C+c])return r*VIER_C+c;return -1;}
 const gVier={
-  title:'🔴 Viererreihe',
+  buehne:'brett',title:'🔴 Viererreihe',
   v:null,gen:0,myRdy:false,los:false,over:false,nextStarter:'H',_alt:null,
   // v16.9 Duell: Rollen aus duellIds(); Zuschauer haben keine Rolle und geben nichts ein
   role(){const d=duellIds();return myJid===d[0]?'H':(myJid===d[1]?'J':null);},

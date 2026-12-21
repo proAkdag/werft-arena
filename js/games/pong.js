@@ -12,7 +12,7 @@ const PONG_LEVEL=[
 // Sterne aus Sicht des Kindes: Sieg 1, knapper Gegner 2, deutlich 3; verloren 0
 function pongSterne(ich,du){return ich>=PONG_GOAL?(du<=1?3:du<=3?2:1):0;}
 const gPong={
-  title:'🏓 Pong',
+  buehne:'feld',title:'🏓 Pong',
   level:PONG_LEVEL,levelFrei(){return true;},         // v16.65: alle Felder offen, der Host wählt
   lv:0,
   L(){return PONG_LEVEL[this.lv]||PONG_LEVEL[0];},
@@ -210,7 +210,7 @@ const gPong={
     if(f.t>0)f.t--;
   },
   draw(){
-    const cv=$('pong-cv'),ctx=cv.getContext('2d'),s=this.st,W=this.W,H=this.H;
+    const cv=$('pong-cv'),s=this.st,W=this.W,H=this.H,ctx=buehneScharf(cv,W,H);
     this.ereignisse(s);
     ctx.clearRect(0,0,W,H);
     ctx.save();Saft.ruckAnwenden(ctx);

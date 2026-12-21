@@ -1,7 +1,7 @@
 {
-"cache": "werft-arena-app-v16.97-fb51ad8edf",
-"version": "16.97",
-"inhalt": "fb51ad8edf",
+"cache": "werft-arena-app-v16.98-1d1b5050b0",
+"version": "16.98",
+"inhalt": "1d1b5050b0",
 "soll": [
 "./apple-touch-icon.png",
 "./bild/bf_flinka_denkt.webp",
@@ -101,6 +101,7 @@
 "./bild/v4_stein.png",
 "./bild/v4_stein_detail.png",
 "./css/base.css",
+"./css/buehne.css",
 "./css/chrome.css",
 "./css/g_bojen.css",
 "./css/g_koop.css",
@@ -143,6 +144,7 @@
 "./js/core/ui_zugang.js",
 "./js/core/util.js",
 "./js/fx/bild.js",
+"./js/fx/buehne.js",
 "./js/fx/joypad.js",
 "./js/fx/klang.js",
 "./js/fx/rahmen.js",

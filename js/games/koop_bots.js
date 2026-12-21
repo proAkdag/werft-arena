@@ -106,9 +106,7 @@ function kpBotAktionen(st,j,klug,stil,cap,plan){
   // Kaufen: im Laden der Pause; in Leveln mit Kauf im Lauf (Stufe 4.2) am Kristall, auch mitten in der Welle
   if(st.L.lauf?kpAmKristall(st,p):kpLadenOffen(st)){
     const id=(st.L.markt?KP_BOT_KAUF_MARKT:KP_BOT_KAUF).find(id=>!kpHatW(p,id)&&p.items.length<KP_PLAETZE);
-    const au=st.auf&&st.auf.art==='kasse'&&!st.auf.ok?st.auf:null;
-    if(au&&!au.von[j]&&au.wohin&&kpAufwOffen(st)&&(st.aufw[au.wohin]|0)<kpAufwMax(au.wohin)&&p.gold>=1)out.push(['a',au.wohin]);   // Teamaufgabe II-2: der Bot zahlt mit ein, wenn ein Mitspieler angefangen hat
-    else if(id&&!st.L.markt&&p.gold>=KP_ITEMS[id].preis)out.push(['k',id]);   // mit Markt spart der Bot für die Sache und geht zum Händler
+    if(id&&!st.L.markt&&p.gold>=KP_ITEMS[id].preis)out.push(['k',id]);   // mit Markt spart der Bot für die Sache und geht zum Händler
     else if(!id&&(st.L.lauf||kpAufwOffen(st))){const a=stil==='meister'?kpBilligsteAufw(st):KP_BOT_AUFW.find(a=>(st.aufw[a]|0)<kpAufwMax(a));
       // Sind die Plätze voll: zwei eigene Stärken je Stufe am Kristall, dann wieder die Kasse. Für eine Stärke spart der Bot, bis es reicht.
       const sid=kpBilligsteStaerke(p),eigen=(p.sk||[]).reduce((x,y)=>x+y,0),kristall=Object.values(st.aufw).reduce((x,y)=>x+y,0);

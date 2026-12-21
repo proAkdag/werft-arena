@@ -2,6 +2,7 @@
    Nur verschoben, nicht geändert; Reihenfolge in build.py JS_ORDER. */
 const gStern={
   title:'🚀 Sternenflug',
+  buehne:'voll',                                       // v16.98: ganzer Schirm (js/fx/buehne.js), Kernfeld bleibt 320 × 320
   level:SF_LEVEL,
   F:260,
   st:null,lv:null,lvI:0,myIn:0,btnIn:0,inputs:{},dispX:160,dispY:160,cam:null,
@@ -46,18 +47,19 @@ const gStern={
     this.shake=0;this.flash=0;this.lastFrame=0;this.keys={};
     this.fx=null;Saft.reset();                         // v16.2
     this.stars=[];
-    for(let i=0;i<70;i++)this.stars.push({x:Math.random()*320-160,y:Math.random()*320-160,z:Math.random()*900+30});
+    for(let i=0;i<120;i++)this.stars.push({x:Math.random()*320-160,y:Math.random()*320-160,z:Math.random()*900+30});
     const role=this.roleOf(myJid);
     $('stern-role').innerHTML=this.roleLabel(role);   // v16.62: Symbol und esc() brauchen innerHTML
     $('stern-ready').style.display='block';
-    this.buildCtl(role);
+    this.buildCtl(role);this.laufKlasse(false);
     publishG({id:'stern',rdy:0,gen:this.gen});
     this.score();
     if(this.raf)cancelAnimationFrame(this.raf);
     const loop=()=>{this.tick();this.raf=requestAnimationFrame(loop);};this.raf=requestAnimationFrame(loop);
   },
+  laufKlasse(an){const g=$('g-stern');if(g&&g.classList&&typeof g.classList.toggle==='function')g.classList.toggle('bn-lauf',an);},   // im Flug: Hinweis aus
   buildCtl(role){                          // Halte-Buttons passend zur Rolle
-    const el=$('stern-ctl');el.innerHTML='';
+    const el=$('stern-ctl');el.innerHTML='';if(el.dataset)el.dataset.rolle=role;
     const g=$('g-stern');if(g&&g.classList&&typeof g.classList.toggle==='function')g.classList.toggle('xy',role==='XY');   // C10: Lage quer in g_stern.css
     // v16.62: „Bereit“ im Markup aus shell.html (symbole ließ g-stern aus) mit Werft-Haken statt ✓
     const rd=$('stern-ready');if(rd&&typeof Sym!=='undefined'&&Sym.dom()&&/✓/.test(rd.textContent||''))Sym.setze(rd,'haken','Bereit');
@@ -115,7 +117,7 @@ const gStern={
   launch(){
     if(this.flying)return;
     $('stern-role').innerHTML=this.roleLabel(this.roleOf(myJid));
-    runCountdown(()=>{if(game===gStern&&!this.ended)this.flying=true;});
+    runCountdown(()=>{if(game===gStern&&!this.ended){this.flying=true;this.laufKlasse(true);}});
   },
   onSnap(){
     // v10.6: gen HOST-autoritativ (wie Schach/Imposter v10.5) — lokaler Zähler
@@ -194,7 +196,7 @@ const gStern={
       // Der Host bestimmt das Level: weicht meins ab (verpasster Start, Austritt), folge ich ihm.
       if(typeof d.s.lv==='number'&&d.s.lv!==this.lvI){this.levelSetzen(d.s.lv);this.fx=null;clog('stern: Level vom Host übernommen',d.s.lv);}
       const s=this.st;
-      if(!this.flying)this.flying=true;      // Sicherheitsnetz, falls sgo verpasst wurde
+      if(!this.flying){this.flying=true;this.laufKlasse(true);}      // Sicherheitsnetz, falls sgo verpasst wurde
       if(d.s.sh<s.shields&&!(d.s.nu>(s.neu||0))){this.shake=14;this.flash=1;}
       sfAnwenden(s,d.s);
       this.score();
@@ -241,9 +243,9 @@ const gStern={
   },
   /* ── Zeichnen ── */
   draw(){
-    const ctx=$('stern-cv').getContext('2d');
+    const cv=$('stern-cv'),ctx=cv.getContext('2d'),V=this.V=buehneMass(cv,320,320);
     const s=this.st||{typ:'E',gates:[],tore:0,shields:0},L=this.lv||SF_ENDLOS;
-    ctx.clearRect(0,0,320,320);
+    buehneAn(ctx,V);
     ctx.save();
     if(this.shake>0.5){ctx.translate((Math.random()-.5)*this.shake,(Math.random()-.5)*this.shake);
       this.shake*=0.85;}
@@ -269,7 +271,7 @@ const gStern={
     Saft.zeichne(ctx,1,320,320);
     ctx.restore();
     if(this.flash>0.05){ctx.fillStyle='rgba(255,138,95,'+(this.flash*0.4).toFixed(3)+')';
-      ctx.fillRect(0,0,320,320);this.flash*=0.88;}
+      ctx.fillRect(V.x0,V.y0,V.x1-V.x0,V.y1-V.y0);this.flash*=0.88;}
   },
   asteroid(ctx,x,y,r,form,dreh){                       // Asteroid aus Code: Umriss mit Saat, dreht sich langsam
     ctx.save();ctx.translate(x,y);ctx.rotate(dreh);
@@ -290,20 +292,28 @@ const gStern={
     ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x,y,kern,0,6.283);ctx.fill();
     ctx.strokeStyle='#c9a0ff';ctx.lineWidth=Math.max(1,kern*0.12);ctx.stroke();
   },
+  // Flugröhre: Kanten und Rahmen in die Tiefe. Der Schirm zeigt mehr All als die Röhre; sie sagt, wie weit das Schiff kommt.
+  roehre(ctx){
+    const e=p=>160+(p-160)*0.18;ctx.strokeStyle='#5aa7ff';ctx.lineWidth=1.2;ctx.globalAlpha=0.16;
+    ctx.beginPath();for(const a of [4,316])for(const b of [4,316]){ctx.moveTo(a,b);ctx.lineTo(e(a),e(b));}ctx.stroke();
+    for(const q of [1,0.62,0.38,0.24]){const r=156*q;ctx.globalAlpha=0.05+0.17*q;ctx.strokeRect(160-r,160-r,2*r,2*r);}
+    ctx.globalAlpha=1;
+  },
   // v16.2 POLITUR: Tiefennebel · Sterne als Lichtstreifen · Tore als leuchtende Rahmen mit Eckmarken
   drawRoehre(ctx,s,L){
-    const neb=ctx.createRadialGradient(160,160,10,160,160,230);
+    const V=this.V,fx=Math.max(160-V.x0,V.x1-160)/160,fy=Math.max(160-V.y0,V.y1-160)/160;   // Sterne bis an den Schirmrand
+    const neb=ctx.createRadialGradient(160,160,10,160,160,230*Math.max(1,fx*0.8,fy*0.8));
     neb.addColorStop(0,'#1a1440');neb.addColorStop(0.6,'#0b0f26');neb.addColorStop(1,'#05070f');
-    ctx.fillStyle=neb;ctx.fillRect(-20,-20,360,360);
+    ctx.fillStyle=neb;ctx.fillRect(V.x0-20,V.y0-20,V.x1-V.x0+40,V.y1-V.y0+40);
     const tempo=Math.min(1,(((s.typ==='P'?L.tempo:s.spd)||2.2)-2)/6);
     ctx.strokeStyle='#eef2fa';ctx.lineCap='round';
     for(const st of this.stars){
       const sc=this.F/(this.F+st.z),sc2=this.F/(this.F+st.z+18+40*tempo);
-      const x=160+st.x*sc*2,y=160+st.y*sc*2,x2=160+st.x*sc2*2,y2=160+st.y*sc2*2;
+      const x=160+st.x*fx*sc*2,y=160+st.y*fy*sc*2,x2=160+st.x*fx*sc2*2,y2=160+st.y*fy*sc2*2;
       ctx.globalAlpha=Math.min(1,sc*1.6);ctx.lineWidth=Math.max(1,2*sc);
       ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x,y);ctx.stroke();
     }
-    ctx.globalAlpha=1;
+    ctx.globalAlpha=1;this.roehre(ctx);
     // Was liegt vor dem Schiff? P: aus der Strecke (alle Geräte gleich), E: Tore vom Host
     const dinge=[];
     if(s.typ==='P'){
@@ -361,10 +371,10 @@ const gStern={
   drawRaum(ctx,s,L){
     const K=sfKarte(L),k=320/SF_SICHT,c=this.cam||(this.cam={x:this.dispX,y:this.dispY});
     c.x+=(this.dispX-c.x)*0.15;c.y+=(this.dispY-c.y)*0.15;
-    const X=wx=>160+(wx-c.x)*k,Y=wy=>160+(wy-c.y)*k,sicht=(x,y,r)=>X(x)>-r*k-20&&X(x)<340+r*k&&Y(y)>-r*k-20&&Y(y)<340+r*k;
-    ctx.fillStyle='#070a1a';ctx.fillRect(-20,-20,360,360);
+    const X=wx=>160+(wx-c.x)*k,Y=wy=>160+(wy-c.y)*k,V=this.V,bw=V.x1-V.x0,bh=V.y1-V.y0,sicht=(x,y,r)=>X(x)>V.x0-r*k-20&&X(x)<V.x1+20+r*k&&Y(y)>V.y0-r*k-20&&Y(y)<V.y1+20+r*k;
+    ctx.fillStyle='#070a1a';ctx.fillRect(V.x0-20,V.y0-20,bw+40,bh+40);
     for(const st of this.stars){                       // zwei Sternebenen mit Parallaxe
-      const tief=st.z/930,px=((st.x+160-c.x*k*(0.2+0.4*tief))%320+320)%320,py=((st.y+160-c.y*k*(0.2+0.4*tief))%320+320)%320;
+      const tief=st.z/930,px=V.x0+(((st.x/320+.5)*bw-c.x*k*(0.2+0.4*tief))%bw+bw)%bw,py=V.y0+(((st.y/320+.5)*bh-c.y*k*(0.2+0.4*tief))%bh+bh)%bh;
       ctx.globalAlpha=0.3+0.5*tief;ctx.fillStyle='#eef2fa';ctx.fillRect(px,py,tief>0.6?2:1,tief>0.6?2:1);
     }
     ctx.globalAlpha=1;
@@ -408,8 +418,8 @@ const gStern={
     this.schiff(ctx,sx,sy);ctx.globalAlpha=1;
     const z=sfZiel(s,L,0);                             // Randpfeil bzw. Puls am Ziel
     if(z){const zx=X(z.x),zy=Y(z.y),farbe=z.art==='station'?'#7be0a8':z.art==='komet'?'#9fe8ff':'#ffd166';
-      if(zx<14||zx>306||zy<14||zy>306){
-        const w=Math.atan2(zy-160,zx-160),r=Math.min(146/Math.abs(Math.cos(w)||1e-6),146/Math.abs(Math.sin(w)||1e-6));
+      if(zx<V.x0+14||zx>V.x1-14||zy<V.sy0+14||zy>V.sy1-14){   // Pfeil am Rand des Schirms, unter der Kopfleiste und über den Knöpfen
+        const w=Math.atan2(zy-160,zx-160),r=Math.min(((zx>160?V.x1-160:160-V.x0)-14)/Math.abs(Math.cos(w)||1e-6),((zy>160?V.sy1-160:160-V.sy0)-14)/Math.abs(Math.sin(w)||1e-6));
         const ax=160+Math.cos(w)*r,ay=160+Math.sin(w)*r;
         ctx.save();ctx.translate(ax,ay);ctx.rotate(w);ctx.fillStyle=farbe;
         ctx.globalAlpha=0.75+0.25*Math.sin(t*6);
@@ -462,7 +472,7 @@ const sfSym=(n,g)=>typeof Sym!=='undefined'?Sym.html(n,g):'';   // v16.62: Werft
 // v16.62: Halte-Knöpfe mit Werft-Pfeil (pfeil-*), Rest als Text („HALTEN“); ohne symbole.js das Zeichen
 const SF_PFEIL={'◀':['pfeil-links','links'],'▶':['pfeil-rechts','rechts'],'▲':['pfeil-hoch','hoch'],'▼':['pfeil-runter','runter']};
 function sfPfeil(b,lbl){const p=SF_PFEIL[lbl[0]],rest=lbl.slice(1).trim();
-  if(p&&typeof Sym!=='undefined'&&Sym.dom()&&Sym.da(p[0])){Sym.setze(b,p[0],rest);b.setAttribute('aria-label',p[1]+(rest?' '+rest.toLowerCase():''));}
+  if(p&&typeof Sym!=='undefined'&&Sym.dom()&&Sym.da(p[0])){Sym.setze(b,p[0],'');if(rest){const w=document.createElement('small');w.textContent=rest;b.appendChild(w);}b.setAttribute('aria-label',p[1]+(rest?' '+rest.toLowerCase():''));}
   else b.textContent=lbl;}
 const sfTaste=e=>{const k=String(e.key||'');return k.length===1?k.toLowerCase():k;};
 addEventListener('keydown',e=>{if(gameId==='stern'){gStern.keys[sfTaste(e)]=true;

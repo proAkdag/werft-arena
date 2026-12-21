@@ -41,7 +41,7 @@ function startGame(g,fromRemote){
   $('overlay').classList.remove('active');
   Sym.text($('btn-rematch'),'🔁 Rückspiel!');
   Object.keys(GAMES).forEach(k=>$('g-'+k).style.display='none');   // v11: Registry statt Handliste — neue Spiele brauchen diese Stelle nicht mehr
-  $('g-'+g).style.display='flex';
+  $('g-'+g).style.display='flex';buehneSetzen(G.buehne);
   $('ph-mid').textContent=G.title;
   renderChips('play-chips');
   show('play');

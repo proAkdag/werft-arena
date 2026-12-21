@@ -93,7 +93,7 @@ function snSchritt(st,wunsch,dt,rnd){
   return ev;
 }
 const gSchlange={
-  title:'🐍 Schlangen-Arena',
+  buehne:'feld',title:'🐍 Schlangen-Arena',
   level:SN_LEVEL,                                       // v16.62: Arenen (Vertrag kampagne.js), alle offen, der Host wählt
   levelFrei(){return true;},
   st:null,wunsch:{},meinD:null,raf:0,takt:0,lauf:false,over:false,start:0,ende:0,
@@ -161,7 +161,7 @@ const gSchlange={
   punkte(){
     const pk=this.st.pk||{};
     $('sn-stand').innerHTML=orderIds().map(j=>({j,p:pk[j]||0})).sort((a,b)=>b.p-a.p)
-      .map(x=>'<div class="chip"><span class="cd" style="background:'+colorOf(x.j)+'"></span>'+(x.j===myJid?'Du':esc(nameOf(x.j)))+' '+x.p+'</div>').join('');
+      .map(x=>'<div class="chip"><span class="cd" style="background:'+colorOf(x.j)+'"></span>'+'<span class="nmk">'+(x.j===myJid?'Du':esc(nameOf(x.j)))+'</span>'+'<b>'+x.p+'</b>'+'</div>').join('');
   },
   fertig(){
     if(this.over)return;this.over=true;this.lauf=false;clearInterval(this.takt);
@@ -178,7 +178,7 @@ const gSchlange={
       st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '));},700);
   },
   zeichne(){
-    const cv=$('sn-cv'),x=cv.getContext('2d'),W=SN_C*15,H=SN_R*15,st=this.st;
+    const cv=$('sn-cv'),W=SN_C*15,H=SN_R*15,x=buehneScharf(cv,W,H),st=this.st;
     x.save();Saft.ruckAnwenden(x);
     x.fillStyle='#08101c';x.fillRect(-20,-20,W+40,H+40);
     if(!Bild.flaeche(x,'sn_boden',W,H)){
