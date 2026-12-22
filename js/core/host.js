@@ -195,7 +195,13 @@ function hostDcLost(jid,P){
       paarSenden({g:paarTab.g,lv:paarTab.lv,t:paarTab.t,P:paarTab.P.map((p,k)=>k===i?{...p,x:jid}:p)});
   }else if(started&&game&&gameId){
     const t=document.querySelector('.tile[data-g="'+gameId+'"]');
-    if(t&&t.classList.contains('rt')){                 // Echtzeit-Spiel geht ohne Blitz nicht
+    // 22.12. (Nachtauftrag, K1): Lädt eines von drei oder mehr Kindern neu, spielen die anderen weiter. Das Spiel muss es erlauben
+    // (ohneEinen:true); wer zurückkommt, steigt als Nachzügler wieder ein. Zu zweit bleibt der Weg ins Menü.
+    const da=1+Object.keys(peers).filter(j=>j!==jid&&peers[j].mode==='p2p').length;
+    if(t&&t.classList.contains('rt')&&game.ohneEinen&&da>=2){
+      toast(nameOf(jid)+' ist gerade weg. Ihr spielt weiter.');
+      if(game.onLeave)game.onLeave(jid);
+    }else if(t&&t.classList.contains('rt')){           // Echtzeit-Spiel geht ohne Blitz nicht
       toast(nameOf(jid)+' hat gerade nur die ruhige Verbindung — zurück ins Menü.');
       publishCtrl({c:'menu'});
     }

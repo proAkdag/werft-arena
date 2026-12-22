@@ -1,0 +1,56 @@
+  /* ═══ Zahlenbombe · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══
+     Der Ring: Kinder sitzen im Kreis, die Bombe fliegt von Platz zu Platz, in der Mitte steht die Aufgabe für alle. */
+  #g-bombe{--bo:104px}
+  #s-play #g-bombe .boring{position:relative;width:100%;height:300px;container-type:inline-size;border-radius:28px;isolation:isolate}
+  .boring::before{content:"";position:absolute;inset:14% 12%;border-radius:50%;border:2px dashed rgba(125,150,200,.28);background:radial-gradient(closest-side,rgba(90,167,255,.10),transparent);z-index:-1}
+  .bo-heiss .boring::before{border-color:rgba(255,138,95,.8);background:radial-gradient(closest-side,rgba(255,138,95,.26),transparent);animation:boglut .64s ease-in-out infinite}
+  @keyframes boglut{50%{transform:scale(1.03);opacity:.65}}
+  .bomitte{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);width:58%;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+  #s-play #g-bombe #bo-aufg{font-size:clamp(26px,8.6cqw,60px);line-height:1.15;white-space:nowrap;letter-spacing:-.03em}
+  #bo-runde{font-weight:800}
+  #s-play #g-bombe #bo-runde{font-size:15px}
+  #bo-halter{font-weight:800;font-size:17px;min-height:22px}
+  #bo-info{font-size:15px;line-height:1.3;min-height:40px;color:#b9c6e2;text-wrap:balance}
+  .bo-ich #bo-halter{color:#ffd166}
+  .bositz{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;width:112px}
+  .bokopf{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#ffffff88,transparent 46%),var(--c);display:grid;place-items:center;font:900 30px system-ui,sans-serif;color:#07101a;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+  .bositz.halter .bokopf{outline:3px solid #ffd166;outline-offset:3px}
+  .boname{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:20px;margin-top:3px;text-align:center}
+  .bopkt{font:900 20px/22px var(--mono);color:#ffd166}
+  .boplus{position:absolute;top:-6px;right:14px;font:900 24px system-ui,sans-serif;color:#3ddc97;text-shadow:0 2px 0 #0b1122,0 0 6px #0b1122;animation:boplus 1.3s ease-out forwards;z-index:4}
+  @keyframes boplus{0%{transform:translateY(12px) scale(.6);opacity:0}20%{transform:none;opacity:1}70%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
+  /* die Bombe liegt auf dem Platz und fliegt beim Wechsel */
+  #s-play #g-bombe .bobombe{position:absolute;z-index:3;font-size:64px;width:var(--bo);height:var(--bo);margin:calc(var(--bo)*-.86) 0 0 calc(var(--bo)/-2);display:grid;place-items:center;pointer-events:none;zoom:1;
+    transition:left .38s cubic-bezier(.4,0,.3,1),top .38s cubic-bezier(.4,0,.3,1);filter:none}
+  #s-play #g-bombe .bobombe .bobild{width:var(--bo);height:var(--bo)}
+  #s-play #g-bombe .bobombe.weg{opacity:0}
+  #g-bombe .bobombe.knall{transition:none}
+  .bo-beben{animation:bobeben .5s linear}
+  @keyframes bobeben{0%,100%{transform:none}15%{transform:translate(-9px,5px)}35%{transform:translate(8px,-6px)}55%{transform:translate(-6px,-3px)}75%{transform:translate(4px,4px)}}
+  /* Zahlenfeld: bleibt stehen, die Farbe sagt, worum es geht */
+  .boein{display:flex;flex-direction:column;align-items:center;gap:10px;border-radius:24px;transition:opacity .15s}
+  .boein.aus{opacity:.32;pointer-events:none}
+  .boein.fertig{opacity:.55}
+  .boein.halter .mathin{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.28)}
+  .bo-heiss .boein.halter .mathin{border-color:#ff8a5f;box-shadow:0 0 0 4px rgba(255,138,95,.35)}
+  .boein.fertig .mathin{border-color:#3ddc97;box-shadow:none}
+  .bo-nein{animation:bonein .28s linear}
+  @keyframes bonein{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+  #g-bombe .numpad button:active{background:#22304e;transform:scale(.96)}
+  @media (min-width:640px) and (min-height:501px){
+    #g-bombe{--bo:132px}#bo-halter{font-size:22px!important}#bo-info{font-size:18px!important;min-height:48px}.bokopf{width:62px;height:62px}.boname{font-size:17px}.bopkt{font-size:24px;line-height:26px}
+  }
+  @media (min-width:640px) and (min-height:501px) and (orientation:landscape){
+    #s-play.buehne.buehne #g-bombe .boring{height:min(640px,calc(100dvh - 130px))}
+    #s-play.buehne.buehne>#g-bombe:not([style*="display:none"]):not([style*="display: none"]){grid-template-columns:minmax(0,680px) minmax(300px,min(400px,38vw));column-gap:24px}
+    #s-play.buehne #g-bombe .numpad{width:100%}#s-play.buehne #g-bombe #bo-ein{width:100%;grid-row:1}#s-play.buehne #g-bombe .boring{grid-row:1}
+  }
+  @media (min-width:640px) and (orientation:portrait){
+    #s-play.buehne.buehne #g-bombe .boring{height:clamp(320px,calc(100dvh - 620px),700px)}
+    #s-play.buehne #g-bombe .numpad button{min-height:clamp(60px,8vh,96px)}
+  }
+  @media (max-width:639px) and (orientation:portrait){#s-play.buehne #g-bombe .numpad{width:min(100%,calc(100vw - 142px))}#s-play.buehne #g-bombe .boring{height:clamp(270px,calc(100dvh - 436px),440px)}.bositz,.boname{width:92px}.boname{max-width:92px}}
+  @media (max-height:500px) and (orientation:landscape){
+    #s-play.buehne #g-bombe .boring{height:calc(100dvh - 84px);grid-row:1}#s-play.buehne #g-bombe #bo-ein{grid-row:1}#s-play.buehne #g-bombe .mathin{padding:4px}#g-bombe{--bo:74px}.bokopf{width:40px;height:40px;font-size:22px}.bopkt{font-size:16px;line-height:16px}.boname{line-height:16px;font-size:14px}#bo-info{min-height:20px;font-size:14px}#s-play #g-bombe #bo-aufg{font-size:30px}
+  }
+  @media (prefers-reduced-motion:reduce){#s-play #g-bombe .bobombe{transition:none}.bo-beben,.bo-nein,.boplus,.bo-heiss .boring::before{animation:none}}

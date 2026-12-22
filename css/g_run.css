@@ -1,0 +1,65 @@
+  /* ═══ Blitzrechnen · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
+  /* Rennbahn: je Kind eine Spur, vorn läuft sein Zeichen, rechts die Ziellinie */
+  #g-run{--spur:40px}
+  #g-run.viele{--spur:26px}
+  #s-play #g-run #run-bars{max-width:none;width:100%;gap:7px}
+  #g-run.viele #run-bars{gap:4px}
+  #g-run .bar-name{width:108px;font-size:16px;font-weight:800}
+  #g-run.viele .bar-name{font-size:14px}
+  #g-run .bar-num{width:34px;font-size:22px}
+  #g-run.viele .bar-num{font-size:17px}
+  #g-run .bar-track{height:var(--spur);border-radius:8px;padding:0 calc(var(--spur)/2 + 16px) 0 calc(var(--spur)/2);box-sizing:border-box;
+    background:repeating-conic-gradient(#e9eefb 0 25%,#0b101c 0 50%) right 0 top/14px 14px,linear-gradient(90deg,#111a2e,#17223d);background-repeat:repeat-y,no-repeat;overflow:hidden}
+  #g-run .ich .bar-track{border-color:var(--a);background-color:#17223d}
+  #g-run .bar-track::before{content:'';position:absolute;inset:0 16px 0 calc(var(--spur)/2);opacity:.35;background:linear-gradient(90deg,transparent calc(100% - 2px),#8ea3d2 0) 0 0/25% 100%}
+  #g-run .bar-fill{height:100%;min-width:0;border-radius:0;box-shadow:none;background:none!important;transition:width .4s cubic-bezier(.3,1.25,.5,1)}
+  #g-run .bar-fill::before{content:'';position:absolute;left:calc(var(--spur)/-2);right:0;top:30%;bottom:30%;border-radius:99px;opacity:.55;background:currentColor}
+  #g-run .laeufer{right:calc(var(--spur)/-2);width:var(--spur);height:var(--spur);margin-top:calc(var(--spur)/-2);background:none;box-shadow:none;display:flex;align-items:center;justify-content:center}
+  #g-run .laeufer b{width:86%;height:86%;border-radius:50%;color:#0b101c;display:flex;align-items:center;justify-content:center;font-size:calc(var(--spur)*.48);border:2px solid #fff;box-sizing:border-box}
+  #g-run .laufbot{width:calc(var(--spur)*1.1);height:calc(var(--spur)*1.1);flex:none}
+  #g-run .vorn .bar-num{color:var(--gold)}
+  #g-run .angekommen .bar-track{border-color:var(--gold)}
+
+  /* Aufgabe */
+  #g-run .problem{white-space:nowrap;margin:0}
+  #g-run .problem.doppelt{color:var(--gold)}
+  #g-run .problem.text{font-family:inherit;letter-spacing:0}
+  #g-run .problem.loesung{color:var(--ok)}
+  #g-run .mmsg{min-height:1.4em;line-height:1.4}
+  #g-run .runspurt{font-size:22px;font-weight:900;color:#14100a;background:var(--gold);border-radius:12px;padding:6px 18px;text-align:center}
+  #g-run #run-ready:not([style*="none"])~#run-input{visibility:hidden}
+
+  @media (min-width:640px) and (min-height:501px) and (orientation:landscape){
+    #s-play.buehne.buehne>#g-run:not([style*="display:none"]):not([style*="display: none"]){grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(44px,1fr) auto auto minmax(44px,1fr);row-gap:12px!important;
+      max-width:1180px!important;margin:0 auto;align-content:center}
+    #g-run.duo{--spur:56px}#s-play.buehne #g-run.duo .numpad button{min-height:clamp(64px,15vh,150px)}
+    #s-play.buehne #g-run .problem.text{font-size:clamp(40px,5.4vw,72px)!important}
+    #s-play.buehne>#g-run>#run-bars{grid-column:1/-1;grid-row:1;margin-bottom:10px}
+    #s-play.buehne>#g-run>.numpad{grid-row:2/span 4}
+    #g-run>#run-spurt{grid-row:2;align-self:start}
+    #g-run>#run-problem{grid-row:3}
+    #g-run>#run-input,#g-run>#run-ready{grid-row:4}
+    #g-run>#run-msg{grid-row:5;align-self:start}
+    #s-play.buehne #g-run .problem.loesung{font-size:clamp(48px,6.4vw,84px)!important}
+    #s-play.buehne #g-run.viele .numpad button{min-height:clamp(56px,11.5vh,120px)}
+    #s-play.buehne #g-run .mmsg{font-size:24px}
+  }
+  @media (orientation:portrait){
+    #g-run #run-spurt{order:0}
+    #s-play.buehne #g-run .problem.loesung{font-size:clamp(34px,9vw,84px)!important}
+    #g-run #run-msg{order:0}
+  }
+  @media (max-width:639px) and (orientation:portrait){
+    #g-run{--spur:28px}#g-run.viele{--spur:20px}
+    #g-run .bar-name{width:76px;font-size:14px}#g-run .bar-num{width:26px;font-size:17px}
+    #g-run .runspurt{font-size:17px;padding:4px 14px}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    #g-run{--spur:26px}#g-run.viele{--spur:18px}
+    /* voller Raum: Spuren zweispaltig über die ganze Breite, sonst rutscht das Antwortfeld aus dem Bild */
+    #s-play #g-run.viele>#run-bars{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;grid-column:1/-1!important;grid-row:1!important}
+    #s-play #g-run.viele>.numpad{grid-row:2/span 6!important;gap:6px}#s-play.buehne #g-run.viele .numpad button{min-height:46px;padding:4px 0}
+    #g-run .bar-name{width:80px;font-size:14px}#g-run .bar-num{width:26px;font-size:16px}
+    #g-run .runspurt{font-size:16px;padding:2px 12px}
+    #g-run .mmsg{font-size:16px}
+  }

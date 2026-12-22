@@ -8,13 +8,17 @@ function sfNeu(L,rnd,n){                               // n = Spielerzahl (Schil
     return Object.assign(b,{typ:'M',sx:K.station.x,sy:K.station.y+80,iz:K.items.map(()=>0),ib:K.items.map(()=>0),hl:[],
       hk:-1,halt:0,geliefert:0,kt:K.kom.map(()=>0),kc:K.kom.map(()=>0),unv:0,cpd:null});}
   const st=Object.assign(b,{typ:'E',gates:[],spd:2.2});
-  for(let i=0;i<3;i++){const g={};sfEndlosTor(st,g,rnd);g.z=320+i*300;st.gates.push(g);}
+  for(let i=0;i<3;i++){const g={};sfEndlosTor(st,g,rnd);st.gates.push(g);}
   return st;
 }
-function sfEndlosTor(st,g,rnd){                        // wie resetGate bis v16.37
-  const gw=Math.max(52,96-st.tore*1.5);
-  g.w=gw;g.h=gw;g.x=16+rnd()*(288-gw);g.y=16+rnd()*(288-gw);
-  g.z=900+rnd()*250;
+/* Endlostor: immer eins nach dem anderen (Takt in s, wird mit jedem Tor knapper) und nie weiter weg, als das Schiff bis dahin
+   fliegt. Bis v16.98 liefen drei Tore unabhängig: Ab Tor 21 kam jedes vierte zugleich mit einem anderen, auch perfekt nicht zu schaffen. */
+function sfEndlosTor(st,g,rnd){
+  const gw=Math.max(52,96-st.tore*1.5),takt=Math.max(SF_E_TAKT[1],SF_E_TAKT[0]-st.tore*SF_E_TAKT[2]),lo=16+gw/2,hi=304-gw/2;
+  let v=null;for(const o of st.gates)if(o!==g&&(!v||o.z>v.z))v=o;
+  const vx=v?v.x+v.w/2:st.sx,vy=v?v.y+v.h/2:st.sy,weit=SF_E_WEIT*SF_V_ROEHRE*takt*60,um=(m,z)=>Math.max(lo,Math.min(hi,Math.max(m-weit,Math.min(m+weit,z))));
+  g.x=um(vx,lo+rnd()*(hi-lo))-gw/2;g.y=um(vy,lo+rnd()*(hi-lo))-gw/2;g.w=gw;g.h=gw;
+  g.z=v?Math.max(v.z,SF_TOR_Z)+takt*60*st.spd*3:SF_E_ERSTES;
 }
 function sfRollen(n){
   if(n<=2)return ['X','Y'].slice(0,Math.max(1,n));
@@ -30,6 +34,12 @@ function sfKraft(ein){                                  // ein: [[rolle,v],…] 
     else if(r==='UP')dy-=v;else if(r==='DOWN')dy+=v;
   }
   return {dx:Math.max(-1,Math.min(1,dx)),dy:Math.max(-1,Math.min(1,dy))};
+}
+const SF_BIT={LEFT:1,RIGHT:2,UP:4,DOWN:8};
+function sfDruck(ein){                                  // wer drückt wohin: Bits für die Steuerdüsen (Gegendruck bleibt sichtbar)
+  let b=0;const x=v=>{if(v<0)b|=1;else if(v>0)b|=2;},y=v=>{if(v<0)b|=4;else if(v>0)b|=8;};
+  for(const [r,v] of ein){if(!v)continue;if(r==='XY'){x(v.x);y(v.y);}else if(r==='X')x(v);else if(r==='Y')y(v);else b|=SF_BIT[r]||0;}
+  return b;
 }
 const sfIm=(st,g)=>st.sx>g.x-SF_TOL&&st.sx<g.x+g.w+SF_TOL&&st.sy>g.y-SF_TOL&&st.sy<g.y+g.h+SF_TOL;
 // Auftrag im Raum: Kisten und Astronauten geliefert, Kometen berührt
@@ -223,13 +233,24 @@ function sfEntscheid(st,L,rolle,a,p,rnd,vs){
 // ── Netz: Schnappschuss (Host → alle) ──
 function sfSnap(st,lv){
   const o={lv,sx:Math.round(st.sx*10)/10,sy:Math.round(st.sy*10)/10,sh:st.shields,tr:st.treffer,tore:st.tore,f:st.f,nu:st.neu,cp:st.cp};
+  if(st.dr)o.dr=st.dr;                                  // gedrückte Richtungen (Bits wie SF_BIT), nur zum Zeichnen der Düsen
   if(st.typ==='P'){o.s=st.s;o.ri=st.ri;o.ti=st.ti;o.rg=st.ringe;o.rb=st.rb;o.ai=st.ai;o.ki=st.ki;o.kb=st.kb;o.lb=st.lb;}
   else if(st.typ==='M'){o.iz=st.iz.slice();o.ib=st.ib.map(b=>b?[Math.round(b[0]),Math.round(b[1]),b[2]]:0);o.hl=st.hl.slice();
     o.hk=st.hk;o.halt=st.halt;o.gl=st.geliefert;o.kt=st.kt.slice();o.kc=st.kc.slice();o.unv=st.unv;}
   else{o.spd=st.spd;o.g=st.gates.map(g=>({x:g.x,y:g.y,w:g.w,h:g.h,z:g.z}));}
   return o;
 }
+/* Gast, fließend: Zwischen zwei Schnappschüssen (rund 30 je s) läuft die Bahn weiter, der neue Stand wird weich übernommen.
+   Nur für das Bild; gerechnet und gewertet wird allein beim Gastgeber. */
+function sfWeiter(st,L,dt){st.f+=dt;if(st.typ==='P')st.s+=L.tempo*3*dt;else if(st.typ!=='M')for(const g of st.gates)g.z-=st.spd*3*dt;}
+function sfUebernehmen(st,o){
+  const f=st.f,s=st.s,alt=st.gates;sfAnwenden(st,o);
+  const weich=(a,b,max)=>Math.abs(a-b)<max?b+(a-b)*0.8:b;   // großer Sprung (Start, Halbzeit): sofort
+  st.f=weich(f,st.f,15);if(st.typ==='P')st.s=weich(s,st.s,200);
+  else if(st.gates&&alt)st.gates.forEach((g,i)=>{const a=alt[i];if(a&&a.x===g.x&&a.y===g.y)g.z=weich(a.z,g.z,200);});
+}
 function sfAnwenden(st,o){
+  st.dr=o.dr||0;
   st.sx=o.sx;st.sy=o.sy;st.shields=o.sh;st.treffer=o.tr;st.tore=o.tore;st.f=o.f;
   if(o.nu!=null)st.neu=o.nu;if(o.cp!=null)st.cp=o.cp;
   if(st.typ==='P'){st.s=o.s;st.ri=o.ri;st.ti=o.ti;st.ringe=o.rg;st.rb=o.rb;

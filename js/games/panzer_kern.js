@@ -25,6 +25,10 @@ const PZ_SC_R=10;                                      // Zielscheibe
    bis der Turm auf PZ_TURM_GENAU rad am Ziel steht, und geht dann aus dem Turm. Ohne Zielpunkt folgt der
    Turm der Wanne (ein Finger am iPad, nur Tasten): dann schießt der Panzer geradeaus wie vor Phase 3. */
 const PZ_TURM_DREH=0.16,PZ_ZIELZEIT=24,PZ_TURM_GENAU=0.06;
+// Ein Tipp kurz vor dem Ende der Abkühlzeit gilt noch: Der Wunsch wartet so viele Bilder (Messung 22.12.: wer alle 350 ms tippt, verlor 45 % der Tipps)
+const PZ_VORMERK=14,PZ_COOL_START=30;                 // zu Rundenbeginn lädt jedes Rohr erst; der erste Tipp nach „LOS!“ wartet darauf
+// Pausen in ms: PZ_NACH nach dem letzten Treffer · PZ_BANNER zeigt den Stand · PZ_BEREIT zeigt die neue Aufstellung (ab Runde 2, vorher 2800 ms Countdown)
+const PZ_NACH=800,PZ_BANNER=1200,PZ_BANNER_ALT=1300,PZ_BEREIT=1000;
 const PZ_KI_TURM=0.14;                                 // KI drückt ab, wenn ihr Turm so nah (rad) am Schusswinkel steht (bis v16.44 galt das für die Wanne)
 const PZ_STURM=3600,PZ_STURM_AB=3,PZ_STURM_COOL=20;    // Z20: ab 60 s (in 60-Hz-Bildern) prallen Kugeln 3×, Feuer schneller
 const PZ_BLOECKE=[[110,70,24,80],[346,170,24,80],[216,36,48,22],[216,262,48,22],[196,149,88,22]];
@@ -73,8 +77,9 @@ function pzImBlock(x,y,r,bl){
   if(x<r||x>PZ_W-r||y<r||y>PZ_H-r)return true;
   return (bl||PZ_BLOECKE).some(([bx,by,bw,bh])=>x>bx-r&&x<bx+bw+r&&y>by-r&&y<by+bh+r);
 }
-const pzPanzer=(x,y,a,s)=>({x,y,a,tw:a,s,lebt:true,cool:30,f:0,treff:0,schuss:0,zs:0,zp:null});   // tw = Turmwinkel (Welt) · zs/zp = vorgemerkter Schuss
+const pzPanzer=(x,y,a,s)=>({x,y,a,tw:a,s,lebt:true,cool:PZ_COOL_START,f:0,treff:0,schuss:0,zs:0,zp:null});   // tw = Turmwinkel (Welt) · zs/zp = vorgemerkter Schuss
 const pzFreund=(st,a,b)=>!!(st.team&&st.team[a]&&st.team[a]===st.team[b]);
+const pzKugeln=(st,j)=>{let n=0;for(const k of st.k)if(k.von===j)n++;return n;};   // eigene Kugeln in der Luft (höchstens 2)
 // ids = Spieler in Platz-Reihenfolge; L = Level (ohne: Arena wie früher)
 function pzNeu(ids,L){
   L=L||PZ_ARENA_STANDARD;
@@ -112,11 +117,14 @@ function pzSchritt(st,ein,dt){
     if(st.gekoppelt)p.tw=p.a;
     else{const dw=pzWinkelDiff(twSoll,p.tw);p.tw+=Math.max(-PZ_TURM_DREH*dt,Math.min(PZ_TURM_DREH*dt,dw));}
     if(p.cool>0)p.cool-=dt;
-    // Schusswunsch: verfällt in der Abkühlzeit (wie bisher), sonst vorgemerkt, bis der Turm am Ziel steht
+    // Schusswunsch: wartet höchstens PZ_VORMERK Bilder auf das Nachladen, dann vorgemerkt, bis der Turm am Ziel steht
     if(e.f!=null&&e.f>p.f){p.f=e.f;
       // Schussziel: zw (beim Auslösen festgehalten, reist mit dem Zähler) vor w (aktueller Zielpunkt; KI, alte Gäste)
       const sz=e.zw!==undefined?e.zw:e.w;
-      if(p.cool<=0&&!(p.zs>0)&&st.k.filter(k=>k.von===j).length<2){p.zs=PZ_ZIELZEIT;p.zp=!st.gekoppelt&&sz?[sz[0],sz[1]]:null;}}
+      p.wz=!st.gekoppelt&&sz?[sz[0],sz[1]]:null;p.wf=p.schuss?PZ_VORMERK:PZ_COOL_START+1;}
+    if(p.wf>0){
+      if(p.cool<=0&&!(p.zs>0)&&pzKugeln(st,j)<2){p.zs=PZ_ZIELZEIT;p.zp=p.wz;p.wf=0;}
+      else p.wf-=dt;}
     if(p.zs>0){p.zs-=dt;
       const steht=!p.zp||Math.abs(pzWinkelDiff(Math.atan2(p.zp[1]-p.y,p.zp[0]-p.x),p.tw))<=PZ_TURM_GENAU;
       if(steht||p.zs<=0){p.zs=0;p.zp=null;
@@ -125,15 +133,15 @@ function pzSchritt(st,ein,dt){
         // Ausbau 15.12.: Rohr steckt im Block (Panzer steht dicht davor) → Kugel zerplatzt sofort. Vorher entstand sie IM Block
         // und traf dahinter (gefunden über den Gegenfall der Kampagnen-Suite: Scheibe im Block wurde getroffen).
         if(pzImBlock(kx,ky,PZ_KR,bl))ev.push(['schuss',j],['puff',kx,ky]);
-        else{st.k.push({x:kx,y:ky,vx:Math.cos(p.tw)*PZ_KV,vy:Math.sin(p.tw)*PZ_KV,ab:st.sturm?PZ_STURM_AB:1,von:j,alt:0});
+        else{st.k.push({x:kx,y:ky,vx:Math.cos(p.tw)*PZ_KV,vy:Math.sin(p.tw)*PZ_KV,ab:st.sturm?PZ_STURM_AB:1,von:j,alt:0,seit:0});
           ev.push(['schuss',j]);}}}
   }
   const bleiben=[];
   for(const k of st.k){
-    let nx=k.x+k.vx*dt,ny=k.y+k.vy*dt,weg=false;k.alt+=dt;
+    let nx=k.x+k.vx*dt,ny=k.y+k.vy*dt,weg=false;k.alt+=dt;k.seit+=dt;
     if(pzImBlock(nx,ny,PZ_KR,bl)){
       const hx=pzImBlock(nx,k.y,PZ_KR,bl),hy=pzImBlock(k.x,ny,PZ_KR,bl);
-      if(k.ab>0){k.ab--;if(hx||!hy)k.vx=-k.vx;if(hy||!hx)k.vy=-k.vy;nx=k.x;ny=k.y;ev.push(['abprall',k.x,k.y]);}
+      if(k.ab>0){k.ab--;if(hx||!hy)k.vx=-k.vx;if(hy||!hx)k.vy=-k.vy;nx=k.x;ny=k.y;k.seit=0;ev.push(['abprall',k.x,k.y]);}
       else{weg=true;ev.push(['puff',k.x,k.y]);}
     }
     k.x=nx;k.y=ny;
@@ -144,8 +152,8 @@ function pzSchritt(st,ein,dt){
       if(j===k.von&&k.alt<12)continue;                 // eigene Kugel trifft nicht gleich beim Abschuss
       if(Math.hypot(p.x-k.x,p.y-k.y)<PZ_R+PZ_KR){weg=true;p.s--;
         if(k.von!==j&&st.p[k.von])st.p[k.von].treff++;
-        ev.push(['treffer',j,p.x,p.y]);
-        if(p.s<=0){p.lebt=false;ev.push(['raus',j,p.x,p.y]);}
+        ev.push(['treffer',j,p.x,p.y,k.von]);           // [4] Schütze (ab v16.99, ältere Geräte lesen ihn nicht)
+        if(p.s<=0){p.lebt=false;ev.push(['raus',j,p.x,p.y,k.von]);}
         break;}}
     if(!weg)bleiben.push(k);
   }
@@ -158,6 +166,19 @@ function pzRundeVorbei(st){
   if(st.team){const leb=t=>Object.keys(st.p).some(j=>st.team[j]===t&&st.p[j].lebt),s=leb('s'),k=leb('k');
     return s&&k?undefined:(s?'s':(k?'k':null));}
   const l=Object.keys(st.p).filter(j=>st.p[j].lebt);return Object.keys(st.p).length>1&&l.length<=1?(l[0]||null):undefined;
+}
+/* Flugbahn für die Vorschau des eigenen Rohrs: dieselben Schritte wie die Kugel in pzSchritt, bis zur ersten Wand (Knick)
+   und danach noch nach Bilder. Schreibt nach aus = {n:Punkte, xy:[x0,y0,x1,y1,…]} (0 Mündung, 1 Knick, 2 Ende), n = 0: Rohr steckt im Block. */
+function pzBahn(bl,x,y,tw,nach,aus){
+  const xy=aus.xy;let vx=Math.cos(tw)*PZ_KV,vy=Math.sin(tw)*PZ_KV,kx=x+Math.cos(tw)*(PZ_R+5),ky=y+Math.sin(tw)*(PZ_R+5),knick=false,rest=200;
+  aus.n=0;if(pzImBlock(kx,ky,PZ_KR,bl))return aus;
+  xy[0]=kx;xy[1]=ky;aus.n=1;
+  while(rest-->0){const nx=kx+vx,ny=ky+vy;
+    if(pzImBlock(nx,ny,PZ_KR,bl)){if(knick)break;
+      const hx=pzImBlock(nx,ky,PZ_KR,bl),hy=pzImBlock(kx,ny,PZ_KR,bl);if(hx||!hy)vx=-vx;if(hy||!hx)vy=-vy;
+      knick=true;rest=nach;xy[2]=kx;xy[3]=ky;aus.n=2;continue;}
+    kx=nx;ky=ny;}
+  xy[aus.n*2]=kx;xy[aus.n*2+1]=ky;aus.n++;return aus;
 }
 // Bilanz eines Matches (Host und Simulation teilen sie): Runden, Schilde verloren, Schüsse, Zeit
 const pzSeite=(st,j)=>st.team&&st.team[j]?st.team[j]:j;

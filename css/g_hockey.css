@@ -1,0 +1,10 @@
+  /* ═══ Air-Hockey · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
+  /* Der Stand nennt beide Namen, die Namensschilder daneben wären doppelt. Dafür darf der Stand größer sein. */
+  #s-play.buehne:has(>#g-hockey:not([style*="display:none"]):not([style*="display: none"]))>.playhead #play-chips{visibility:hidden}
+  #s-play.buehne #hk-stand{font-family:inherit;align-items:center}
+  #s-play.buehne #hk-stand .nmk{font-size:18px;line-height:44px}
+  #s-play.buehne #hk-stand .hkz{font-size:32px;line-height:44px;font-variant-numeric:tabular-nums}
+  #s-play.buehne #hk-stand i{font-style:normal;color:var(--muted)}
+  #hk-stand .hkneu{animation:hkneu .7s ease-out}
+  @keyframes hkneu{0%{transform:scale(2.1)}60%{transform:scale(.92)}100%{transform:none}}
+  @media (prefers-reduced-motion:reduce){#hk-stand .hkneu{animation:none}}

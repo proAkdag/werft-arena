@@ -1,0 +1,45 @@
+  /* ═══ Schätzduell · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
+  #g-schaetz .schgross{display:block;font-size:2.1em;line-height:1.25;color:var(--gold);animation:plopp .35s}
+  #g-schaetz b.schgross{display:inline-block;vertical-align:-.12em}
+  #g-schaetz #sch2-runde{font-size:18px}
+  #g-schaetz .schwarte{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:36px}
+  #g-schaetz .schwer{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#0b101c;border:1px solid var(--border);color:var(--muted);font-weight:700;font-size:16px}
+  #g-schaetz .schwer.da{color:var(--text);border-color:#3ddc97}#g-schaetz .schwer b{color:#3ddc97}
+  #g-schaetz .schwer .cd{width:10px;height:10px;border-radius:50%}
+  #g-schaetz .schrest{font-weight:900;font-size:20px;color:var(--gold)}
+  /* Auflösung: Zeilen mit gemeinsamer Achse, der richtige Wert liegt in der Mitte */
+  #g-schaetz .scherg{max-width:900px;gap:8px}
+  #g-schaetz .schz,#g-schaetz .schachse{display:grid;grid-template-columns:12px minmax(64px,130px) minmax(80px,1fr) 84px 118px 40px;align-items:center;gap:10px}
+  #g-schaetz .schz{font-size:18px;padding:10px 14px;animation:schrein .32s both}
+  #g-schaetz .schz.ich{background:#141d33}
+  #g-schaetz .schz .schname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #g-schaetz .schz span:nth-of-type(2){margin-left:0;font-family:inherit}
+  #g-schaetz .schtipp{text-align:right;font-family:var(--mono)}
+  #g-schaetz .schab{font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}#g-schaetz .schab.genau{color:var(--gold);font-weight:900}
+  #g-schaetz .schbahn{position:relative;height:26px;border-radius:8px;background:linear-gradient(90deg,transparent calc(50% - 1.5px),#7be0a8 0,#7be0a8 calc(50% + 1.5px),transparent 0),#1a2338}
+  #g-schaetz .schbahn.leer{opacity:.35}
+  #g-schaetz .schbahn i{position:absolute;top:3px;width:20px;height:20px;margin-left:-10px;border-radius:50%;box-shadow:0 0 0 2px #0b101c,0 0 0 3px rgba(255,255,255,.55)}
+  #g-schaetz .schachse{padding:0 15px;font-size:14px;color:var(--muted)}
+  #g-schaetz .schachse span{grid-column:3;grid-row:1}#g-schaetz .schachse span+span{text-align:right}
+  #g-schaetz .schstand{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;font-size:17px;color:var(--text);margin-top:8px}
+  #g-schaetz .schstand>span:first-child{color:var(--muted)}#g-schaetz .schstand b{color:var(--gold)}
+  @keyframes schrein{from{opacity:0;transform:translateX(-14px)}}
+  #g-schaetz #sch2-weiter{width:min(280px,80vw);min-height:52px;font-size:18px}
+  #g-schaetz #sch2-weiter:disabled{background:transparent;color:var(--muted);box-shadow:none;opacity:1}
+  /* Stoppuhr: großer runder Knopf für den Daumen */
+  #g-schaetz .schstopp{width:min(300px,44vh);max-width:none;height:min(300px,44vh);border-radius:50%;font-size:34px;padding:0;touch-action:manipulation}
+  #g-schaetz .schstopp.lauf{background:linear-gradient(#ffb765,#f08a3c);color:#241203}
+  #g-schaetz .schwarte:empty{display:none}
+  #g-schaetz .schtipp{white-space:nowrap}
+  #g-schaetz #sch2-weiter{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:3}
+  #g-schaetz #sch2-weiter:disabled{background:#0b101c}
+  #s-play.buehne.buehne>#g-schaetz.aufl:not([style*="display:none"]):not([style*="display: none"]){display:flex!important;gap:10px!important}
+  /* ab sechs Kindern enger, damit alle Zeilen und „Weiter“ auf den Schirm passen */
+  #g-schaetz .scherg:has(.schz:nth-of-type(7)){gap:4px}#g-schaetz .scherg:has(.schz:nth-of-type(7)) .schz{padding:5px 14px}
+  @media (max-width:639px){
+    #g-schaetz .schz,#g-schaetz .schachse{grid-template-columns:10px minmax(44px,74px) minmax(60px,1fr) 58px 34px;gap:7px}
+    #g-schaetz .schz{font-size:15px;padding:8px 9px}#g-schaetz .schab{grid-column:3;grid-row:2;text-align:center;line-height:1.1}
+    #g-schaetz .schz b{grid-column:5;grid-row:1}
+    #g-schaetz .scherg:has(.schz:nth-of-type(7)) .schab{display:none}#g-schaetz .scherg:has(.schz:nth-of-type(7)) .schz{padding:4px 9px}}
+  @media (max-height:500px){#g-schaetz .schstopp{width:150px;height:150px;font-size:24px}#g-schaetz .scherg .schz,#g-schaetz .scherg:has(.schz:nth-of-type(7)) .schz{padding:1px 12px;font-size:15px}#g-schaetz #sch2-weiter{min-height:44px;padding:8px}#s-play.buehne.buehne>#g-schaetz.aufl{gap:4px!important}#g-schaetz .scherg{gap:3px}#g-schaetz .schbahn{height:22px}#g-schaetz .schbahn i{top:1px}
+    #g-schaetz .schgross{font-size:1.4em}}

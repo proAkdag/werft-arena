@@ -1,0 +1,96 @@
+  /* ═══ Wortjagd · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══
+     Phase steht in #g-wort[data-ph]. Im Spiel mit Touch oben ausgerichtet: Leiste und bis zu drei Feldreihen enden bei rund 390 px,
+     darunter liegt am iPad quer die Bildschirmtastatur. */
+  #g-wort .wjleiste{display:flex;align-items:center;justify-content:center;gap:16px;width:100%}
+  #g-wort .wjkopf{display:flex;align-items:center;gap:12px;white-space:nowrap}
+  #g-wort #wj-info{flex:0 1 auto;min-height:22px;text-align:center;line-height:1.45;color:var(--text)}
+  #g-wort:is([data-ph="wahl"],[data-ph="pruef"],[data-ph="auf"],[data-ph="ende"]) .wjleiste{flex-direction:column;gap:8px}
+  #g-wort:is([data-ph="spiel"],[data-ph="zu"]) .wjleiste{justify-content:space-between}
+  #g-wort:is([data-ph="spiel"],[data-ph="zu"]) #wj-info{flex:1 1 0;min-width:0}
+  #g-wort:is([data-ph="spiel"],[data-ph="zu"]) .wjbu{width:64px;height:64px;font-size:42px;margin:0;border-radius:16px}
+  #g-wort .wjbu.da{animation:wjda .45s ease-out}
+  @keyframes wjda{0%{transform:scale(.8)}45%{transform:scale(1.28) rotate(-5deg)}100%{transform:none}}
+  #g-wort .wjsek{display:block;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}
+  #g-wort #wj-fertig{width:auto;min-width:210px;min-height:60px;padding:6px 16px;flex-direction:column;gap:0;opacity:1;background:#26334f;color:var(--text);box-shadow:none}
+  #g-wort #wj-fertig.voll{background:var(--ok);color:#0b101c;animation:wjda .4s ease-out}
+  #g-wort #wj-fertig small{display:block;font-size:14px;font-weight:700;line-height:1.25;white-space:nowrap}
+  #g-wort #wj-fertig small:empty{display:none}
+  #g-wort .wjuhr{width:100%;height:10px;border-radius:9px;background:rgba(125,141,176,.2);overflow:hidden;flex:none}
+  #g-wort:is([data-ph="wahl"],[data-ph="zu"],[data-ph="ende"]) .wjuhr{display:none}
+  #g-wort .wjuhr i{display:block;height:100%;border-radius:9px;background:var(--a);transform-origin:left;transition:transform .2s linear}
+  #g-wort[data-ph="spiel"] .wjuhr.knapp i{background:var(--gold)}
+  #g-wort .wjfeld{position:relative;font-size:15px}
+  #g-wort{--wjf:'Segoe UI',system-ui,-apple-system,sans-serif}
+  #g-wort .wjfeld span{font-family:var(--wjf);font-weight:800;font-size:15px;letter-spacing:.02em;text-transform:none;color:var(--text)}
+  #g-wort .wjfeld input{width:100%;min-width:0;box-sizing:border-box}
+  #g-wort .wjfeld input.falsch{border-color:var(--gold)}
+  #g-wort .wjnein{display:none;position:absolute;right:12px;bottom:-11px;padding:0 8px;border-radius:8px;background:#0b101c;color:var(--gold);font-style:normal;font-size:14px;line-height:20px;letter-spacing:0;text-transform:none;white-space:nowrap;font-family:var(--wjf)}
+  #g-wort .wjfeld input.falsch~.wjnein{display:block}
+  /* Fortschritt der anderen */
+  #g-wort .wjmits{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
+  #g-wort .wjmits:empty{display:none}
+  #g-wort .wjmit{display:flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(125,141,176,.14);font-size:15px;font-weight:700}
+  #g-wort .wjmit .nmk{max-width:7.5em}
+  #g-wort .cd{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+  #g-wort .wjpkt{display:flex;gap:4px}
+  #g-wort .wjpkt i{width:9px;height:9px;border-radius:50%;background:rgba(125,141,176,.35)}
+  #g-wort .wjpkt i.an{background:var(--ok)}
+  /* Prüfen und Wertung: je Kategorie eine Karte, das Wort selbst ist der Knopf */
+  #g-wort .wjtab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+  #g-wort .wjtab:is([data-n="2"],[data-n="4"]){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #g-wort .wjkarte{display:flex;flex-direction:column;gap:5px;min-width:0}
+  #g-wort .wjkat{margin:0;font-family:var(--wjf);line-height:1.3;font-size:15px;font-weight:800;letter-spacing:.02em;text-transform:none;color:var(--text)}
+  #g-wort .wjant{width:100%;min-height:44px;box-sizing:border-box;padding:4px 12px;font-family:inherit;font-size:18px;font-weight:700;color:var(--text);text-align:left}
+  #g-wort .wjant.leer{min-height:30px;font-size:15px}
+  #g-wort .wjant.wjzw{background:#17213a;border-color:rgba(125,141,176,.5);cursor:pointer}
+  #g-wort .wjant.wjzw:active{background:#22304f}
+  #g-wort .wjant.wjzw.an{border-color:var(--gold);background:#17213a}
+  #g-wort .wjwort{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #g-wort .wjzwz{font-size:14px;color:var(--gold);white-space:nowrap}
+  #g-wort .wjdop{font-size:14px;font-style:normal;font-weight:400;color:var(--muted)}
+  #g-wort .wjant.solo{border-color:var(--gold)}
+  #g-wort .wjant b{font-size:18px}
+  #g-wort .wjerst{font-size:14px}
+  #g-wort .wjerstz{font-size:16px;color:var(--text);max-width:none}
+  #g-wort .wjerstz.gut{color:var(--gold)}
+  #g-wort .wjbes{font-size:15px;max-width:none}#g-wort .wjbesw i{font-size:14px}
+  #g-wort .wjzeit{font-size:17px}
+  #g-wort #wj-weiter{width:min(420px,92vw);max-width:none;margin-top:14px;opacity:1}
+  #g-wort #wj-weiter:disabled{background:#26334f;color:var(--text);box-shadow:none}
+  #g-wort .wjst{display:inline-flex;align-items:center;gap:6px;margin:3px;padding:5px 12px;border-radius:999px;background:rgba(125,141,176,.14);font-weight:700}
+  #g-wort .wjst.du{outline:2px solid var(--a)}
+  #g-wort .wjst b{font-size:20px}#g-wort .wjst i{font-style:normal;color:var(--gold)}
+  #g-wort[data-ph="auf"] .wjkarte{animation:wjauf .3s calc(var(--i)*.09s) ease-out both}
+  @keyframes wjauf{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){#g-wort .wjbu.da,#g-wort #wj-fertig.voll,#g-wort[data-ph="auf"] .wjkarte{animation:none}}
+  @media (min-width:640px){
+    #s-play.buehne #g-wort>*{max-width:1040px}
+    #g-wort .wjfelder:has(.wjfeld):is([data-n="3"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"],[data-n="9"]){grid-template-columns:repeat(3,1fr)}
+    html.jp-touch #s-play.buehne #g-wort:is([data-ph="spiel"],[data-ph="zu"]){justify-content:flex-start;gap:8px!important}
+    html.jp-touch #s-play.buehne #g-wort .wjfelder:has(.wjfeld){gap:8px 14px}
+    html.jp-touch #s-play.buehne #g-wort .wjfeld{gap:2px}
+    html.jp-touch #s-play.buehne #g-wort .wjfeld input{font-size:22px;padding:8px 14px;height:50px}
+    html.jp-touch #s-play.buehne #g-wort .wjfelder:is([data-n="2"],[data-n="3"],[data-n="4"],[data-n="5"],[data-n="6"]) input{font-size:26px;height:68px;padding:8px 18px}
+  }
+  @media (max-width:639px){
+    #g-wort .wjtab,#g-wort .wjtab[data-n]{grid-template-columns:minmax(0,1fr)}
+    #g-wort:is([data-ph="spiel"],[data-ph="zu"]) .wjleiste{flex-wrap:wrap;gap:8px}
+    #g-wort:is([data-ph="spiel"],[data-ph="zu"]) .wjkopf span{display:none}
+    #g-wort #wj-fertig{width:100%;min-height:48px;order:3}
+    #g-wort .wjfelder:has(.wjfeld){grid-template-columns:1fr 1fr}
+    #g-wort .wjfeld input{padding:10px 12px;font-size:17px}
+    #g-wort .wjmits{gap:5px}#g-wort .wjmit{padding:4px 8px;font-size:14px;gap:5px}#g-wort .wjmit .nmk{max-width:3.6em}#g-wort .wjpkt{gap:2px}#g-wort .wjpkt i{width:7px;height:7px}
+    #g-wort #wj-weiter{width:calc(100vw - 160px)}
+    html.jp-touch #s-play.buehne #g-wort:is([data-ph="spiel"],[data-ph="zu"]){justify-content:flex-start}
+  }
+  /* Handy quer: wenig Höhe, die Leiste schrumpft */
+  @media (max-height:500px) and (min-width:640px){
+    #s-play.buehne.buehne>#g-wort:not([style*="display:none"]):not([style*="display: none"]){display:flex!important;gap:8px!important;justify-content:flex-start}
+    #s-play.buehne #g-wort>*{width:100%;max-width:1040px}#s-play.buehne #g-wort>#wj-pruef{align-items:center}
+    #g-wort .wjleiste .hint{width:auto}#g-wort:is([data-ph="spiel"],[data-ph="zu"]) .wjkopf span{display:none}
+    html.jp-touch #s-play.buehne #g-wort .wjfelder[data-n] input{height:44px;font-size:19px}
+    #g-wort:is([data-ph="spiel"],[data-ph="zu"]) .wjbu{width:46px;height:46px;font-size:30px}
+    #g-wort #wj-fertig{min-height:46px}
+    #g-wort .wjsek{display:inline;font-size:18px}
+    #s-play.buehne #g-wort .wjfelder:has(.wjwahl){gap:6px}
+  }

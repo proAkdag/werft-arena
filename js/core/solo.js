@@ -18,7 +18,7 @@ const BOT_KADER={
   2:{name:'Kuno',  emoji:'🐢',gruss:'Immer mit der Ruhe … ich denke erst.',
      runMs:[5200,9000], denkMs:[1800,3200],klug:0.92,pongK:0.055,tronLook:26,sternMs:450,tiefe:1},
   3:{name:'Flinka',emoji:'🦊',gruss:'Na los — wer zuerst?',
-     runMs:[2600,4200], denkMs:[500,1100], klug:0.5, pongK:0.11,tronLook:14,sternMs:180,tiefe:0},
+     runMs:[3400,5800], denkMs:[500,1100], klug:0.5, pongK:0.11,tronLook:14,sternMs:180,tiefe:0},
   4:{name:'Robo',  emoji:'🤖',gruss:'Beep. Fairer Kampf!',
      runMs:[3000,5000], denkMs:[800,1600], klug:0.85,pongK:0.09,tronLook:26,sternMs:280,tiefe:1},
   5:{name:'Omega', emoji:'👑',gruss:'Zeig mir alles, was du kannst.',
@@ -182,8 +182,7 @@ function botTick(){
     else if(gameId==='schlange')botSchlange(t);
     else if(gameId==='panzer')botPanzer(t);
     else if(gameId==='koop')botKoop(t);
-    else if(gameId==='pong')botPong(t);
-    else if(gameId==='schach')botSchach(t);
+    else if(gameId==='schach')schachBot(t);                  // schach_bot.js
     else if(gameId==='team')botTeam(t);
     else if(gameId==='tron')botTron(t);
     else if(gameId==='stern')botStern(t);
@@ -378,18 +377,7 @@ function botFlotte(t){
       if(!m.fDenk)m.fDenk=t+botRnd(...botP().denkMs);
       else if(t>=m.fDenk){
         m.fDenk=0;
-        const geschossen=new Set(m.s.map(x=>x.i)),ant=mein.a||[];
-        const versenkt=new Set();ant.forEach(a=>{if(a[0]==='v')a.slice(1).split('.').forEach(z=>versenkt.add(+z));});
-        const offen=m.s.filter((x,k)=>ant[k]==='t'&&!versenkt.has(x.i)).map(x=>x.i);
-        let wahl=[];
-        if(offen.length&&botKlug()){
-          offen.forEach(i=>{const r=Math.floor(i/FL_N),c=i%FL_N;
-            [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([rr,cc])=>{const z=rr*FL_N+cc;
-              if(rr>=0&&rr<FL_N&&cc>=0&&cc<FL_N&&!geschossen.has(z))wahl.push(z);});});
-        }
-        if(!wahl.length){for(let z=0;z<FL_N*FL_N;z++)if(!geschossen.has(z)&&(!botKlug()||((z>>3)+(z&7))%2===0))wahl.push(z);}
-        if(!wahl.length){for(let z=0;z<FL_N*FL_N;z++)if(!geschossen.has(z))wahl.push(z);}
-        m.s.push({n:L.n,i:wahl[Math.floor(Math.random()*wahl.length)]});neu=true;
+        m.s.push({n:L.n,i:flBotWahl(m.s.map(x=>x.i),mein.a||[],botP().klug)});neu=true;   // flotte.js: jagt angeschlagene Schiffe, meidet den gesperrten Rand
       }
     }
   }
@@ -554,19 +542,6 @@ function botMu(t){
   botUp({id:'mu',mu,rdy:g.gen});
 }
 
-/* ── 🏓 Pong: folgt dem Ball mit stufen-abhängiger Trägheit ── */
-function botPong(t){
-  const m=botMerk,s=gPong.st;
-  if(!s)return;
-  if(!m.pongT||t-m.pongT>40){
-    m.pongT=t;
-    if(m.pongY===undefined)m.pongY=115;
-    const PH=gPong.ph();
-    m.pongY+=(s.by-(m.pongY+PH/2))*botP().pongK*(0.8+Math.random()*0.4);
-    m.pongY=Math.max(0,Math.min(gPong.H-PH,m.pongY));
-    botRt({t:'py',y:m.pongY});
-  }
-}
 
 /* ── ♟ Schach: Greedy-Anfänger (Schlagwert + Zufall, legal via Engine) ── */
 const BOT_SCHWERT={q:9,r:5,b:3,n:3,p:1,k:0,Q:9,R:5,B:3,N:3,P:1,K:0,'.':0};
@@ -600,44 +575,6 @@ function botSchMini(st,zuege){                         // v13.1 (tiefe≥2): Min
     if(j>bestV){bestV=j;best=z;}
   }
   return best;
-}
-function botSchach(t){
-  const m=botMerk,g=gSchach;
-  const hg=myG&&myG.id==='schach'?myG:null;            // Host-Wahrheit = Spieler-Publish
-  if(!hg)return;
-  if(m.schGen!==hg.gen){                               // neue Partie: gen übernehmen + bereit
-    m.schGen=hg.gen;m.schDenk=0;m.schSeq=0;m.schRdy=0;   // v16.46 (Befund Antigravity A4): sonst ab Partie 2 nie wieder bereit
-    botUp({id:'schach',gen:hg.gen,rdy:0,mode:null,st:null});
-    return;
-  }
-  if(hg.mode!=null&&m.schRdy!==hg.gen){m.schRdy=hg.gen;botUp({id:'schach',gen:hg.gen,rdy:hg.gen,mode:null,st:null});return;}
-  const st=g.st;
-  if(!st||st.res||g.ph!=='play')return;
-  const botWeiss=(g.whiteJid==='bot');
-  if(st.w!==botWeiss)return;                           // nicht am Zug
-  if(st.seq===m.schSeq)return;                         // diesen Zustand schon beantwortet?
-  if(!m.schDenk){m.schDenk=t+botRnd(...botP().denkMs);return;}
-  if(t<m.schDenk)return;
-  m.schDenk=0;m.schSeq=st.seq;
-  const zuege=schGen(st);
-  if(!zuege.length)return;                             // Engine meldet Ende selbst
-  let zug;
-  if(botP().tiefe>=2){zug=botSchMini(st,zuege);}
-  else if(botKlug()){
-    let best=-1;const gut=[];
-    for(const z of zuege){
-      const w=BOT_SCHWERT[st.bd[z.t]]+(z.p?8:0)+Math.random()*0.5;
-      if(w>best+0.001){best=w;gut.length=0;gut.push(z);}
-      else if(Math.abs(w-best)<=0.5)gut.push(z);
-    }
-    zug=gut[Math.floor(Math.random()*gut.length)];
-  }else zug=zuege[Math.floor(Math.random()*zuege.length)];
-  const el=now()-st.t;
-  const nst=schApply(st,zug);
-  if(g.mode>0){if(st.w)nst.cw=Math.max(0,st.cw-el);else nst.cb=Math.max(0,st.cb-el);}
-  nst.t=now();nst.res=schEnd(nst);
-  m.schSeq=nst.seq;
-  botUp({id:'schach',gen:hg.gen,rdy:hg.gen,mode:null,st:nst});
 }
 
 /* ── 🤝 Team-Race: rechnet als Koop-Partner im Stufentempo mit (v13.0) ── */

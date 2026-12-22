@@ -6,3 +6,16 @@
   #s-play.buehne #stern-ctl:is([data-rolle="RIGHT"],[data-rolle="UP"],[data-rolle="DOWN"]){justify-content:flex-end!important}
   /* hochkant ist unter dem Feld nur eine Knopfreihe frei */
   @media (orientation:portrait){#stern-ctl .stxy-r,#s-play.buehne #stern-ctl[data-rolle="Y"]{flex-direction:row;justify-content:flex-end!important}#s-play.buehne #stern-ctl:is([data-rolle="XY"],[data-rolle="Y"]) button{width:76px!important}}
+  /* gedrückt: folgt dem Finger, auch wenn er von Knopf zu Knopf gleitet (:active bleibt am ersten Knopf hängen) */
+  #s-play.buehne #stern-ctl button:active{background:rgba(20,30,52,.55)}
+  #s-play.buehne #stern-ctl button.an{background:rgba(90,167,255,.55);transform:scale(.94)}
+  /* Schilde: volle leuchten, verlorene bleiben als leerer Umriss stehen */
+  #stern-sh{display:inline-flex}
+  #stern-sh .sfvoll{color:#8fc6ff}#stern-sh .sfvoll .sym path{fill:#3f86dd}
+  #stern-sh .sfleer{color:#7d8db0;opacity:.45}
+  /* Himmel hinter der durchsichtigen Leinwand: Röhre mit Tiefe in der Mitte, Raum mit Nebeln */
+  #s-play.buehne #stern-cv{background:radial-gradient(circle at 50% calc(50% + 24px),#241a55 0,#0d1230 42vmax,#05070f 75vmax)}
+  #s-play.buehne #stern-cv[data-himmel="raum"]{background:
+    radial-gradient(circle at 18% 24%,rgba(72,66,190,.36),transparent 34vmax),radial-gradient(circle at 82% 30%,rgba(28,120,160,.28),transparent 30vmax),
+    radial-gradient(circle at 66% 88%,rgba(120,52,150,.32),transparent 36vmax),radial-gradient(circle at 8% 92%,rgba(28,110,150,.24),transparent 26vmax),#080c20}
+  #s-play.buehne #stern-role{font-size:16px;line-height:1.4}

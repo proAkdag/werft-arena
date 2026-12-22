@@ -1,0 +1,30 @@
+  /* ═══ Blitz-Mühle · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
+  #mu-board{touch-action:none}
+  /* Zeitbalken: quer senkrecht links am Brett, hochkant waagerecht darüber; Farbe = wer dran ist */
+  #s-play.buehne #g-mu .mutimer{top:var(--bn-oben);left:calc((100vw - var(--fb))/2 - 34px);right:auto;width:18px;height:var(--fh);border-radius:10px;border:1px solid var(--border);background:#0b101c;display:flex;align-items:flex-end}
+  #s-play.buehne #mu-timerbar{--rest:1;width:100%;height:100%;border-radius:9px;background:rgba(125,141,176,.45);box-shadow:none;transform-origin:bottom;transform:scaleY(var(--rest))}
+  #s-play.buehne #mu-timerbar.H{background:var(--a)}
+  #s-play.buehne #mu-timerbar.J{background:var(--b)}
+  #s-play.buehne #mu-timerbar.eilig{background:var(--gold)!important;animation:mueilig .25s ease-in-out infinite alternate}
+  @keyframes mueilig{to{opacity:.45}}
+  @media (orientation:portrait){
+    #s-play.buehne #g-mu .mutimer{top:calc(var(--bn-oben) + (var(--fh) - var(--fb))/2 - 28px);left:calc((100vw - var(--fb))/2);width:var(--fb);height:16px}
+    #s-play.buehne #mu-timerbar{transform-origin:left;transform:scaleX(var(--rest))}}
+  /* warten ist nicht dunkel: Das Brett bleibt lesbar, damit man den nächsten Zug planen kann */
+  .mucell.dim{filter:brightness(.78) saturate(.85)}
+  .mucell.letzt{box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
+  .mucell.zieh .mustein{animation:muzieh .7s ease-in-out infinite alternate}
+  @keyframes muzieh{to{transform:scale(1.09)}}
+  .mucell.can{background:#241f10}
+  /* gesperrte Mitte beim allerersten Stein */
+  .mucell.zu{background:repeating-linear-gradient(45deg,#10141f 0 10px,#171c2a 10px 20px);border-style:dashed}
+  .mucell.zu::after{content:'';width:34%;height:7px;border-radius:4px;background:rgba(125,141,176,.6);transform:rotate(-45deg)}
+  /* Schicht über dem Brett: Siegreihe und Ansage */
+  #s-play.buehne .mulage{height:var(--fb);z-index:3!important;pointer-events:none;display:flex;align-items:center;justify-content:center}
+  .mulage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  #mu-linie{fill:none;stroke:#ffd166;stroke-width:5;opacity:.9;stroke-linecap:round;stroke-dasharray:340;stroke-dashoffset:340}
+  #mu-linie:not([d=""]){animation:mulinie .45s .1s ease-out forwards}
+  @keyframes mulinie{to{stroke-dashoffset:0}}
+  #s-play.buehne #mu-board .mustein{width:84%;height:84%}
+  .muansage{position:absolute;top:33.3%;margin-top:-34px;opacity:0;padding:12px 28px;border-radius:18px;background:rgba(11,16,28,.92);border:2px solid var(--gold);color:#fff;font-weight:900;font-size:clamp(24px,5vw,44px);white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){.mucell.zieh .mustein,#s-play.buehne #mu-timerbar.eilig{animation:none}}

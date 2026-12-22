@@ -1,0 +1,43 @@
+  /* ═══ Viererreihe · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
+  #vier-brett{touch-action:none;transition:border-color .25s,box-shadow .25s}
+  /* Rand in der Farbe dessen, der dran ist */
+  #g-vier.am-H #vier-brett{border-color:var(--a);box-shadow:0 0 34px -8px var(--glow-a),inset 0 0 0 1px var(--glow-a)}
+  #g-vier.am-J #vier-brett{border-color:var(--b);box-shadow:0 0 34px -8px var(--glow-b),inset 0 0 0 1px var(--glow-b)}
+  #vier-brett .vspalte{position:relative}
+  #vier-brett .vspalte.kann:is(:hover,:active){background:none}
+  #vier-brett .vspalte.zielt{background:rgba(255,255,255,.13)}
+  #vier-brett .vzelle:is(.H,.J)::after{inset:0;box-shadow:none}
+  #vier-brett.mitbild .vzelle.H::after{background:var(--v4-ring),var(--v4-H) center/114% 114% no-repeat}
+  #vier-brett.mitbild .vzelle.J::after{background:var(--v4-kreuz),var(--v4-J) center/114% 114% no-repeat}
+  /* Vorschau im Landefeld */
+  #vier-brett :is(.vor-H,.vor-J)::after{content:'';position:absolute;inset:0;border-radius:50%;opacity:.5}
+  #vier-brett .vor-H{box-shadow:inset 0 0 0 4px var(--a)}#vier-brett .vor-J{box-shadow:inset 0 0 0 4px var(--b)}
+  #vier-brett .vor-H::after{background:var(--v4-ring),var(--v4-H,var(--a)) center/114% 114% no-repeat}
+  #vier-brett .vor-J::after{background:var(--v4-kreuz),var(--v4-J,var(--b)) center/114% 114% no-repeat}
+  /* Flug hinter dem Brett: die Maske lässt nur die sechs Löcher frei (Lücke 6 px, darum 6 px länger) */
+  #vier-brett .vflug{position:absolute;left:2px;right:2px;top:2px;bottom:-4px;z-index:2;pointer-events:none;overflow:hidden;
+    -webkit-mask:radial-gradient(circle closest-side at 50% calc(50% - 3px),#000 97%,transparent) 0 0/100% 16.6667%;mask:radial-gradient(circle closest-side at 50% calc(50% - 3px),#000 97%,transparent) 0 0/100% 16.6667%}
+  #vier-brett .vflug i{position:absolute;left:0;width:100%;aspect-ratio:1;top:calc(var(--r)*16.6667%);border-radius:50%;animation:vflug var(--fd) forwards}
+  #vier-brett .vflug .H{background:var(--v4-ring),var(--v4-H,var(--a)) center/114% 114% no-repeat}
+  #vier-brett .vflug .J{background:var(--v4-kreuz),var(--v4-J,var(--b)) center/114% 114% no-repeat}
+  @keyframes vflug{0%{transform:translateY(calc((var(--r) + 1)*-108%));animation-timing-function:cubic-bezier(.45,0,.9,.55)}
+    72%{transform:none;animation-timing-function:ease-out}86%{transform:translateY(-9%);animation-timing-function:ease-in}100%{transform:none}}
+  #vier-brett .vzelle.fall::after{animation:vda var(--fd) both}
+  @keyframes vda{0%,99%{opacity:0}100%{opacity:1}}
+  /* zuletzt geworfener Stein */
+  #vier-brett .vzelle.letzt{box-shadow:0 0 0 3px #fff,0 0 14px 2px rgba(255,255,255,.35)}
+  #vier-brett .vzelle.letzt.fall{box-shadow:inset 0 3px 6px rgba(0,0,0,.7)}
+  /* Siegreihe: golden, der Rest tritt zurück */
+  #g-vier.ende #vier-brett .vzelle:is(.H,.J):not(.sieg)::after{opacity:.28}
+  #vier-brett .vzelle.sieg{animation:vsieg .55s ease-in-out infinite alternate}
+  @keyframes vsieg{from{box-shadow:0 0 0 4px var(--gold),0 0 10px 0 var(--gold);transform:none}to{box-shadow:0 0 0 6px var(--gold),0 0 34px 8px var(--gold);transform:scale(1.05)}}
+  .wackelt{animation:vwackel .3s}
+  #s-play.buehne #vier-info.wackelt{animation:vwackelmitte .3s}
+  @keyframes vwackel{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  @keyframes vwackelmitte{25%{transform:translateX(calc(-50% - 6px))}75%{transform:translateX(calc(-50% + 6px))}}
+  #vier-info .vmini.H{background:var(--a)}#vier-info .vmini.J{background:var(--b)}
+  #vier-info .vmini{width:20px;height:20px;flex:none}
+  #s-play.buehne #vier-info{gap:7px}
+  /* Bot zeigt, wohin er wirft: sein echter Stein */
+  #vier-brett.mitbild .vspalte.botschwebt::before{background:var(--v4-kreuz),var(--v4-J) center/114% 114% no-repeat;opacity:.95}
+  @media (prefers-reduced-motion:reduce){#vier-brett .vzelle.sieg,.wackelt,#s-play.buehne #vier-info.wackelt{animation:none}#vier-brett .vzelle.sieg{box-shadow:0 0 0 5px var(--gold)}}

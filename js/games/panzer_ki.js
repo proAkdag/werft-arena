@@ -106,14 +106,6 @@ function pzKI(st,j,P,m,t){
    Finger bekommen eine Rolle über ihre pointerId: der erste fährt (z), jeder weitere zielt und schießt (w).
    Ein Finger, der losgelassen wird, räumt nur seine eigene Rolle. Die Maus fährt nicht: Bewegen zielt, Klick schießt.
    Tasten (WASD/Pfeile) stehen als Menge, gleichzeitige ergeben die Schräge, Gegentasten heben sich auf. */
-/* Scharfes Feld: Der Zeichenpuffer folgt der angezeigten Größe × devicePixelRatio, gedeckelt auf PZ_DPR_MAX
-   (iPad 8 zeichnet bei DPR 2 viermal so viele Pixel wie früher; Messung in _arbeit/panzer/dpr_messung.txt).
-   Nie kleiner als das Spielfeld 480 × 320; gezeichnet wird weiter in Spielfeld-Koordinaten (setTransform). */
-const PZ_DPR_MAX=2;
-function pzPuffer(cssB,dpr){
-  const k=Math.max(1,(cssB||0)*Math.min(dpr||1,PZ_DPR_MAX)/PZ_W);
-  return {w:Math.round(PZ_W*k),h:Math.round(PZ_H*k),k};
-}
 // v16.61: Joypad über einen Alias, damit Suiten diese Datei auch ohne js/fx/joypad.js laden (stille Attrappe)
 const pzJp=typeof Joypad!=='undefined'?Joypad:{an:()=>false,ein(){},aus(){},stick:()=>({reset(){}}),kreuz:()=>({}),wischen(){},beiWechsel(){}};
 const pzSym=(n,g)=>typeof Sym!=='undefined'?Sym.html(n,g):'';   // v16.62: Werft-Symbol als SVG-Text (ohne symbole.js leer)

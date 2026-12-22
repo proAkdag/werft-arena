@@ -1,0 +1,54 @@
+  /* ═══ Flottenjagd · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
+
+  /* Lage auf der Bühne: Nach „Bereit“ fallen die Knöpfe weg, die Meere bekommen den Platz. Unter jedem Meer steht die Leiste mit den Restschiffen */
+  #s-play.buehne:has(>#g-flotte:not([style*="display:none"]):not([style*="display: none"])){--bn-unten:78px}
+  #s-play.buehne:has(>#g-flotte.fl-los:not([style*="display:none"]):not([style*="display: none"])){--bn-unten:8px}
+  #s-play.buehne #g-flotte{--fl:min(calc(50vw - 42px),calc(var(--fh) - 76px))}
+  @media (orientation:portrait){#s-play.buehne #g-flotte{--fl:min(calc(100vw - 48px),calc(var(--fh)/2 - 74px))}}
+  @media (max-width:640px){#s-play.buehne #g-flotte{--fl:min(calc(100vw - 48px),calc(var(--fh) - 80px))}}
+  #g-flotte #fl-stand{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* bleibt für Vorleser, sichtbar ist die Leiste */
+  #g-flotte .flkopf{font:800 16px/20px system-ui,-apple-system,sans-serif;letter-spacing:.2px;text-transform:none}
+  #g-flotte .flseite{gap:4px}
+  .flrest{display:flex;gap:14px;align-items:center;justify-content:center;height:24px;padding-left:20px}
+  .flr{display:inline-flex;gap:2px;position:relative}
+  .flr i{width:12px;height:12px;border-radius:3px;background:#b9c8dc}
+  .flr i:last-child{border-radius:3px 7px 7px 3px}
+  .flr.weg i{background:#39455c}
+  .flr.weg::after{content:'';position:absolute;left:-3px;right:-3px;top:5px;height:2px;border-radius:1px;background:#ff9f6b}
+
+  /* Wer ist dran: das Meer, auf das gerade geschossen wird, leuchtet, das andere tritt zurück */
+  #g-flotte .flbrett{transition:border-color .25s,box-shadow .25s,filter .25s}
+  #g-flotte.fl-ich #fl-meer{filter:brightness(.72) saturate(.8)}
+  #g-flotte.fl-ich #fl-ziel{border:2px solid var(--gold);box-shadow:0 0 26px -4px var(--glow-gold);padding:5px}
+  #g-flotte.fl-geg #fl-meer{border:2px solid #9fd3ff;padding:5px}
+  #g-flotte #fl-ziel{touch-action:manipulation}
+  #g-flotte.fl-geg #fl-ziel .fz:not(.w):not(.t):not(.v):not(.o):not(.leer){cursor:pointer}
+
+  /* Einschläge: Treffer glüht, Wasser spritzt auf, versenkte Schiffe bleiben als dunkler Umriss erkennbar */
+  #g-flotte .flbrett .fz.t,#g-flotte .flbrett .fz.v{animation:none}
+  #g-flotte .flbrett .fz.t::after{content:'';inset:4%;border-radius:50%;opacity:1;background:radial-gradient(circle,#fff6c9 0 14%,#ffc857 30%,#f07a3c 52%,rgba(214,72,40,.55) 64%,transparent 72%)}
+  #g-flotte .flbrett .fz.v{box-shadow:none}
+  #g-flotte .flbrett .fz.v::after{content:'';inset:26%;border-radius:50%;opacity:.9;background:radial-gradient(circle,#ffb067 0 22%,rgba(226,92,48,.75) 50%,transparent 72%)}
+  #g-flotte .fz.leer::after{content:'';position:absolute;inset:41%;border-radius:50%;background:rgba(150,185,225,.42)}
+  #g-flotte .flziel .fz.leer{cursor:default!important;opacity:.62}
+  #g-flotte .fz.o{box-shadow:inset 0 0 0 3px var(--gold)}
+  #g-flotte .fz.o::before{content:'';position:absolute;inset:32%;border-radius:50%;background:#ffe08a;animation:flfall .45s ease-in infinite}
+  #g-flotte #fl-meer .fz.letzt{box-shadow:inset 0 0 0 2px #9fd3ff}
+  #g-flotte .fz.vor{box-shadow:inset 0 0 0 3px #ffd166;animation:flvor 1s ease-in-out infinite alternate}
+  #g-flotte .fz.vor::before{content:'';position:absolute;inset:36%;border-radius:50%;border:3px solid #ffd166}
+  #g-flotte .fz.frisch.w::after{animation:flspritz .55s ease-out}
+  #g-flotte .fz.frisch.t::after,#g-flotte .fz.frisch.v::after{animation:flknall .5s ease-out}
+  #g-flotte .fz.auf{opacity:.75;box-shadow:inset 0 0 0 2px rgba(159,211,255,.7);animation:flauf .6s ease-out}
+  @keyframes flfall{from{transform:scale(2.6);opacity:.2}to{transform:scale(.7);opacity:1}}
+  @keyframes flvor{from{box-shadow:inset 0 0 0 2px rgba(255,209,102,.5)}to{box-shadow:inset 0 0 0 4px #ffd166}}
+  @keyframes flspritz{0%{transform:scale(.2);opacity:0}45%{transform:scale(1.35)}100%{transform:scale(1)}}
+  @keyframes flknall{0%{transform:scale(.2);filter:brightness(3)}40%{transform:scale(1.7);filter:brightness(1.8)}100%{transform:scale(1);filter:none}}
+  @keyframes flauf{from{opacity:0}}
+  @media (prefers-reduced-motion:reduce){#g-flotte .fz,#g-flotte .fz::before,#g-flotte .fz::after{animation:none!important}}
+
+  /* Aufstellen: Schiffe sind greifbar; wo es nicht passt, wird das gezogene Schiff blass */
+  #g-flotte.fl-stellt #fl-meer{touch-action:none;border:2px solid var(--gold);padding:5px}
+  #g-flotte.fl-stellt #fl-meer .fz.schiff{cursor:grab}
+  #g-flotte.fl-stellt #fl-ziel{filter:brightness(.6)}
+  #g-flotte .fz.zieht{box-shadow:inset 0 0 0 2px var(--gold)}
+  #g-flotte .fz.zieht.klemmt{opacity:.45;box-shadow:inset 0 0 0 2px #7d8db0}

@@ -1,0 +1,26 @@
+  /* ═══ Imposter · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
+  .impklein{font-size:17px;line-height:1.4;color:var(--muted);margin-top:8px}
+  #g-imp .impword{font-size:clamp(34px,7vw,64px);line-height:1.15;margin:10px 0;overflow-wrap:anywhere}
+  /* Karte von hinten: Streifen und Fragezeichen, damit sie nach Karte aussieht */
+  #g-imp .impcard.zu{cursor:pointer;border-color:var(--gold);background:repeating-linear-gradient(45deg,#131b33 0 14px,#182243 14px 28px)}
+  #g-imp .impcard.zu .impword{color:var(--gold);font-size:clamp(64px,12vw,110px);line-height:1}
+  .impfrage.gross{font-size:clamp(26px,4.4vw,40px);line-height:1.15}
+  #g-imp .impstand{font-size:18px;line-height:1.4}
+  #g-imp .impname{min-height:60px;font-size:20px}
+  .impuhr{font-weight:800;font-variant-numeric:tabular-nums}.impuhr.knapp{color:var(--gold)!important}
+  /* Inhalt oben, Knöpfe darunter; die Nachschau-Karte liegt darüber, sonst rutscht der gehaltene Knopf unter dem Finger weg */
+  #imp-card{order:-1}#imp-wahl{order:0}#imp-msg{order:1}#imp-resolve{order:2}#imp-peek{order:3;margin-top:10px}
+  #g-imp .impcard.blick{position:fixed;left:0;right:0;top:70px;margin:0 auto;z-index:20;animation:none;box-shadow:0 0 0 100vmax rgba(7,10,18,.72)}
+  #g-imp .impcard.blick~#imp-peek{position:relative;z-index:21}
+  #imp-resolve.still{background:none;border:2px solid var(--c);color:var(--c);box-shadow:none}   /* vor dem Ende von Runde 2 nur ein Angebot */
+  /* Rederunde: wer war, wer ist dran */
+  .impreihe{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0}
+  .impkind{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;border:2px solid var(--border);background:#0b101c;font-weight:700;font-size:17px;transition:transform .2s}
+  .impkind .cd{width:12px;height:12px;border-radius:50%;flex:none}
+  .impkind.war{opacity:.45}
+  .impkind.dran{border-color:var(--gold);transform:scale(1.12);margin:0 8px;box-shadow:0 0 18px -4px var(--glow-gold)}
+  #imp-gesagt{max-width:320px;min-height:60px;font-size:21px}#imp-weiter{max-width:320px}
+  #g-imp .imppeek{max-width:340px!important}
+  /* Handy quer: niedrig, alles eine Stufe kleiner */
+  @media (orientation:landscape) and (max-height:500px){#g-imp{gap:8px!important}#g-imp .impword{font-size:30px;margin:2px 0}#g-imp .impcard.zu .impword{font-size:44px}
+    .impklein,#g-imp .impstand{font-size:15px;margin-top:2px}.impfrage.gross{font-size:22px}#g-imp .impname{min-height:46px;font-size:16px}.impkind{padding:4px 10px;font-size:15px}#imp-gesagt{min-height:46px;font-size:18px}.impwahl{gap:6px}}

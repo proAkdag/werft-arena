@@ -18,6 +18,7 @@
 
 // ── Kennwerte ──
 const SF_TOR_Z=26, SF_TOL=6;                 // Tor zählt bei z ≤ 26, Rand ±6 (wie seit v1.4)
+const SF_E_TAKT=[0.95,0.42,0.025],SF_E_WEIT=0.72,SF_E_ERSTES=520;   // Endlosflug: Abstand zweier Tore in s [am Anfang, mindestens, je Tor weniger] · Weg zum nächsten Tor als Anteil des Möglichen · erstes Tor
 const SF_V_ROEHRE=4.4, SF_V_RAUM=2.6;        // Schiff je Frame und Achse (Röhre wie bisher, Raum ruhiger, Entwurf §2)
 const SF_SICHT=480;                          // Missionen: sichtbare Welt 480 × 480 auf der 320er-Leinwand (Entwurf §3)
 const SF_HALTEN=48, SF_HALTEN_ASTRO=36;      // 0,8 s über der Kiste bzw. 0,6 s über dem Astronauten = an Bord
@@ -83,7 +84,7 @@ const SF_LEVEL=[
   {id:'L17',altIndex:3,name:'Endlosflug',kapitel:'Bonus',typ:'E',endlos:true,schilde:3,tempoMax:4.0,
    rekord:'tore',rekordText:n=>n+(n===1?' Tor':' Tore'),
    schwellen:[8,15,25],   // Zero 15.12. (Z45): ★ ab 8, ★★ ab 15, ★★★ ab 25 Toren; Erfolg = ★
-   ziel:{schwach:[0,15],mittel:[60,80],stark:[95,100],dauer:[10,60],dreiStark:5,dreiSchwach:2,solo:[70,90]}},
+   ziel:{schwach:[0,18],mittel:[78,95],stark:[95,100],dauer:[25,60],dreiStark:5,dreiSchwach:2,solo:[85,98]}},
 ];
 // Z66: Levelart als Werft-Symbol vor dem Namen (Parcours rakete, Mission kompass, Endlos endlos; SYM_GRUPPEN.stern aus symbole.js).
 // Der Kampagnen-Kern zeigt L.sym vor dem Namen, sobald er es kennt; die Namen tragen kein Emoji mehr.

@@ -1,0 +1,12 @@
+  /* ═══ Schlangen-Arena · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
+  /* Uhr neben dem Feld: quer in der Spalte rechts über dem Steuerkreuz, hochkant unten links neben ihm */
+  #s-play.buehne #sn-uhr{left:auto;right:max(12px,env(safe-area-inset-right));top:calc(var(--bn-oben) + 4px);bottom:auto;transform:none;min-width:84px;padding:4px 14px;
+    text-align:center;font:900 44px/1.15 var(--mono);color:var(--text);border-radius:16px}
+  #s-play.buehne #sn-uhr.knapp{color:var(--gold);animation:snknapp 1s infinite}
+  @keyframes snknapp{0%{transform:scale(1.16)}35%,100%{transform:none}}
+  @media (orientation:landscape) and (max-height:500px){#s-play.buehne #sn-uhr{font-size:30px;min-width:64px}}
+  @media (orientation:portrait){#s-play.buehne #sn-uhr{right:auto;left:max(14px,env(safe-area-inset-left));top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 50px)}}
+  @media (prefers-reduced-motion:reduce){#s-play.buehne #sn-uhr.knapp{animation:none}}
+  /* mit Tastatur gibt es keine Kreuz-Spalte: rechts Platz für die Uhr lassen */
+  @media (orientation:landscape){html:is(:not(.jp-touch),.jp-tasten) #s-play.buehne>#g-schlange{--bn-rand:128px}
+    html:is(:not(.jp-touch),.jp-tasten) #s-play.buehne #sn-cv{left:calc((100vw - 120px)/2)}}

@@ -111,6 +111,9 @@ function kampagneOverlay(){
   const n=r.i+1;
   if(isHost&&n<GAMES[gameId].level.length&&kampagneFrei(gameId,n)){
     w.textContent='▶ Nächstes Level: '+GAMES[gameId].level[n].name;w.style.display='block';
+    // Runde ohne Stern: „Noch mal“ steht oben, das (schon früher freigespielte) nächste Level darunter. Die Kristallwacht bleibt, wie sie ist.
+    const re=$('btn-rematch'),ohne=r.s===0&&!(L&&L.ohneSterne)&&gameId!=='koop';
+    w.className='btn '+(ohne?'btn-ghost':'btn-a');if(re.parentNode)re.parentNode.insertBefore(ohne?re:w,ohne?w:re);
   }
 }
 function kampagneWeiter(){

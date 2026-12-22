@@ -22,8 +22,13 @@
    Härtung nach dem Prüfbericht zu v16.86 (Befunde 1, 3, 10, 11): Der Gastgeber zählt nur Kinder, die wirklich in dieser
    Partie sind (dabei), nimmt Zweifel je Kind nur einmal und nur in gültiger Form, nimmt „Fertig!“ eines Gasts erst, wenn er
    ihn in dieser Runde einmal nicht fertig gesehen hat, und fängt falsch getypte Gast-Zustände ab: Zeitablauf und „Weiter“
-   greifen immer. */
+   greifen immer.
+   Nacht 22.12. (Zeros Nachtauftrag): Uhr, die jeder sieht (Balken, letzte 5 s hörbar), Felder und „Fertig!“ über der iPad-Tastatur,
+   Prüfen durch Tippen auf das Wort. Neue Paketfelder, alle dürfen fehlen: L.n (Uhr des Gastgebers beim Senden, gleicht falsch
+   gestellte Geräteuhren aus), L.auf (Dauer der Wertung), beim Kind ok='zu'|'pruef'|'auf' (hat gesendet, geprüft, gelesen).
+   Sind alle so weit, geht es sofort weiter. Der Bot steht unten (wortBot, ersetzt botWort aus solo.js). */
 const WJ_RUNDEN=3,WJ_ZEIT=75000,WJ_NACH=10000,WJ_ZU=4000,WJ_PRUEF=25000;   // WJ_ZEIT/WJ_PRUEF: Rückfall für einen älteren Gastgeber
+const WJ_ZU_MIN=1200,WJ_AUF=8000,WJ_LESEN=2000,WJ_AUF_ALT=5000;   // Wertung und Mindestlesezeit: 2 s je Kategorie, mindestens 8 s
 const WJ_JE_KAT=20000,WJ_PRUEF_JE_KAT=6500,WJ_KAT_MIN=2;
 const WJ_BUCHST='ABDEFGHKLMNPRSTW';
 const WJ_KAT=['Tier','Stadt','Land','Vorname','Essen & Trinken','Beruf','Pflanze','Sportart','Ding im Haus'];
@@ -32,17 +37,20 @@ function wjZeit(L){return (L&&L.zeit)||WJ_ZEIT;}
 function wjPruefZeit(n){return Math.max(WJ_PRUEF,n*WJ_PRUEF_JE_KAT);}
 // Wortschatz des Bots (und nur für ihn) — die Gruppe prüft, nicht diese Liste
 const WJ_LEX={
-  'Tier':'Affe Bär Dachs Esel Fuchs Gans Hase Katze Löwe Maus Nashorn Pferd Rabe Schaf Tiger Wolf Ameise Biber Delfin Eule Frosch Giraffe Hund Kuh Lama Möwe Nilpferd Pinguin Robbe Schwein Taube Wal',
-  'Stadt':'Aachen Berlin Dortmund Essen Frankfurt Göttingen Hagen Köln Leipzig München Neuss Paris Rom Stuttgart Trier Wien Augsburg Bochum Dresden Erfurt Freiburg Gera Hamburg Kassel Lübeck Mainz Nürnberg Potsdam Regensburg Siegen Tokio Witten',
-  'Land':'Albanien Belgien Dänemark Estland Frankreich Griechenland Hongkong Kanada Lettland Mexiko Norwegen Polen Rumänien Spanien Türkei Ägypten Brasilien Deutschland England Finnland Ghana Haiti Kenia Litauen Marokko Nepal Peru Russland Schweden Tunesien Wales',
-  'Vorname':'Anna Ben David Emma Finn Greta Hannah Kai Lena Mia Noah Paul Rosa Sara Tom Wilma Ali Bea Dana Elif Felix Gül Hugo Kemal Lukas Mehmet Nora Pia Rami Selin Tim Willi',
-  'Essen & Trinken':'Apfel Brot Dattel Eis Fisch Gurke Honig Käse Limo Milch Nudeln Pizza Reis Suppe Tee Wasser Ananas Banane Döner Erbsen Feige Gulasch Hirse Kakao Linsen Mango Nuss Pommes Rosinen Salat Tomate Waffel',
-  'Beruf':'Arzt Bäcker Dachdecker Elektriker Friseur Gärtner Hausmeister Koch Lehrer Maler Notar Pilot Richter Schreiner Tischler Winzer Anwalt Bauer Designer Erzieher Fahrer Goldschmied Hebamme Kellner Lokführer Maurer Optiker Polizist Reporter Sänger Tierarzt Weber',
-  'Pflanze':'Ahorn Birke Distel Efeu Farn Gras Hafer Kaktus Linde Mais Nelke Palme Rose Sonnenblume Tanne Weide Aloe Buche Dahlie Eiche Flieder Ginster Hasel Klee Lilie Minze Narzisse Petersilie Rhabarber Salbei Tulpe Weizen',
-  'Sportart':'Angeln Boxen Darts Eishockey Fußball Golf Handball Karate Laufen Minigolf Netzball Polo Reiten Schwimmen Tennis Wandern Aerobic Badminton Dressur Eiskunstlauf Fechten Gymnastik Hockey Kanu Leichtathletik Marathon Parkour Rudern Segeln Turnen Wasserball',
-  'Ding im Haus':'Aschenbecher Bett Dusche Eimer Fernseher Gabel Herd Kissen Lampe Messer Nagel Pfanne Regal Sofa Tisch Waschmaschine Abfluss Besen Decke Eierbecher Fenster Gardine Hammer Kühlschrank Löffel Mixer Nachttisch Pinsel Radio Spiegel Teller Wecker'
+  'Tier':'Affe Bär Dachs Esel Fuchs Gans Hase Katze Löwe Maus Nashorn Pferd Rabe Schaf Tiger Wolf Ameise Biber Delfin Eule Frosch Giraffe Hund Kuh Lama Möwe Nilpferd Pinguin Robbe Schwein Taube Wal Adler Büffel Dromedar Elefant Falke Gorilla Huhn Krokodil Luchs Maulwurf Nachtigall Panda Reh Schlange Truthahn Waschbär',
+  'Stadt':'Aachen Berlin Dortmund Essen Frankfurt Göttingen Hagen Köln Leipzig München Neuss Paris Rom Stuttgart Trier Wien Augsburg Bochum Dresden Erfurt Freiburg Gera Hamburg Kassel Lübeck Mainz Nürnberg Potsdam Regensburg Siegen Tokio Witten Athen Bremen Duisburg Eisenach Flensburg Gelsenkirchen Hannover Kiel London Madrid Neapel Prag Rostock Salzburg Tübingen Warschau',
+  'Land':'Albanien Belgien Dänemark Estland Frankreich Griechenland Honduras Kanada Lettland Malaysia Norwegen Polen Rumänien Spanien Türkei Ägypten Brasilien Deutschland Ecuador Finnland Ghana Haiti Kenia Litauen Marokko Nepal Peru Russland Schweden Tunesien Weißrussland Argentinien Bulgarien Fidschi Georgien Kroatien Libanon Malta Niederlande Portugal Ruanda Schweiz Tschechien',
+  'Vorname':'Anna Ben David Emma Finn Greta Hannah Kai Lena Mia Noah Paul Rosa Sara Tom Wilma Ali Bea Dana Elif Felix Gül Hugo Kemal Lukas Mehmet Nora Pia Rami Selin Tim Willi Amir Berat Diana Elias Fatma Gustav Hatice Karim Leyla Mert Nina Peter Ronja Simon Tarik Walter',
+  'Essen & Trinken':'Apfel Brot Dattel Eis Fisch Gurke Honig Käse Limo Milch Nudeln Pizza Reis Suppe Tee Wasser Ananas Banane Döner Erbsen Feige Gulasch Hirse Kakao Linsen Mango Nuss Pommes Rosinen Salat Tomate Waffel Avocado Birne Dinkelbrot Eintopf Frikadelle Grießbrei Haferflocken Kuchen Lasagne Müsli Nougat Paprika Rührei Spaghetti Toast Wurst',
+  'Beruf':'Arzt Bäcker Dachdecker Elektriker Friseur Gärtner Hausmeister Koch Lehrer Maler Notar Pilot Richter Schreiner Tischler Winzer Anwalt Bauer Designer Erzieher Fahrer Goldschmied Hebamme Kellner Lokführer Maurer Optiker Polizist Reporter Sänger Tierarzt Weber Apotheker Busfahrer Dolmetscher Eisverkäufer Fotograf Grafiker Handwerker Krankenpfleger Landwirt Metzger Näherin Pfarrer Rettungssanitäter Schauspieler Taxifahrer Wissenschaftler',
+  'Pflanze':'Ahorn Birke Distel Efeu Farn Gras Hafer Kaktus Linde Mais Nelke Palme Rose Sonnenblume Tanne Weide Aloe Buche Dahlie Eiche Flieder Ginster Hasel Klee Lilie Minze Narzisse Petersilie Rhabarber Salbei Tulpe Weizen Aster Brennnessel Dill Enzian Fichte Gänseblümchen Holunder Kastanie Lavendel Mohn Nussbaum Pappel Raps Schilf Thymian Wacholder',
+  'Sportart':'Angeln Boxen Darts Eishockey Fußball Golf Handball Karate Laufen Minigolf Netzball Polo Reiten Schwimmen Tennis Wandern Aerobic Badminton Dressur Eiskunstlauf Fechten Gymnastik Hockey Kanu Leichtathletik Marathon Parkour Rudern Segeln Turnen Wasserball Aikido Bogenschießen Diskuswurf Einradfahren Faustball Gewichtheben Hochsprung Klettern Langlauf Motocross Nordic-Walking Paddeln Ringen Surfen Tauchen Weitsprung',
+  'Ding im Haus':'Aschenbecher Bett Dusche Eimer Fernseher Gabel Herd Kissen Lampe Messer Nagel Pfanne Regal Sofa Tisch Waschmaschine Abfluss Besen Decke Eierbecher Fenster Gardine Hammer Kühlschrank Löffel Mixer Nachttisch Pinsel Radio Spiegel Teller Wecker Abfalleimer Badewanne Dose Eierkocher Föhn Glas Handtuch Kerze Locher Matratze Nudelholz Papierkorb Rollo Schere Topf Wanne'
 };
-function wjNorm(t){return String(t||'').trim().toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z]/g,'');}
+function wjLesezeit(n){return Math.max(WJ_AUF,n*WJ_LESEN);}
+// Akzente zählen zum Grundbuchstaben (Şerife → S, Çağla → C, Émile → E), sonst fiele der erste Buchstabe weg
+function wjNorm(t){return String(t||'').normalize('NFC').trim().toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
+  .replace(/ı/g,'i').replace(/ł/g,'l').replace(/ø/g,'o').replace(/đ/g,'d').normalize('NFD').replace(/[^a-z]/g,'');}
 function wjPasst(t,bu){const n=wjNorm(t);return n.length>=2&&n[0]===bu.toLowerCase();}
 // Wie viele andere Kinder der Runde zweifeln die Antwort von j in Kategorie k an? Jedes Kind zählt höchstens einmal.
 function wjZweifler(zweifel,j,k,ids){
@@ -84,16 +92,31 @@ const gWort={
   leiter(){const g=isHost?this.L:players['0'];return (g&&g.id==='wort'&&g.gen===this.gen)?g:null;},
   init(){
     this.gen=spielGen();this._ph='';this._r=0;this._ende=false;this._wahlSig='';this.eigen={r:0,ant:['','','',''],fertig:false,zw:[]};
+    if(typeof botWort==='function')botWort=wortBot;      // solo.js lädt später und ruft botWort
+    this._ab=null;this._ln=0;this._bu=[];this._info='';this._sek=0;
     if(isHost){const kat=(this._kat||WJ_VORWAHL).slice();   // Rückspiel: die letzte Auswahl ist vorgewählt
-      this.L={id:'wort',gen:this.gen,r:0,phase:'wahl',t:now(),pkt:{},kat,zeit:kat.length*WJ_JE_KAT,erst:1};publishG(this.L);}
+      this.L={id:'wort',gen:this.gen,r:0,phase:'wahl',t:now(),pkt:{},kat,zeit:kat.length*WJ_JE_KAT,erst:1};this.pub();}
     else this.senden();
     $('wj-kopf').textContent='';$('wj-info').textContent='Gleich geht es los …';
     $('wj-felder').innerHTML='';$('wj-pruef').innerHTML='';$('wj-fertig').style.display='none';
+    $('g-wort').dataset.ph='wahl';$('wj-mit').innerHTML='';$('wj-uhr').style.visibility='hidden';
     clearInterval(this.loop);this.loop=setInterval(()=>this.takt(),200);
   },
-  senden(){if(!isHost)publishG({id:'wort',gen:this.gen,...this.eigen});},
+  senden(){
+    if(!isHost)publishG({id:'wort',gen:this.gen,...this.eigen});
+    const L=this.leiter();if(L&&L.phase==='spiel')try{sessionStorage.setItem('wj_runde',JSON.stringify({t:L.t,gen:L.gen,ant:this.eigen.ant,fertig:this.eigen.fertig}));}catch(e){}
+  },
+  // Lädt ein Gerät mitten in der Runde neu, stehen seine Wörter wieder da (t = Beginn der Runde beim Gastgeber, also eindeutig)
+  gemerkt(L){try{const a=JSON.parse(sessionStorage.getItem('wj_runde'));return a&&a.t===L.t&&a.gen===L.gen&&Array.isArray(a.ant)?a:null;}catch(e){return null;}},
   takt(){if(isHost)this.leite();this.folge();},
+  // Uhr des Gastgebers auf diesem Gerät. Geht die eigene Uhr falsch (mehr als 5 s), hilft L.n; die kleinste Differenz ist die beste.
+  zeit(){return now()-(!isHost&&this._ab!=null&&Math.abs(this._ab)>5000?this._ab:0);},
+  uhrStellen(L){if(isHost||!L.n||L.n===this._ln)return;this._ln=L.n;const d=now()-L.n;if(this._ab==null||d<this._ab)this._ab=d;},
   // ── Host ──
+  pub(){this.L.n=now();publishG({...this.L});},
+  // Sind alle in dieser Phase so weit? Ältere Geräte melden kein ok, dann entscheidet die Zeit.
+  alleOk(ids){const p=this.L.phase,A=this.L.antw;   // wer erst beim Prüfen dazukommt, hat keinen Knopf und zählt nicht
+    return ids.filter(j=>p==='zu'||A&&Object.prototype.hasOwnProperty.call(A,j)).every(j=>{const b=this.beitrag(j);return !!b&&(b.ok===p||p==='zu'&&this.istFertig(j));});},
   beitrag(j){
     if(j===myJid)return this.eigen&&this.eigen.r===this.L.r?this.eigen:null;
     const g=players[j];return (g&&typeof g==='object'&&g.id==='wort'&&g.gen===this.gen&&g.r===this.L.r)?g:null;
@@ -111,36 +134,39 @@ const gWort={
   },
   leite(){
     const L=this.L;if(!L)return;const t=now();
+    if(L.phase!=='wahl'&&L.phase!=='ende'&&t-(L.n||0)>10000)this.pub();   // frische Uhr für Nachzügler
     let ids=[];try{ids=this.dabei();}catch(e){ids=[myJid];}
     if(L.phase==='spiel'){
       let alle=false;
       try{                                             // Gast-Zustände können falsch getypt sein: Zeitablauf greift immer
         this.festhalten(ids);
-        if(!L.stopp){const f=ids.find(j=>this.istFertig(j));if(f){L.stopp=t;L.stopper=f;publishG({...L});}}
+        if(!L.stopp){const f=ids.find(j=>this.istFertig(j));if(f){L.stopp=t;L.stopper=f;this.pub();}}
         alle=ids.every(j=>this.istFertig(j));
       }catch(e){clog('wort leite',e&&e.message);}
       const ende=L.stopp?L.stopp+WJ_NACH:L.t+wjZeit(L);
-      if(t>=ende||alle){L.phase='zu';L.t=t;publishG({...L});}
+      if(t>=ende||alle){L.phase='zu';L.t=t;this.pub();}
       return;
     }
     if(L.phase==='zu'){
       try{this.festhalten(ids);}catch(e){clog('wort leite',e&&e.message);}
-      if(t-L.t<=WJ_ZU)return;
+      if(t-L.t<=WJ_ZU&&!(t-L.t>=WJ_ZU_MIN&&this.alleOk(ids)))return;
       L.antw={};ids.forEach(j=>{let a=[];
         try{const b=this.beitrag(j),f=this._fest&&this._fest.a[j];a=f||(b&&Array.isArray(b.ant)?b.ant:[]);}catch(e){}
         L.antw[j]=L.kat.map((_,k)=>typeof a[k]==='string'?a[k].slice(0,24):'');});   // a = Stand beim Tipp
-      L.zw={};L.phase='pruef';L.t=t;publishG({...L});return;
+      L.zw={};L.phase='pruef';L.t=t;this.pub();return;
     }
     if(L.phase==='pruef'){
       try{
         const zw=this.zweifelSammeln(L,ids);
-        if(JSON.stringify(zw)!==JSON.stringify(L.zw)){L.zw=zw;publishG({...L});}
+        if(JSON.stringify(zw)!==JSON.stringify(L.zw)){L.zw=zw;this.pub();}
       }catch(e){clog('wort leite',e&&e.message);}
-      if(t-L.t>wjPruefZeit(L.kat.length)||L.weiter)this.werten();
+      // „Weiter“ des Gastgebers schneidet niemandem die Prüfung ab: Ohne die anderen gilt es erst nach der Lesezeit
+      const alle=t-L.t>500&&this.alleOk(ids),ich=this.eigen&&this.eigen.ok==='pruef'&&t-L.t>wjLesezeit(L.kat.length);
+      if(t-L.t>wjPruefZeit(L.kat.length)||L.weiter||alle||ich)this.werten();
       return;
     }
-    if(L.phase==='auf'&&t-L.t>5000){
-      if(L.r>=WJ_RUNDEN){L.phase='ende';publishG({...L});}else this.neueRunde();
+    if(L.phase==='auf'&&(t-L.t>(L.auf||WJ_AUF_ALT)||t-L.t>500&&this.alleOk(ids))){
+      if(L.r>=WJ_RUNDEN){L.phase='ende';this.pub();}else this.neueRunde();
     }
   },
   // v16.86 (Zero 17.12.: Felder einfrieren): Wer „Fertig!“ tippt, wird mit dem Stand gewertet, den der Gastgeber beim ersten
@@ -165,15 +191,15 @@ const gWort={
   neueRunde(){
     this._fest=null;                                   // Stand beim Tipp und „nicht fertig gesehen“ gelten je Runde
     const L=this.L;L.r++;L.phase='spiel';L.t=now();L.stopp=0;L.stopper=null;L.weiter=false;L.antw=null;L.zw={};L.erg=null;
-    let bu;do{bu=WJ_BUCHST[Math.floor(Math.random()*WJ_BUCHST.length)];}while(L.bu===bu);
-    L.bu=bu;L.zeit=L.kat.length*WJ_JE_KAT;           // v16.84: Kategorien wählt der Gastgeber vor Runde 1 (Phase 'wahl'), sie bleiben
-    publishG({...L});
+    const frei=[...WJ_BUCHST].filter(b=>!(this._bu||[]).includes(b)),bu=frei[Math.floor(Math.random()*frei.length)];   // jeder Buchstabe höchstens einmal je Partie
+    this._bu=[...(this._bu||[]),bu].slice(-WJ_RUNDEN);L.bu=bu;L.zeit=L.kat.length*WJ_JE_KAT;           // v16.84: Kategorien wählt der Gastgeber vor Runde 1 (Phase 'wahl'), sie bleiben
+    this.pub();
   },
   // v16.84: Gastgeber tippt Kategorien an (Reihenfolge wie WJ_KAT), „Los“ ab zwei
   wahlTipp(k){
     const L=this.L;if(!isHost||!L||L.phase!=='wahl'||!WJ_KAT.includes(k))return;
     const neu=L.kat.includes(k)?L.kat.filter(x=>x!==k):[...L.kat,k];
-    L.kat=WJ_KAT.filter(x=>neu.includes(x));L.zeit=L.kat.length*WJ_JE_KAT;publishG({...L});Klang.tipp();
+    L.kat=WJ_KAT.filter(x=>neu.includes(x));L.zeit=L.kat.length*WJ_JE_KAT;this.pub();Klang.tipp();
     this.wahlZeichnen(L);                              // sofort zeigen, nicht erst im nächsten Takt (Los-Knopf passt gleich)
   },
   los(){
@@ -184,16 +210,18 @@ const gWort={
     const L=this.L,ids=orderIds().filter(j=>L.antw&&Object.prototype.hasOwnProperty.call(L.antw,j));   // nur wer eingesammelt wurde
     const e=wjWerten(L.antw,L.bu,L.zw||{},ids,L.kat.length,L.stopp?L.stopper:null);   // v16.86: Regel für den Ersten
     ids.forEach(j=>{L.pkt[j]=(L.pkt[j]||0)+e.p[j];});
-    L.erg=e;L.phase='auf';L.t=now();publishG({...L});
+    L.erg=e;L.phase='auf';L.auf=wjLesezeit(L.kat.length);L.t=now();this.pub();
   },
   // ── alle ──
   folge(){
     const L=this.leiter();if(!L)return;
+    this.uhrStellen(L);
     const key=L.r+'/'+L.phase;
     if(key!==this._ph){this._ph=key;this.phaseNeu(L);}
     if(L.phase==='wahl')this.wahlZeichnen(L);
-    if(L.phase==='spiel')this.uhr(L);
-    if(L.phase==='pruef')this.pruefZeichnen(L);
+    if(L.phase==='spiel'){this.uhr(L);this.mitZeichnen(L);}
+    if(L.phase==='pruef'||L.phase==='auf'){this.pruefZeichnen(L,L.phase==='auf');
+      this.balken(L.t,L.phase==='pruef'?wjPruefZeit(L.kat.length):L.auf||WJ_AUF_ALT);}
   },
   // v16.84: Auswahl vor Runde 1. Alle sehen dieselbe Liste, nur der Gastgeber kann tippen.
   wahlZeichnen(L){
@@ -209,39 +237,58 @@ const gWort={
       +(isHost?'<button class="btn btn-c" id="wj-los" style="max-width:320px;margin-top:10px"'+(ok?'':' disabled')+'>Los ▶</button>':'');
     const b=$('wj-los');if(b)b.onclick=()=>this.los();
   },
+  // ok='pruef' heißt: Dieses Kind ist mit der Phase fertig. Gilt für die laufende Phase, die nächste löscht es.
+  okMelden(p){this.eigen.ok=p;this.senden();},
   phaseNeu(L){
     const ich=orderIds().includes(myJid);
+    $('g-wort').dataset.ph=L.phase;$('wj-uhr').style.visibility=['spiel','pruef','auf'].includes(L.phase)?'':'hidden';
+    if(L.phase!=='spiel'){$('wj-mit').innerHTML='';$('wj-fertig').style.display='none';clearInterval(this._roll);this._roll=0;}
+    if(this.eigen.ok)this.eigen.ok='';
+    // Beim Prüfen neu geladen: wieder in dieser Runde melden, sonst warten alle auf dieses Gerät
+    if((L.phase==='pruef'||L.phase==='auf')&&this.eigen.r!==L.r){this.eigen={r:L.r,ant:[],fertig:false,zw:[]};this.senden();}
     if(L.phase==='spiel'){
-      this.eigen={r:L.r,ant:L.kat.map(()=>''),fertig:false,zw:[]};this.senden();this._wahlSig='';
-      $('wj-kopf').innerHTML='Runde '+L.r+' von '+WJ_RUNDEN+': Buchstabe <b class="wjbu">'+L.bu+'</b>';
-      $('wj-pruef').innerHTML='';
+      const alt=this.gemerkt(L);
+      this.eigen={r:L.r,ant:L.kat.map((k,i)=>alt&&typeof alt.ant[i]==='string'?alt.ant[i]:''),fertig:!!alt&&alt.fertig===true,zw:[]};this.senden();this._wahlSig='';
+      $('wj-kopf').innerHTML='<b class="wjbu" id="wj-bu">'+L.bu+'</b><span>Runde '+L.r+' von '+WJ_RUNDEN+'</span>';
+      $('wj-pruef').innerHTML='';this._mitSig='';this._sek=0;
+      const zu=this.eigen.fertig?' disabled':'';
+      $('wj-felder').dataset.n=L.kat.length;
       $('wj-felder').innerHTML=L.kat.map((k,i)=>'<label class="wjfeld"><span>'+esc(k)+'</span>'
-        +'<input type="text" data-k="'+i+'" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="'+L.bu+' …"></label>').join('');
-      $('wj-felder').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{
-        if(this.eigen.fertig){inp.value=this.eigen.ant[+inp.dataset.k]||'';return;}   // v16.86: nach „Fertig!“ eingefroren
-        this.eigen.ant[+inp.dataset.k]=inp.value;clearTimeout(this._tipp);this._tipp=setTimeout(()=>this.senden(),400);
-        inp.classList.toggle('passt',wjPasst(inp.value,L.bu));});
-      $('wj-fertig').style.display=ich?'':'none';$('wj-fertig').disabled=false;
+        +'<input type="text" data-k="'+i+'" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="'+esc(this.eigen.ant[i])+'"'+zu+'>'
+        +'<i class="wjnein">Beginnt nicht mit '+L.bu+'</i></label>').join('');
+      const felder=[...$('wj-felder').querySelectorAll('input')];
+      const zeig=inp=>{inp.classList.toggle('passt',wjPasst(inp.value,L.bu));const n=wjNorm(inp.value);inp.classList.toggle('falsch',!!n&&n[0]!==L.bu.toLowerCase());};
+      felder.forEach((inp,i)=>{zeig(inp);
+        inp.oninput=()=>{
+          if(this.eigen.fertig){inp.value=this.eigen.ant[i]||'';return;}   // v16.86: nach „Fertig!“ eingefroren
+          this.eigen.ant[i]=inp.value;clearTimeout(this._tipp);this._tipp=setTimeout(()=>this.senden(),400);zeig(inp);this.fertigText(L);};
+        // Enter springt ins nächste leere Feld. Es tippt nie „Fertig!“: Das kostet mit einer Lücke die Runde.
+        inp.onkeydown=ev=>{if(ev.key!=='Enter')return;ev.preventDefault();
+          const f=felder.slice(i+1).concat(felder.slice(0,i)).find(x=>!x.value.trim());if(f)f.focus();else inp.blur();};});
+      $('wj-fertig').style.display=ich?'':'none';$('wj-fertig').disabled=this.eigen.fertig;this.fertigText(L);
+      this.buchstabe(L,felder);
+      if(felder[0]&&typeof matchMedia==='function'&&matchMedia('(hover:hover) and (pointer:fine)').matches)felder[0].focus();   // am PC gleich tippen
       Klang.countdown(true);
     }
     if(L.phase==='zu'){
       $('wj-felder').querySelectorAll('input').forEach(i=>i.disabled=true);
-      $('wj-fertig').style.display='none';
-      $('wj-info').textContent='✋ Stifte weg!';this.senden();Klang.tipp();
+      clearTimeout(this._tipp);$('wj-info').textContent='✋ Stifte weg!';this._info='';this.okMelden('zu');Klang.tipp();
     }
     if(L.phase==='pruef'){
       $('wj-felder').innerHTML='';
-      $('wj-info').innerHTML=(typeof soloMode!=='undefined'&&soloMode?'Prüfe die Antworten von '+esc(nameOf('bot'))+': ':'Prüft zusammen: ')
-        +'Gilt das? Tippe 👎 bei Antworten, die nicht passen.';
+      const n=orderIds().filter(j=>L.antw&&Object.prototype.hasOwnProperty.call(L.antw,j)).length;
+      $('wj-info').innerHTML=(typeof soloMode!=='undefined'&&soloMode?'Gelten die Wörter von '+esc(nameOf('bot'))+'? ':'Gelten die Wörter der anderen? ')
+        +'Tippe an, was nicht passt.'+(n>2?'<br>Ab <b>'+Math.ceil((n-1)/2)+'</b> Zweifeln ist ein Wort gestrichen.':'');
       if(typeof botMini==='function')botMini($('wj-info'));   // v16.65 Z66: Bot-Figur statt Emoji
       this._pruefSig='';
     }
     if(L.phase==='auf'){
-      this.pruefZeichnen(L,true);
-      const best=orderIds().map(j=>({j,p:(L.erg&&L.erg.p[j])||0})).sort((a,b)=>b.p-a.p)[0];
+      this._pruefSig='';this.pruefZeichnen(L,true);
+      const best=orderIds().map(j=>({j,p:(L.erg&&L.erg.p[j])||0})).sort((a,b)=>b.p-a.p||(b.j===myJid)-(a.j===myJid))[0];
       $('wj-info').innerHTML='Gesamtstand: '+this.stand(L);
-      if(best&&best.j===myJid)Klang.punkt();else Klang.tipp();
-      if(best)BotFig.punkt(best.j);
+      if(typeof botMini==='function')botMini($('wj-info'));
+      if(best&&best.p&&best.j===myJid)Klang.punkt();else Klang.tipp();
+      if(best&&best.p)BotFig.punkt(best.j);
     }
     if(L.phase==='ende'&&!this._ende){
       this._ende=true;clearInterval(this.loop);this.loop=0;
@@ -251,40 +298,91 @@ const gWort={
           st.map(x=>(x.j===myJid?'Du':nameOf(x.j))+': '+x.p).join(', '),L.gen);},600);
     }
   },
+  // Balken über den Feldern: voll = ganze Zeit; die letzten 10 s warm
+  balken(t0,dauer){
+    const rest=Math.max(0,t0+dauer-this.zeit());
+    $('wj-balken').style.transform='scaleX('+Math.min(1,rest/dauer).toFixed(3)+')';
+    $('wj-uhr').classList.toggle('knapp',rest<=10000);return Math.ceil(rest/1000);
+  },
   uhr(L){
-    const ende=L.stopp?L.stopp+WJ_NACH:L.t+wjZeit(L),rest=Math.max(0,Math.ceil((ende-now())/1000));
-    if(L.stopp&&L.erst){                               // v16.86: der Erste erfährt die Regel im Moment des Tippens
-      $('wj-info').innerHTML=L.stopper===myJid?'🏁 Du bist als Erstes fertig. Jetzt muss jedes Wort zählen.<br>Die anderen haben noch '+rest+' s.'
-        :'🏁 '+esc(nameOf(L.stopper))+' ist als Erstes fertig. Noch <b>'+rest+' s</b>!';
-      return;
-    }
-    $('wj-info').innerHTML=L.stopp?(L.stopper===myJid?'Du bist fertig! Die anderen haben noch '+rest+' s.':esc(nameOf(L.stopper))+' ist fertig — noch <b>'+rest+' s</b>!')
-      :'Finde zu jeder Kategorie ein Wort mit <b>'+L.bu+'</b>. Noch '+rest+' s.';
+    const rest=L.stopp?this.balken(L.stopp,WJ_NACH):this.balken(L.t,wjZeit(L));
+    if(rest!==this._sek){if(rest<=5&&rest>0&&this._sek&&!this.eigen.fertig)Klang.countdown(false);this._sek=rest;}
+    const satz=!L.stopp?(this.eigen.fertig?'Du bist fertig.':'Finde zu jeder Kategorie ein Wort.')
+      :L.stopper===myJid?(L.erst?'🏁 Du bist als Erstes fertig. Jetzt muss jedes Wort zählen.':'Du bist fertig!')
+      :(L.erst?'🏁 ':'')+esc(nameOf(L.stopper))+' ist '+(L.erst?'als Erstes ':'')+'fertig.';
+    const h='<b class="wjsek">Noch '+rest+' s</b> '+satz;
+    if(h!==this._info){this._info=h;$('wj-info').innerHTML=h;if(typeof botMini==='function')botMini($('wj-info'));}
+    if(!!L.stopp!==this._stoppText)this.fertigText(L);
+  },
+  // Der Knopf sagt vorher, was der Tipp bewirkt (Regel für den Ersten, Z89)
+  fertigText(L){
+    this._stoppText=!!L.stopp;
+    const fehlt=this.eigen.ant.filter(t=>!wjPasst(t,L.bu)).length;
+    $('wj-ftext').textContent=this.eigen.fertig?'Abgegeben':L.stopp?'Abgeben':!L.erst?'':fehlt?(fehlt===1?'1 Wort fehlt':fehlt+' Wörter fehlen')+', das gibt 0 Punkte':'Alles voll!';
+    $('wj-fertig').classList.toggle('voll',!fehlt&&!this.eigen.fertig);
+  },
+  // Der Buchstabe rollt kurz, dann steht er. Tippen geht die ganze Zeit.
+  buchstabe(L,felder){
+    const fest=()=>{clearInterval(this._roll);this._roll=0;const b=$('wj-bu');if(b){b.textContent=L.bu;b.classList.add('da');}felder.forEach(f=>f.placeholder=L.bu+' …');};
+    clearInterval(this._roll);this._roll=0;
+    if(this.zeit()-L.t>3000||typeof matchMedia!=='function'||matchMedia('(prefers-reduced-motion:reduce)').matches){fest();return;}
+    let n=0;this._roll=setInterval(()=>{const b=$('wj-bu');if(++n>11||!b){fest();return;}b.textContent=WJ_BUCHST[(n*5+L.bu.charCodeAt(0))%WJ_BUCHST.length];},70);
+  },
+  // Wie weit sind die anderen? Je Kategorie ein Punkt, ohne das Wort zu zeigen.
+  mitZeichnen(L){
+    const html=orderIds().filter(j=>j!==myJid).map(j=>{
+      const g=players[j],b=g&&g.id==='wort'&&g.gen===this.gen&&g.r===L.r?g:null;if(!b)return '';
+      const a=Array.isArray(b.ant)?b.ant:[];
+      return '<span class="wjmit"><span class="cd" style="background:'+colorOf(j)+'"></span><span class="nmk">'+esc(nameOf(j))+'</span>'
+        +'<span class="wjpkt">'+L.kat.map((k,i)=>'<i'+(wjPasst(a[i],L.bu)?' class="an"':'')+'></i>').join('')+'</span>'+(b.fertig===true?'🏁':'')+'</span>';}).join('');
+    if(html===this._mitSig)return;this._mitSig=html;$('wj-mit').innerHTML=html;if(typeof botMini==='function')botMini($('wj-mit'));
+  },
+  // Stand einer Zeile in der Prüfung: Zweifel, eigene Stimme, gestrichen?
+  zeile(L,ids,j,ki){
+    const z=wjZweifler(L.zw||{},j,ki,ids),mein=this.eigen.zw.includes(j+':'+ki),n1=ids.length-1,
+      zz=z+(mein&&!((L.zw||{})[j+':'+ki]||[]).includes(myJid)?1:0),raus=n1>0&&zz*2>=n1;   // eigene Stimme sofort zeigen
+    return {mein,raus,text:raus?'gestrichen':zz?'👎 '+zz+' von '+Math.ceil(n1/2):'',k:'wjant'+(j!==myJid&&ids.includes(myJid)?' wjzw':'')+(mein?' an':'')+(raus?' raus':'')};
   },
   pruefZeichnen(L,fertig){
     if(!L.antw)return;
     // Nur wer eingesammelt wurde, hat Zeilen. Wer in der Wertung beitritt, sieht die Liste ohne eigene Zeile (Befund 10).
-    const ids=orderIds().filter(j=>Object.prototype.hasOwnProperty.call(L.antw,j)),sig=JSON.stringify([L.zw,this.eigen.zw,fertig,L.erg&&L.erg.p]);
-    if(sig===this._pruefSig)return;this._pruefSig=sig;
+    const ids=orderIds().filter(j=>Object.prototype.hasOwnProperty.call(L.antw,j)),sig=JSON.stringify([L.r,ids,!!fertig]);
+    if(sig!==this._pruefSig){this._pruefSig=sig;this.pruefBauen(L,!!fertig,ids);}
+    // Danach nur noch ändern, was sich ändert: Ein Neubau unter dem Finger verschluckte den Tipp, wenn gerade ein anderes Kind zweifelte.
+    if(!fertig)$('wj-pruef').querySelectorAll('.wjant[data-z]').forEach(el=>{
+      const m=/^(.+):(\d+)$/.exec(el.dataset.z),x=this.zeile(L,ids,m[1],+m[2]);
+      if(el.className!==x.k){el.className=x.k;if(el.tagName==='BUTTON')el.setAttribute('aria-pressed',x.mein);}
+      const s=el.querySelector('.wjzwz');if(s.textContent!==x.text)s.textContent=x.text;});
+    this.weiterText(L,ids);
+  },
+  pruefBauen(L,fertig,ids){
     const ich=ids.includes(myJid);
     const erst=L.erst&&L.stopp?L.stopper:null,eg=fertig&&L.erg&&L.erg.erst&&L.erg.erst.j===erst?L.erg.erst:null;   // v16.86
     $('wj-pruef').innerHTML=this.erstZeile(L,erst,eg,fertig)
-      +'<div class="wjtab">'+L.kat.map((k,ki)=>'<div class="wjkat">'+esc(k)+'</div>'
-      +ids.map(j=>{const t=(L.antw[j]||[])[ki]||'',ok=wjPasst(t,L.bu),zw=wjZweifler(L.zw||{},j,ki,ids);
-        const meinZw=this.eigen.zw.includes(j+':'+ki),pk=fertig&&L.erg?(((L.erg.det||{})[j]||[])[ki]||0):null;
+      +'<div class="wjtab" data-n="'+L.kat.length+'">'+L.kat.map((k,ki)=>'<div class="wjkarte" style="--i:'+ki+'"><div class="wjkat">'+esc(k)+'</div>'
+      +ids.map(j=>{const t=(L.antw[j]||[])[ki]||'',ok=wjPasst(t,L.bu),pk=fertig&&L.erg?(((L.erg.det||{})[j]||[])[ki]||0):null;
         const pkRoh=eg&&j===erst&&eg.roh?eg.roh[ki]:pk;   // beim Ersten nur das wirklich gestrichene Wort durchstreichen
-        return '<div class="wjant'+(ok?'':' leer')+(pkRoh===0&&ok?' raus':'')+'"><span class="cd" style="background:'+colorOf(j)+'"></span>'
-          +(j===erst?'<span class="wjerst" title="Als Erstes fertig">🏁</span>':'')
+        const x=pk==null&&ok?this.zeile(L,ids,j,ki):null,tipp=!!x&&ich&&j!==myJid;
+        const kl=x?x.k:'wjant'+(ok?'':' leer')+(pkRoh===0&&ok?' raus':'')+(pk===10?' solo':'');
+        return '<'+(tipp?'button type="button" aria-pressed="'+x.mein+'"':'div')+' class="'+kl+'"'+(x?' data-z="'+esc(j)+':'+ki+'"':'')+'>'
+          +'<span class="cd" style="background:'+colorOf(j)+'"></span>'+(j===erst?'<span class="wjerst" title="Als Erstes fertig">🏁</span>':'')
           +'<span class="wjwort">'+(t?esc(t):'—')+'</span>'
-          +(pk!=null?'<b>+'+pk+'</b>':(ok&&ich&&j!==myJid?'<button type="button" class="wjzw'+(meinZw?' an':'')+'" data-z="'+j+':'+ki+'">👎'+(zw?' '+zw:'')+'</button>':(zw?'<span class="wjzwz">👎 '+zw+'</span>':'')))
-          +'</div>';}).join('')).join('')+'</div>'
+          +(pk!=null?(pkRoh===5?'<i class="wjdop">doppelt</i>':'')+'<b>+'+pk+'</b>':'<span class="wjzwz">'+(x?x.text:'')+'</span>')
+          +'</'+(tipp?'button':'div')+'>';}).join('')+'</div>').join('')+'</div>'
       +this.besonders(L,fertig,ids)
-      +(isHost&&!fertig?'<button class="btn btn-c" id="wj-weiter" style="max-width:320px;margin-top:10px">Weiter ▶</button>':'');
+      +(ich&&(isHost||L.n)?'<button class="btn btn-c" id="wj-weiter">Weiter ▶</button>':'');   // ein älterer Gastgeber (ohne L.n) liest ok nicht
     $('wj-pruef').querySelectorAll('.wjzw').forEach(b=>b.onclick=()=>{
-      const k=b.dataset.z,z=this.eigen.zw;
-      this.eigen.zw=z.includes(k)?z.filter(x=>x!==k):[...z,k];this.senden();Klang.tipp();
-      this._pruefSig='';this.pruefZeichnen(this.leiter());});
-    const w=$('wj-weiter');if(w)w.onclick=()=>{if(this.L)this.L.weiter=true;};
+      const k=b.dataset.z,z=this.eigen.zw,M=this.leiter();if(!M||M.phase!=='pruef')return;
+      this.eigen.zw=z.includes(k)?z.filter(x=>x!==k):[...z,k];this.senden();Klang.tipp();this.pruefZeichnen(M);});
+    const w=$('wj-weiter');if(w)w.onclick=()=>{const M=this.leiter();if(!M)return;this.okMelden(M.phase);Klang.tipp();this.pruefZeichnen(M,M.phase==='auf');};
+  },
+  // Knopf unten: „Weiter“, danach auf wen gewartet wird
+  weiterText(L,ids){
+    const w=$('wj-weiter');if(!w)return;
+    const mein=this.eigen.ok===L.phase;let t=L.phase==='pruef'?'Geprüft ▶':L.r>=WJ_RUNDEN?'Zum Ergebnis ▶':'Nächste Runde ▶';
+    if(mein){const f=ids.filter(j=>j!==myJid&&!(players[j]&&players[j].ok===L.phase)).map(nameOf);
+      t=f.length?'Warte auf '+f.slice(0,2).join(', ')+(f.length>2?' und '+(f.length-2)+' mehr':'')+' …':'Weiter …';}
+    if(w.textContent!==t)w.textContent=t;w.disabled=mein;
   },
   // v16.63 (Liste S11, Codex P2): Rückblick am Rundenende — die besonderen Antworten (gültig und nur einmal gefunden, 10 Punkte)
   besonders(L,fertig,ids){
@@ -307,18 +405,58 @@ const gWort={
     return '<div class="wjerstz'+(fertig&&eg&&eg.aus===0&&weg===0?' gut':'')+'">🏁 <span class="cd" style="background:'+colorOf(erst)+'"></span> '+satz+'</div>';
   },
   stand(L){
-    return orderIds().map(j=>({j,p:L.pkt[j]||0})).sort((a,b)=>b.p-a.p)
-      .map(x=>'<span class="cd" style="background:'+colorOf(x.j)+'"></span> '+(x.j===myJid?'Du':esc(nameOf(x.j)))+' '+x.p).join(', ');
+    return orderIds().map(j=>({j,p:L.pkt[j]||0,d:(L.erg&&L.erg.p[j])||0})).sort((a,b)=>b.p-a.p)
+      .map(x=>'<span class="wjst'+(x.j===myJid?' du':'')+'"><span class="cd" style="background:'+colorOf(x.j)+'"></span> '+(x.j===myJid?'Du':esc(nameOf(x.j)))+' <b>'+x.p+'</b>'+(x.d?' <i>+'+x.d+'</i>':'')+'</span>').join(' ');
   },
   fertig(){
     const L=this.leiter();if(!L||L.phase!=='spiel'||this.eigen.fertig)return;
     $('wj-felder').querySelectorAll('input').forEach(i=>{this.eigen.ant[+i.dataset.k]=i.value;i.disabled=true;});   // v16.86: Felder einfrieren
-    clearTimeout(this._tipp);this.eigen.fertig=true;$('wj-fertig').disabled=true;this.senden();Klang.richtig();
+    clearTimeout(this._tipp);this.eigen.fertig=true;$('wj-fertig').disabled=true;this.fertigText(L);this.senden();Klang.richtig();
   },
   onSnap(){},
   onLeave(){},
-  destroy(){clearInterval(this.loop);this.loop=0;clearTimeout(this._tipp);this._tipp=0;}   // nach dem Verlassen nichts mehr senden
+  destroy(){clearInterval(this.loop);this.loop=0;clearTimeout(this._tipp);this._tipp=0;clearInterval(this._roll);this._roll=0;}   // nach dem Verlassen nichts mehr senden
 };
+/* ── Bot (ersetzt botWort aus solo.js) ── Zeit je Wort in s, trifft (Anteil gefundener Wörter), patzt (Anteil Wörter aus der
+   falschen Kategorie, damit es beim Prüfen etwas zu finden gibt). Charakter wie im Kader: Kuno langsam und sicher, Flinka schnell und schlampig. */
+const WJ_BOT={1:{s:[8,14],trifft:.65,patzt:.25},2:{s:[9,14],trifft:.85,patzt:.05},3:{s:[4.5,8],trifft:.88,patzt:.15},4:{s:[7,11],trifft:.92,patzt:.05},5:{s:[6,9],trifft:.94,patzt:.05}};
+let WJ_LEX_NORM=null;
+function wjImLex(n,k){if(!WJ_LEX_NORM){WJ_LEX_NORM={};for(const x in WJ_LEX)WJ_LEX_NORM[x]=new Set(WJ_LEX[x].split(' ').map(wjNorm));}
+  return !!WJ_LEX_NORM[k]&&WJ_LEX_NORM[k].has(n);}
+// Gehört das Wort sicher in eine andere Kategorie? Vorname, Ding im Haus und die Paare rund ums Essen überschneiden sich, da schweigt er.
+function wjFremd(t,k){
+  const n=wjNorm(t);if(k==='Vorname'||k==='Ding im Haus'||wjImLex(n,k))return false;
+  const von=WJ_KAT.filter(x=>x!==k&&wjImLex(n,x));
+  return von.length>0&&von.every(x=>x!=='Vorname'&&!(k==='Essen & Trinken'&&(x==='Tier'||x==='Pflanze'))&&!(x==='Essen & Trinken'&&(k==='Tier'||k==='Pflanze')));
+}
+// Kein Wort: kein Vokal oder viermal derselbe Buchstabe (dreimal gibt es: Seeelefant, Schifffahrt)
+function wjUnsinn(t){const n=wjNorm(t);return !/[aeiouy]/.test(n)||/(.)\1{3}/.test(n);}
+function wortBot(t){
+  const m=botMerk,L=gWort.L;if(!L||!L.r)return;
+  const B=WJ_BOT[soloStufe]||WJ_BOT[2],pause=()=>botRnd(B.s[0]*1000,B.s[1]*1000);
+  const sag=x=>botUp({id:'wort',gen:L.gen,r:L.r,ant:m.wAnt.map(w=>w==='-'?'':w),fertig:m.wFertig,zw:m.wZw,ok:m.wOk,...x});
+  if(m.wR!==L.gen+'.'+L.r){m.wR=L.gen+'.'+L.r;m.wAnt=L.kat.map(()=>'');m.wFertig=false;m.wZw=[];m.wOk='';m.wNext=t+pause();sag();return;}
+  if(L.phase==='zu'){if(m.wOk!=='zu'){m.wOk='zu';sag();}return;}
+  if(L.phase==='auf'){if(m.wOk!=='auf'){m.wOk='auf';sag();}return;}
+  if(L.phase==='pruef'){                               // liest kurz, streicht Unsinn und Wörter aus der falschen Kategorie
+    if(m.wPr!==m.wR){m.wPr=m.wR;m.wNext=t+botRnd(1500,2800);return;}
+    if(m.wOk==='pruef'||t<m.wNext)return;
+    const a=(L.antw&&L.antw[myJid])||[];
+    m.wZw=L.kat.map((k,i)=>wjPasst(a[i],L.bu)&&(wjUnsinn(a[i])||wjFremd(a[i],k))?myJid+':'+i:'').filter(Boolean);
+    m.wOk='pruef';sag();return;
+  }
+  if(L.phase!=='spiel'||m.wFertig||t<m.wNext)return;
+  const k=m.wAnt.findIndex(x=>x==='');
+  if(k<0){                                             // v16.86: Als Erster nur ohne Lücke, sonst wartet er auf das Kind oder die Zeit
+    if(L.stopp||!m.wAnt.includes('-'))m.wFertig=true;else{m.wNext=t+1000;return;}
+  }else{
+    const von=kat=>WJ_LEX[kat].split(' ').filter(w=>wjPasst(w,L.bu)),wahl=a=>a[Math.floor(Math.random()*a.length)];
+    const falsch=Math.random()<B.patzt?[].concat(...WJ_KAT.map(von)).filter(w=>wjFremd(w,L.kat[k])):[];
+    const gut=Math.random()<B.trifft?von(L.kat[k]||''):[];
+    m.wAnt[k]=falsch.length?wahl(falsch):gut.length?wahl(gut):'-';m.wNext=t+pause();
+  }
+  sag();
+}
 $('wj-fertig').onclick=()=>gWort.fertig();
 
 registerGame('wort',gWort);

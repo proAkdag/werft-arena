@@ -204,7 +204,7 @@ function paarBotStart(){
 }
 function paarBotTick(){
   if(!paarBot||!game)return;
-  const f={pong:botPong,vier:botVier,mu:botMu,flotte:botFlotte,schach:botSchach,hockey:botHockey}[gameId];
+  const f={vier:botVier,mu:botMu,flotte:botFlotte,schach:schachBot,hockey:botHockey}[gameId];
   try{if(f)f(now());}catch(e){clog('Übungs-Bot:',e.message||e);}
 }
 function paarBotStop(freundlich){

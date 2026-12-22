@@ -1,0 +1,9 @@
+  /* ═══ Lichtspur · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
+  .trpunkte{display:inline-flex;gap:3px;margin-left:1px;vertical-align:middle}
+  .trpunkte i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+  .trpunkte i.an{box-shadow:0 0 7px rgba(255,255,255,.45)}
+  #s-play.buehne #tron-score .chip{min-width:106px;gap:5px;padding-left:10px;padding-right:10px}
+  .chip.trball{border-color:#ffd166}
+  /* quer: Hinweis links neben dem Feld statt auf dem Startplatz */
+  @media (orientation:landscape){#s-play.buehne #g-tron .bn-kurz{left:max(10px,env(safe-area-inset-left));right:auto;transform:none;width:calc((100vw - var(--fb))/2 - 22px);max-width:260px;text-align:left;font-size:15px;line-height:1.4;padding:8px}}
+  @media (orientation:portrait) and (min-width:600px){#s-play.buehne[data-bn="feld"] #g-tron .bn-kurz{bottom:126px}}   /* Tablet hochkant: unter dem Feld */

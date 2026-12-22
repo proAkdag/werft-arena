@@ -1,0 +1,115 @@
+  /* ═══ Malen und Raten · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══
+     #g-malen[data-art]: '' Kategorien · waehlt/wartet Wortwahl · maler · rater · fertig (hat es) · zeigen · galerie. Klasse .tast: eigene Tastatur */
+  #g-malen .malcv{background:#f7f3e8;border:0;box-shadow:0 10px 34px rgba(0,0,0,.45)}
+  #g-malen .malcv.malbar{box-shadow:0 0 0 3px var(--gold),0 10px 34px rgba(0,0,0,.45)}
+  #g-malen .malhinweis{white-space:nowrap;letter-spacing:0;word-spacing:-.22em;font-size:clamp(15px,calc(250px/(var(--n,10)*.52)),26px)}
+  #g-malen #mal-info{font-size:17px;color:var(--text)}
+  .malnah{color:var(--gold)}
+  .malzeit{display:flex;align-items:center;gap:10px;width:100%;max-width:440px}
+  .malzeit>span{flex:1;height:12px;border-radius:6px;background:rgba(125,141,176,.25);overflow:hidden}
+  .malzeit i{display:block;height:100%;border-radius:6px;background:var(--c);transform-origin:0 50%;transition:transform .25s linear}
+  .malzeit b{min-width:46px;text-align:right;font-size:18px;font-variant-numeric:tabular-nums}
+  .malzeit.knapp i{background:var(--gold)}.malzeit.knapp b{color:var(--gold)}
+  .malstand{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:100%;max-width:440px}
+  .mals{display:flex;align-items:center;gap:6px;min-width:0;padding:4px 9px;border-radius:10px;background:rgba(255,255,255,.05);font-size:15px;line-height:1.4}
+  .mals .cd{width:9px;height:9px;border-radius:50%;flex-shrink:0}.mals .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mals i{font-style:normal}.mals b{font-variant-numeric:tabular-nums}.mals em{font-style:normal;font-weight:900;color:#07101f;background:var(--gold);border-radius:7px;padding:0 5px;animation:plopp .35s}
+  .mals.hat{color:var(--ok);background:rgba(61,220,151,.14)}.mals.dran{box-shadow:inset 0 0 0 1.5px var(--gold)}
+  #g-malen .malz{font-size:15px}.malz.offen{opacity:.6}
+  #g-malen .malwerkzeug{flex-direction:column;gap:10px;width:100%;max-width:440px}
+  .malfarben{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;width:100%}.malreihe{display:flex;gap:7px;width:100%}
+  #s-play #g-malen .malwerkzeug button{width:auto;height:48px;min-width:44px;flex:1;display:flex;align-items:center;justify-content:center;font-weight:700;padding:0}
+  #g-malen .malwerkzeug .malradier{background:#f7f3e8;color:#20283a}
+  .maldick span{display:block;width:var(--d);height:var(--d);border-radius:50%;background:var(--text)}
+  #g-malen .malrate.wackelt{animation:malwack .32s}
+  @keyframes malwack{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}85%{transform:translateX(-3px)}}
+  .malknopf{display:flex;gap:12px;justify-content:center;flex-wrap:nowrap}.malknopf .btn{white-space:nowrap}.malknopf #mal-los{width:min(280px,50vw)}
+  .malruf{font-size:22px;font-weight:700;color:#20283a;text-align:center}
+  #g-malen[data-art=wartet] .malruf{font-size:clamp(22px,3.4vw,36px)}
+  /* Wortwahl und Auflösung liegen auf dem Papier */
+  #g-malen:is([data-art=waehlt],[data-art=wartet],[data-art=zeigen]) .malwahl{z-index:2;pointer-events:none;flex-direction:column;align-items:center;gap:14px}
+  #g-malen[data-art=waehlt] .malwahl .btn{pointer-events:auto;min-width:240px;background:#20283a;color:#fff;border:0}
+  #g-malen[data-art=zeigen] .malruf{padding:8px 22px;border-radius:999px;background:#20283a;color:#fff;animation:plopp .35s}
+  #g-malen[data-art=zeigen] .malruf b{color:var(--gold)}
+  #g-malen[data-art=zeigen] .malhinweis,#g-malen[data-art=waehlt] #mal-info{display:none}
+  #g-malen:is([data-art=waehlt],[data-art=wartet]) .malhinweis{display:none}
+  /* Galerie am Schluss */
+  #g-malen[data-art=galerie]>:not(#mal-gal,#mal-kopf){display:none!important}
+  .malgal{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;width:100%}
+  .malgal figure{background:#f7f3e8;border-radius:12px;padding:6px 6px 8px;color:#20283a;text-align:center;font-size:17px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:plopp .4s both}
+  .malgal figure:nth-child(2){animation-delay:.2s}#s-play.buehne>#g-malen>.malgal figure:nth-child(3){animation-delay:.4s}#s-play.buehne>#g-malen>.malgal figure:nth-child(n+4){animation-delay:.6s}
+  #s-play .malgal canvas{border:0;box-shadow:none;display:block;width:100%;height:auto;border-radius:8px}
+  /* eigene Tastatur */
+  .maltast{display:none}
+  .maltast>div{display:flex;gap:6px;justify-content:center}.maltast{flex-direction:column;gap:6px;width:100%}
+  .maltast button{flex:1;height:48px;min-width:44px;border-radius:10px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);font:700 21px inherit;font-size:21px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .maltast button.weit{flex:1.6}.maltast button.ok{flex:2.4;background:var(--a);color:#07101f;border:0}.maltast button.an{background:var(--gold);color:#07101f}
+  #g-malen.tast:is([data-art=wartet],[data-art=rater],[data-art=fertig]) .maltast{display:flex}
+  #g-malen.tast:is([data-art=wartet],[data-art=fertig]) .maltast{opacity:.3;pointer-events:none}
+  #g-malen.tast #mal-ok{display:none}
+
+  /* quer: Papier links, alles andere rechts, Tastatur unten über die ganze Breite */
+  @media (min-width:640px) and (orientation:landscape){
+    #s-play.buehne.buehne>#g-malen[data-art]:not([data-art=""],[data-art=galerie]):not([style*="display: none"]):not([style*="display:none"]){display:grid!important;grid-template-columns:auto minmax(250px,1fr);column-gap:18px;row-gap:0!important;align-content:center;justify-items:center;
+      grid-template-rows:repeat(9,auto) 1fr auto}
+    #s-play.buehne #g-malen{--mal-ab:86px;--mal-luft:10px}
+    #g-malen[data-art]:not([data-art=""],[data-art=galerie])>:not(.malcv,.malwahl,.maltast){margin-bottom:var(--mal-luft)}
+    #g-malen .maltast{margin-top:var(--mal-luft)}
+    #s-play.buehne #g-malen.tast:is([data-art=wartet],[data-art=rater],[data-art=fertig]){--mal-ab:234px}
+    #s-play.buehne>#g-malen>.malcv{grid-column:1;grid-row:1/span 10;align-self:center;width:min(calc(100vw - 300px),calc((100dvh - var(--mal-ab))*4/3))!important}
+    #g-malen:is([data-art=waehlt],[data-art=wartet],[data-art=zeigen])>.malwahl{grid-column:1!important;grid-row:1/span 10;align-self:center}
+    #g-malen[data-art=zeigen]>.malwahl{transform:translateY(calc(min((100vw - 300px)*.75,100dvh - var(--mal-ab))/2 - 42px))}
+    #s-play.buehne>#g-malen>.maltast{grid-column:1/-1;grid-row:11}
+    #s-play.buehne #g-malen{flex:0 0 auto;height:auto;margin:auto 0}
+    .malfarben{grid-template-columns:repeat(4,1fr)}
+    #s-play.buehne>#g-malen>.wjfelder{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));max-width:1060px}
+    .malstand:is([data-n="3"],[data-n="4"]){grid-template-columns:1fr}
+    /* Verlauf: nur so viel, wie neben das Papier passt; die neuesten bleiben */
+    #g-malen .malfeed{overflow:hidden;justify-content:flex-end;max-height:max(0px,calc(min((100vw - 300px)*.75,100dvh - var(--mal-ab)) - 360px))}
+    #g-malen[data-art=maler] .malfeed{max-height:max(0px,calc(100dvh - 650px))}
+    #s-play.buehne>#g-malen>.malgal{grid-template-columns:repeat(3,1fr);max-width:min(1100px,calc((100dvh - 190px)*2))}
+    #s-play.buehne>#g-malen>.malgal[data-n="1"]{grid-template-columns:1fr;max-width:calc((100dvh - 180px)*4/3)}
+    #s-play.buehne>#g-malen>.malgal[data-n="2"]{grid-template-columns:repeat(2,1fr);max-width:min(1100px,calc((100dvh - 150px)*2.6))}
+    #s-play.buehne>#g-malen>.malgal[data-n="3"]{max-width:min(1100px,calc((100dvh - 150px)*3.9))}
+    #s-play.buehne>#g-malen>.malgal[data-n="4"]{grid-template-columns:repeat(2,1fr);max-width:calc((100dvh - 190px)*1.33)}
+    #s-play.buehne>#g-malen>.malgal:is([data-n="7"],[data-n="8"]){grid-template-columns:repeat(4,1fr);max-width:min(1100px,calc((100dvh - 190px)*2.6))}
+  }
+  /* Kategorien brauchen keine zweite Spalte */
+  @media (min-width:640px) and (orientation:landscape){
+    #s-play.buehne.buehne>#g-malen:is([data-art=""],[data-art=galerie]):not([style*="display: none"]):not([style*="display:none"]){display:flex!important;justify-content:center;max-width:1000px}
+    #s-play.buehne.buehne>#g-malen[data-art=galerie]:not([style*="display: none"]){max-width:1100px}
+  }
+  /* hoch: Wortwahl und Auflösung über dem Papier */
+  @media (orientation:portrait),(max-width:639px){
+    #g-malen{position:relative}
+    #g-malen:is([data-art=waehlt],[data-art=wartet],[data-art=zeigen])>.malwahl{height:0;align-self:center;justify-content:flex-end;margin-top:-8px;overflow:visible;margin-bottom:0;transform:translateY(-36px)}
+    #g-malen:is([data-art=waehlt],[data-art=wartet])>.malwahl{transform:translateY(-24px)}
+    #g-malen[data-art=wartet]>.malwahl{transform:translateY(calc(min(94vw,778px)*-.34))}
+  }
+  /* Tablet hoch: oben Zeit und Hinweis, Papier, darunter zweispaltig */
+  @media (min-width:640px) and (orientation:portrait){
+    #s-play.buehne.buehne>#g-malen[data-art]:not([data-art=""],[data-art=galerie]):not([style*="display: none"]):not([style*="display:none"]){display:grid!important;grid-template-columns:1fr 1fr;gap:8px 16px!important;justify-items:center;align-items:center;align-content:center;max-width:810px}
+    #g-malen>:is(.malcv,.malstand,.maltast,.malwerkzeug,.malwahl){grid-column:1/-1;max-width:none!important}
+    #g-malen>.malhinweis{order:0}
+    #g-malen .malwerkzeug{display:grid!important;grid-template-columns:1fr 1fr;gap:7px 16px}#g-malen .malwerkzeug[style*="none"]{display:none!important}
+    .malfarben{grid-row:1/span 2}.malstand{grid-template-columns:repeat(4,1fr)}
+    #g-malen .malfeed{height:52px;overflow:hidden;justify-content:flex-end}#g-malen .malz:nth-last-child(n+2){display:none}
+    #g-malen>.malstand{order:1}#g-malen>.maltast{order:2}
+    .malgal:not([data-n="1"],[data-n="2"],[data-n="3"],[data-n="4"]){grid-template-columns:repeat(3,1fr)}
+  }
+  /* Handy hoch: Tipp-Feld über dem Bild, damit die Tastatur des Geräts das Bild freilässt */
+  @media (max-width:639px){
+    #g-malen>#mal-rate{order:-1}#g-malen>:is(#mal-kopf,#mal-hinweis,#mal-zeit){order:-2}#g-malen>#mal-info{order:-2}
+    #s-play #g-malen .malwerkzeug button{height:44px}#g-malen #mal-kopf:not(#g-malen[data-art=""] #mal-kopf){display:none}
+    #g-malen .malz:nth-last-child(n+3){display:none}.malgal{gap:6px}.malgal figure{font-size:14px;padding:4px}#g-malen[data-art=galerie] #mal-kopf{display:none}
+  }
+  /* Handy quer: wenig Höhe */
+  @media (orientation:landscape) and (max-height:500px){
+    #s-play.buehne #g-malen{--mal-ab:62px;--mal-luft:5px;font-size:14px}
+    #s-play.buehne #g-malen.tast:is([data-art=wartet],[data-art=rater],[data-art=fertig]){--mal-ab:212px}
+    .maltast button{height:44px}.maltast,.maltast>div{gap:4px}
+    #s-play.buehne #g-malen .malwerkzeug button{height:44px}
+    #g-malen[data-art] #mal-kopf{display:none}#g-malen .malfeed{display:none}
+    #g-malen:is([data-art=rater],[data-art=fertig],[data-art=maler],[data-art=wartet],[data-art=waehlt]) .malstand,#g-malen[data-art=maler] #mal-info{display:none}
+    .malfarben{grid-template-columns:repeat(6,1fr)}#g-malen #mal-hinweis{font-size:18px;min-height:24px}#g-malen .malwerkzeug{gap:7px}.malgal figure{font-size:14px;padding:4px}
+  }

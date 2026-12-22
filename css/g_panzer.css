@@ -2,3 +2,7 @@
 /* B3 (Betatest Antigravity, Phase 3): Mit Maus und feinem Zeiger schießen Klick und Leertaste; der große Feuer-Knopf
    kostet bei 1080 × 700 nur Platz. Gleiche Abfrage wie gPanzer.hinweis(), Touch behält den Knopf. */
 @media (hover: hover) and (pointer: fine){ #pz-feuer{display:none} }
+/* 22.12.: Stick und Feuer-Knopf liegen über zwei Feldecken. Steht dort ein Panzer oder eine Scheibe, werden sie durchsichtig (gPanzer.durch) */
+#pz-stick,#pz-feuer{transition:opacity .15s}
+#s-play.buehne #pz-feuer.pz-durch{opacity:.3}
+#s-play.buehne #pz-stick.pz-durch{opacity:.35}

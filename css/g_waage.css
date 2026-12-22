@@ -1,0 +1,5 @@
+  /* ═══ Frachtschiff · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
+  /* Abwurf breit: am iPad quer mit beiden Daumen zu erreichen; ein Druck ist sofort zu sehen */
+  #g-waage .wg-abwurf{width:clamp(150px,calc(100vw - 460px),620px);min-height:52px;user-select:none;-webkit-user-select:none;transition:transform .08s}
+  #g-waage .wg-abwurf.an:active{transform:scale(.97);background:#ffe19a}
+  @media (prefers-reduced-motion:reduce){#g-waage .wg-abwurf{transition:none}}
