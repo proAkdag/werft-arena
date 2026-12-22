@@ -18,22 +18,21 @@ const SCH_START='rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR';
 const SCH_GLYPH={K:'♔︎',Q:'♕︎',R:'♖︎',B:'♗︎',N:'♘︎',P:'♙︎',
   k:'♚︎',q:'♛︎',r:'♜︎',b:'♝︎',n:'♞︎',p:'♟︎'};
 const SCH_NJ=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-// v16.2 R2: Figuren als eigene SVG-Zeichnung (statt Schriftzeichen — die sahen je
-// Gerät anders aus und waren auf dem iPad klein/dünn). Weiß hell, Schwarz in Orange.
-const SCH_FORM={
-  P:'<circle cx="22.5" cy="13.5" r="5.6"/><path d="M17 20 H28 L25.8 23.2 Q26.2 30 31 34 H14 Q18.8 30 19.2 23.2 Z"/>',
-  R:'<path d="M12 9 h5 v4 h3.4 v-4 h4.2 v4 H28 v-4 h5 v9 l-3.4 3 v9.5 l2.9 3.5 H12.5 l2.9 -3.5 V21 L12 18 Z"/><path d="M15.6 21.2 H29.4" fill="none"/>',
-  B:'<circle cx="22.5" cy="7.6" r="2.6"/><path d="M22.5 10.8 C31.5 17 32 24.5 27 28.4 L29.6 34 H15.4 L18 28.4 C13 24.5 13.5 17 22.5 10.8 Z"/><path d="M25.6 16.4 L20.6 22.4 M18 28.4 H27" fill="none"/>',
-  N:'<path d="M14 34 C14 27.5 20.4 25.6 20.6 20.8 C17.6 21.6 16 24.6 13.2 24.2 C10.4 23.8 9.8 20.8 11.2 18.8 C13.6 15.4 14.2 12 18.2 10 L18.8 5.8 L22.8 8.8 C30 9.4 34.4 15.6 33.4 24 C33 28 32 31 32 34 Z"/><path d="M26.4 12.6 C30 15.8 30.6 20.4 29.8 25.6" fill="none"/><circle cx="18.4" cy="14.6" r="1.5" class="aug"/>',
-  Q:'<path d="M13.4 34 L9.2 15.6 L16 23 L18 11.4 L22.5 21.4 L27 11.4 L29 23 L35.8 15.6 L31.6 34 Z"/><circle cx="8.8" cy="13.4" r="2.5"/><circle cx="17.8" cy="8.9" r="2.5"/><circle cx="27.2" cy="8.9" r="2.5"/><circle cx="36.2" cy="13.4" r="2.5"/><path d="M14.2 29.6 H30.8" fill="none"/>',
-  K:'<path d="M20.9 3.6 H24.1 V6.6 H27.1 V9.8 H24.1 V14.5 H20.9 V9.8 H17.9 V6.6 H20.9 Z"/><path d="M22.5 13.8 C30.5 13.4 36 17.6 34.4 24 C33.6 27.6 31.8 30 31.4 34 H13.6 C13.2 30 11.4 27.6 10.6 24 C9 17.6 14.5 13.4 22.5 13.8 Z"/><path d="M14 29.6 H31 M22.5 17.6 V25.6 M18.6 21 H26.4" fill="none"/>'
-};
+// v16.100: Figuren, Brett und Tisch sind Bilder (sc_*.webp, gezeichnet von _werkzeug/schach_bilder.py). Schatten und Figur sind
+// zwei Ebenen: Beim Heben steigt die Figur, der Schatten bleibt auf dem Feld.
 function schFigur(pc){
   if(!pc||pc==='.')return '';
-  const w=schIsW(pc),f=SCH_FORM[pc.toUpperCase()];
-  return '<svg viewBox="3.2 2 38.6 38.6" class="schfig '+(w?'fw':'fb')+'" aria-label="'+SCH_GLYPH[pc]+'">'
-    +f+'<rect x="10.5" y="34" width="24" height="5.2" rx="2"/></svg>';
+  const w=schIsW(pc);
+  return '<span class="schfig '+(w?'fw':'fb')+'" role="img" aria-label="'+SCH_GLYPH[pc]+'"><i class="sch-s"></i><i class="sch-k f-'+(w?'w':'s')+pc.toUpperCase()+'"></i></span>';
 }
+function schBilder(){                                  // Bilder einmal als Klassen eintragen: So blitzt beim Zug nichts leer auf
+  if(typeof Image==='undefined'||!document.head||$('sch-bilder'))return;
+  const e=document.createElement('style'),u=n=>'{background-image:url('+Bild.src('sc_'+n)+')}';e.id='sch-bilder';
+  e.textContent=['w','s'].map(f=>[...'PNBRQK'].map(k=>'#g-schach .f-'+f+k+u(f+'_'+k)).join('')).join('')+'#g-schach .schboard'+u('brett')+'#g-schach::before'+u('tisch');
+  document.head.appendChild(e);
+}
+// Gewicht je Figur: schwere klingen tiefer und lauter
+const SCH_TON={P:[1.2,.6],N:[1.02,.75],B:[1.08,.7],R:[.9,.88],Q:[.86,.92],K:[.8,1]};
 const SCH_KJ=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 const schIsW=p=>p>='A'&&p<='Z';
 function schHash(st){const s=st.bd+(st.w?'w':'b')+st.cr+st.ep;let h=0;
@@ -238,7 +237,7 @@ const gSchach={
       d.onclick=()=>this.tap(parseInt(d.dataset.i));
       bo.appendChild(d);}
     brettTastatur(bo,8,'Schachbrett',i=>'Feld '+(i+1));   // v16.60 (U4)
-    this.ziehen(bo);
+    this.ziehen(bo);schBilder();
     publishG(this.lead()
       ?{id:'schach',gen:this.gen,rdy:0,mode:null,st:null,wj:this.whiteJid,bj:this.bj,cs:this.startMarke()}
       :{id:'schach',gen:this.gen,rdy:0,mode:null,st:null});
@@ -258,7 +257,7 @@ const gSchach={
   // Lokaler Neuanfang: Felder und Anzeige einer Partie, die noch nicht begonnen hat (aus init und beim Neustart des Leiters)
   frisch(){
     this.myRdy=false;this.goDone=false;this.endShown=false;
-    this.st=null;this.sel=-1;this.legal=[];this.pend=null;this.resignArm=0;this._sig=null;this.hinBis=0;this.weg=0;
+    this.st=null;this.sel=-1;this.legal=[];this.pend=null;this.resignArm=0;this._sig=null;this._ende=0;this.hinBis=0;this.weg=0;
     this.mode=null;this.ph='mode';
     ['sch-ready','sch-promo','sch-resign','sch-clocks','sch-zuege','sch-ruf'].forEach(id=>$(id).style.display='none');
     $('sch-resign').textContent='🏳 Aufgeben';
@@ -314,7 +313,7 @@ const gSchach={
     const lbl=SCH_MODES.find(x=>x[0]===this.mode);
     const sp=duellIds().includes(myJid);                // v16.9: Zuschauer werden nicht bereit
     $('sch-ready').style.display=sp?'block':'none';
-    $('sch-msg').textContent=(lbl?lbl[1].replace(/^\S+ /,''):'')+(sp?'. Du spielst '+(this.amW()?'Weiß und beginnst.':'Orange. '+nameOf(this.whiteJid)+' beginnt.'):', gleich geht es los …');
+    $('sch-msg').textContent=(lbl?lbl[1].replace(/^\S+ /,''):'')+(sp?'. Du spielst '+(this.amW()?'Weiß und beginnst.':'Schwarz. '+nameOf(this.whiteJid)+' beginnt.'):', gleich geht es los …');
     this.render();
   },
   ready(){
@@ -354,6 +353,7 @@ const gSchach={
     this.leisten();
     $('sch-resign').style.display=duellIds().includes(myJid)?'block':'none';   // v16.9
     this.render();
+    if(this.st.seq===1)this.aufbau();
   },
   leisten(){$('sch-clocks').style.display='contents';$('sch-zuege').style.display='';$('g-schach').classList.toggle('mituhr',this.mode>0);},
   hinweis(text){$('sch-msg').textContent=text;this.hinBis=performance.now()+2600;},
@@ -365,7 +365,7 @@ const gSchach={
     // Warum geht nichts? Schach, Fesselung oder verstellt. Der Grund steht da, die Figur schüttelt sich.
     const k=schKing(this.st.bd,this.st.w),schach=schAtt(this.st.bd,k,!this.st.w),fessel=schGen(this.st,true).some(x=>x.f===sq);
     this.hinweis(schach?'Dein König steht im Schach. Hilf ihm!':sq===k&&fessel?'Dort würde dein König geschlagen.':fessel?'Diese Figur schützt deinen König. Sie muss bleiben.':'Diese Figur ist eingesperrt.');
-    this.sel=-1;Klang.daneben();this.render();this.wackle(sq);if(schach)this.wackle(k);
+    this.sel=-1;this.ton('fest',sq);this.render();this.wackle(sq);if(schach)this.wackle(k);
     return false;
   },
   wackle(sq){const c=$('sch-board').children[this.flip(sq)],s=c&&c.querySelector('.schfig');
@@ -379,7 +379,7 @@ const gSchach={
     const sq=this.flip(di);
     if(this.sel>=0&&this.zieheNach(sq,false))return;
     const pc=this.st.bd[sq],vorher=this.sel;
-    if(pc!=='.'&&schIsW(pc)===this.st.w&&sq!==vorher){if(!this.waehle(sq))return;Klang.tipp();}
+    if(pc!=='.'&&schIsW(pc)===this.st.w&&sq!==vorher){if(!this.waehle(sq))return;this.ton('heben',sq,pc);}
     else{this.sel=-1;this.legal=[];}
     this.render();
   },
@@ -393,7 +393,7 @@ const gSchach={
   // Figur mit dem Finger oder der Maus ziehen. Ein kurzer Tipp bleibt ein Tipp (click am Feld).
   ziehen(bo){
     if(bo._zieh||!bo.addEventListener)return;bo._zieh=true;
-    const feld=e=>{const r=bo.getBoundingClientRect(),c=Math.floor((e.clientX-r.left)/r.width*8),z=Math.floor((e.clientY-r.top)/r.height*8);
+    const feld=e=>{const a=bo.children[0].getBoundingClientRect(),c=Math.floor((e.clientX-a.left)/a.width),z=Math.floor((e.clientY-a.top)/a.height);   // Feld oben links: der Rahmen zählt nicht mit
       return c<0||c>7||z<0||z>7?-1:z*8+c;};
     const ende=()=>{const Z=this.zieh;if(!Z)return;this.zieh=null;if(Z.svg)Z.svg.style.cssText='';if(Z.cell)Z.cell.classList.remove('sq-zieh');};
     bo.addEventListener('pointerdown',e=>{
@@ -406,13 +406,13 @@ const gSchach={
       const dx=e.clientX-Z.x,dy=e.clientY-Z.y;
       if(!Z.cell){if(dx*dx+dy*dy<81)return;
         if(this.sel!==Z.sq&&!this.waehle(Z.sq)){this.zieh=null;return;}
-        this.render();Z.cell=bo.children[Z.di];Z.svg=Z.cell.querySelector('.schfig');Z.cell.classList.add('sq-zieh');}
-      if(Z.svg)Z.svg.style.transform='translate('+dx+'px,'+dy+'px) scale(1.25)';
+        if(this.sel>=0)this.ton('heben',Z.sq,this.st.bd[Z.sq]);this.render();Z.cell=bo.children[Z.di];Z.svg=Z.cell.querySelector('.schfig');Z.cell.classList.add('sq-zieh');}
+      if(Z.svg)Z.svg.style.transform='translate('+dx+'px,'+dy+'px)';
       const t=feld(e);if(t!==Z.ueber){const C=bo.children;if(Z.ueber>=0)C[Z.ueber].classList.remove('sq-ueber');Z.ueber=t;
         if(t>=0&&this.legal.some(m=>m.t===this.flip(t)))C[t].classList.add('sq-ueber');}});
     const los=e=>{const Z=this.zieh;if(!Z||e.pointerId!==Z.id)return;const war=!!Z.cell,di=e.type==='pointerup'?feld(e):-1;ende();
       if(Z.ueber>=0)bo.children[Z.ueber].classList.remove('sq-ueber');
-      if(war&&this.dran()&&di>=0&&di!==Z.di&&!this.zieheNach(this.flip(di),true))Klang.daneben();};
+      if(war&&this.dran()&&di>=0&&di!==Z.di&&!this.zieheNach(this.flip(di),true))this.ton('fest',this.flip(di));};
     addEventListener('pointerup',los);addEventListener('pointercancel',los);
   },
   showPromo(){
@@ -463,7 +463,7 @@ const gSchach={
     const cb=!st.w&&run?Math.max(0,st.cb-el):st.cb;
     const uhr=(id,ms,an)=>{const s=Math.ceil(ms/1000),t=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),e=$(id);
       if(e._t===t)return;e._t=t;e.textContent=t;e.classList.toggle('knapp',ms<=20000);
-      if(an&&run&&s>0&&s<=10&&this.dran())Klang.countdown(false);};
+      if(an&&run&&s>0&&s<=10&&this.dran())Klang.fein('uhr',{hoehe:1+(10-s)*.03,sonst:()=>Klang.countdown(false)});};
     uhr('sch-zeitw',cw,st.w);uhr('sch-zeitb',cb,!st.w);
     if(run&&this.spieler()){
       const mein=st.w===this.amW(),rest=st.w?cw:cb,alt=el-(st.w?st.cw:st.cb);
@@ -492,10 +492,8 @@ const gSchach={
     const st=this.st,bd=st?st.bd:SCH_START;             // vor dem Start steht die Grundstellung da
     const chkSq=st&&!st.res&&schAtt(bd,schKing(bd,st.w),!st.w)?schKing(bd,st.w):-1;
     const neu=!!st&&this._sig!=null&&bd!==this._sig,schlag=neu&&(this._sig.match(/[^.]/g)||[]).length>(bd.match(/[^.]/g)||[]).length;
-    // v16.2: Zug hörbar (eigener wie fremder) — Schlagen klingt härter, Schach warnt
-    if(neu){
-      if(chkSq>=0)Klang.treffer(780);else if(schlag)Klang.treffer(420);else Klang.zug();
-      if(chkSq>=0||schlag)BotFig.punkt(st.w?this.bj:this.whiteJid);}
+    if(neu&&(chkSq>=0||schlag))BotFig.punkt(st.w?this.bj:this.whiteJid);
+    const alt=this._sig;
     if(st)this._sig=bd;
     const R=st&&st.res||'',verl=/^[Wat]./.test(R)||R==='B#'?(R==='W#'||R==='tW'||R==='aW'?schKing(bd,false):schKing(bd,true)):-1;
     const F={K:'König',Q:'Dame',R:'Turm',B:'Läufer',N:'Springer',P:'Bauer'};
@@ -513,18 +511,15 @@ const gSchach={
       else if(this.legal.some(m=>m.t===sq))cls+=(pc!=='.'||(st&&sq===st.ep&&bd[this.sel]&&bd[this.sel].toUpperCase()==='P'))?' sq-cap':' sq-can';
       if(cell.className!==cls)cell.className=cls;
       if(cell._sq!==sq||cell._apc!==pc){cell._sq=sq;cell._apc=pc;
-        if(cell.setAttribute)cell.setAttribute('aria-label',SCH_FELD(sq)+(pc==='.'?'':', '+F[pc.toUpperCase()]+(schIsW(pc)?' Weiß':' Orange')));
+        if(cell.setAttribute)cell.setAttribute('aria-label',SCH_FELD(sq)+(pc==='.'?'':', '+F[pc.toUpperCase()]+(schIsW(pc)?' Weiß':' Schwarz')));
         cell.dataset.l=di>55?'abcdefgh'[c]:'';}
     }
-    if(neu&&st.last){
-      if(!this.schnell){this.gleite(st.last[0],st.last[1]);
-        if(bd[st.last[1]].toUpperCase()==='K'&&Math.abs(st.last[1]-st.last[0])===2)   // Rochade: der Turm geht mit
-          st.last[1]>st.last[0]?this.gleite(st.last[0]+3,st.last[0]+1):this.gleite(st.last[0]-4,st.last[0]-1);}
-      if(schlag)this.blitz(st.last[1]);
-      if(chkSq>=0)this.ruf('Schach!');
-      this.schnell=false;}
-    if(neu&&R)this.ruf(R.endsWith('#')?'Schachmatt!':R[0]==='a'||R[0]==='t'?'':'Remis');
+    // Die Partie ist entschieden: Der Rest des Bretts tritt zurück, das Licht liegt auf dem gefallenen König
+    bo.classList.toggle('ende',verl>=0);
+    if(verl>=0&&bo.style.setProperty){const d=this.flip(verl);bo.style.setProperty('--mx',((d&7)+.5)/8*100+'%');bo.style.setProperty('--my',((d>>3)+.5)/8*100+'%');}
     this.karten();
+    if(neu&&st.last)this.zeigeZug(alt,st,chkSq,schlag);
+    if(R&&this._ende!==st.seq){this._ende=st.seq;if(verl>=0&&alt!=null)this.ton('fall',verl,'',{start:.66});}
     if(st&&this.ph==='play'&&!this.hinBis)this.text();
     if(R)$('sch-resign').style.display='none';
   },
@@ -534,16 +529,71 @@ const gSchach={
     $('sch-msg').textContent=st.res?'':this.dran()?(chk?'Schach! Rette deinen König.':'Du bist am Zug')
       :(this.spieler()?n+' denkt nach …':n+' ist am Zug')+(chk?' Schach!':'');
   },
-  // Eine Figur gleitet von ihrem alten Feld auf das neue
-  gleite(von,nach){
-    const bo=$('sch-board'),a=this.flip(von),b=this.flip(nach),c=bo.children[b],s=c&&c.querySelector&&c.querySelector('.schfig');
-    if(!s||!s.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-    const w=c.offsetWidth,dx=((a&7)-(b&7))*w,dy=((a>>3)-(b>>3))*w;
-    c.style.zIndex=3;
-    s.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:220,easing:'cubic-bezier(.3,.7,.3,1)'}).onfinish=()=>{c.style.zIndex='';};
+  // ── Bewegung und Ton. Reine Anzeige: Die Stellung steht schon, jede Regung läuft nebenher und sperrt nichts. ──
+  // Ton eines Feldes: links klingt links, je Figur ein anderes Gewicht
+  ton(name,sq,pc,o){
+    const g=SCH_TON[(pc||'').toUpperCase()]||[1,.85];
+    Klang.fein(name,Object.assign({hoehe:g[0],vol:g[1],streu:.025,pan:((this.flip(sq)&7)-3.5)/6,sonst:()=>name==='schlag'?Klang.treffer(420):Klang.zug()},o));
   },
-  blitz(sq){const c=$('sch-board').children[this.flip(sq)];if(!c||!c.animate)return;
-    c.animate([{backgroundColor:'#ffd166'},{backgroundColor:'#ff8a5f',offset:.4},{}],{duration:520,delay:120});},
+  feldEl(sq){return $('sch-board').children[this.flip(sq)];},
+  // Ein Zug: heben, tragen (Springer im Bogen), aufsetzen. Ton, Stauchen und das Wegstoßen der geschlagenen Figur im selben Moment.
+  zeigeZug(alt,st,chk,schlag){
+    const [von,nach]=st.last,war=alt[von],u=war.toUpperCase(),gefuehrt=this.schnell;this.schnell=false;
+    const weit=Math.hypot((von&7)-(nach&7),(von>>3)-(nach>>3)),T=gefuehrt||SAFT_RUHIG?0:Math.min(300,170+weit*18);
+    this.gleite(von,nach,T,u==='N'?.42:.16);
+    if(schlag){
+      const opfer=alt[nach]!=='.'?nach:(von&56)|(nach&7);   // en passant: das Opfer steht neben dem Ziel
+      this.ton('schlag',nach,war,{start:T/1000});this.stoss(opfer,alt[opfer],T,nach);
+    }else this.ton('zug',nach,war,{start:T/1000});
+    if(u==='K'&&Math.abs(nach-von)===2){                // Rochade: der Turm geht mit und setzt kurz danach auf
+      const [a,b]=nach>von?[von+3,von+1]:[von-4,von-1];this.gleite(a,b,T+110,.3);this.ton('zug',b,'R',{start:(T+110)/1000,ab:0});}
+    if(war!==st.bd[nach]&&T){                           // Umwandlung: Bis zum Aufsetzen sieht man noch den Bauern
+      const k=this.feldEl(nach).querySelector('.sch-k'),neu=k.className;k.className='sch-k f-'+(schIsW(war)?'w':'s')+'P';setTimeout(()=>{k.className=neu;},T);}
+    const danach=f=>T?setTimeout(()=>{if(game===gSchach&&this.st&&this.st.bd===st.bd)f();},T):f();
+    danach(()=>{
+      this.ruf(st.res?(st.res.endsWith('#')?'Schachmatt!':'at'.includes(st.res[0])?'':'Remis'):chk>=0?'Schach!':'');
+      if(schlag)Regung.unruhe($('sch-board'),3);
+      if(war!==st.bd[nach]){this.ton('krone',nach);const f=this.feldEl(nach).querySelector('.schfig');Regung.los(f,'hell',{dauer:700});Regung.funken(f,{n:14,farben:['#f6d58a','#fff3d0','#d9a94e'],dauer:700});}
+      if(chk>=0||st.res.endsWith('#')){this.ton('schach',chk>=0?chk:schKing(st.bd,st.w),'',{start:.07});
+        const k=this.feldEl(schKing(st.bd,st.w));this.welle(k);if(!st.res)Regung.los(k.querySelector('.schfig'),'nein');}
+    });
+  },
+  gleite(von,nach,T,hoch){
+    const a=this.flip(von),b=this.flip(nach),c=this.feldEl(nach),f=c&&c.querySelector&&c.querySelector('.schfig');
+    if(!f||!f.animate||SAFT_RUHIG)return;
+    const k=f.querySelector('.sch-k'),sch=f.querySelector('.sch-s'),w=c.offsetWidth,dx=((a&7)-(b&7))*w,dy=((a>>3)-(b>>3))*w,D=T+150,t=T/D;
+    c.style.zIndex=4;const weg=()=>{c.style.zIndex='';};
+    if(T)f.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:T,easing:'cubic-bezier(.45,.05,.35,1)'});
+    // Aufsetzen: kurz stauchen, einmal nachfedern
+    const setz=[{transform:'scale(1.09,.9)',offset:t,easing:'ease-out'},{transform:'scale(.975,1.03)',offset:t+(1-t)*.55},{transform:'none'}];
+    const an=k.animate(T?[{transform:'none',easing:'ease-out'},{transform:'translateY('+-hoch*100+'%) scale(1.09)',offset:t*.5,easing:'ease-in'},...setz]:
+      [{transform:'translateY(-9%) scale(1.12)',easing:'ease-in'},{transform:'scale(1.09,.9)',offset:.3,easing:'ease-out'},{transform:'scale(.975,1.03)',offset:.65},{transform:'none'}],{duration:T?D:190});
+    an.onfinish=weg;an.oncancel=weg;
+    if(T)sch.animate([{transform:'none',opacity:1},{transform:'translate('+hoch*60+'%,'+hoch*22+'%) scale(1.2)',opacity:.55,offset:t*.5},{transform:'none',opacity:1,offset:t},{transform:'none',opacity:1}],{duration:D});
+  },
+  // Die geschlagene Figur bleibt stehen, bis der Schlag sitzt, kippt dann und fliegt zur Beute auf der Karte des Schlagenden
+  stoss(sq,pc,T,nach){
+    const c=this.feldEl(sq),weiss=schIsW(pc),tray=$('sch-weg'+(weiss?'b':'w')),ziel=tray&&tray.querySelectorAll?[...tray.querySelectorAll('.schfig')].find(e=>e.innerHTML===(schFigur(pc).match(/<i.*<\/i>/)||[])[0]):null;
+    if(!c||!c.animate||SAFT_RUHIG)return;
+    const g=document.createElement('div');g.className='sch-geist';g.innerHTML=schFigur(pc);c.appendChild(g);
+    const a=c.getBoundingClientRect(),z=(ziel||tray).getBoundingClientRect(),D=T+560,t=T/D,w=a.width,re=z.left>a.left?1:-1;
+    const dx=(ziel?z.left+z.width/2:z.left+20)-a.left-w/2,dy=z.top+z.height/2-a.top-w/2,kl=ziel?Math.max(.2,z.width/w):.3;
+    const da=z.width>0,fort=()=>g.remove();
+    const an=g.animate([{transform:'none',offset:0},{transform:'none',offset:t,easing:'cubic-bezier(.1,.7,.4,1)'},
+      {transform:'translate('+re*w*.55+'px,'+-w*.4+'px) rotate('+re*70+'deg)',offset:t+(1-t)*.34,easing:'cubic-bezier(.5,0,.5,1)'},
+      {transform:da?'translate('+dx+'px,'+dy+'px) rotate('+re*360+'deg) scale('+kl+')':'translate('+re*w*.8+'px,0) rotate('+re*120+'deg) scale(.6)',opacity:da?1:0}],{duration:D,fill:'both'});
+    an.onfinish=fort;an.oncancel=fort;c.style.zIndex=5;setTimeout(()=>{if(c.style.zIndex==='5')c.style.zIndex='';},D);
+    if(ziel&&da)ziel.animate([{opacity:0},{opacity:0,offset:.97},{opacity:1}],{duration:D});
+    setTimeout(()=>{if(game===gSchach)Regung.funken(this.feldEl(nach),{n:7,farben:weiss?['#efe2c8','#d9c39a','#fffaf0']:['#4b3830','#7a5a45','#2b1b14'],eckig:true,weite:w*.75,dauer:420});},T);
+  },
+  welle(c){                                            // ein Ring läuft vom bedrohten König nach außen
+    if(!c||!c.animate||SAFT_RUHIG)return;const e=document.createElement('div');e.className='sch-ring';c.appendChild(e);
+    const w=()=>e.remove(),a=e.animate([{transform:'scale(.5)',opacity:.95},{transform:'scale(2.1)',opacity:0}],{duration:640,easing:'cubic-bezier(.1,.6,.3,1)'});a.onfinish=w;a.oncancel=w;},
+  aufbau(){                                            // Partiebeginn: Die Figuren werden Reihe für Reihe hingestellt
+    if(SAFT_RUHIG||typeof Element==='undefined')return;
+    [...$('sch-board').children].forEach((c,di)=>{const k=c.querySelector('.sch-k');if(!k||!k.animate)return;
+      k.animate([{transform:'translateY(-38%)',opacity:0},{transform:'none',opacity:1,offset:.6,easing:'ease-out'},{transform:'scale(1.06,.93)',offset:.76},{transform:'none',opacity:1}],{duration:300,delay:(di&7)*34+((di>>3)%5)*16,easing:'ease-in',fill:'backwards'});});
+    Klang.fein('aufbau',{sonst:()=>Klang.zug()});},
   ruf(text){const e=$('sch-ruf');if(!text||!e.animate)return;e.textContent=text;e.style.display='';clearTimeout(this.rufT);
     e.animate([{opacity:0,scale:.6},{opacity:1,scale:1.08,offset:.18},{opacity:1,scale:1,offset:.7},{opacity:0,scale:1}],{duration:1150});
     this.rufT=setTimeout(()=>{e.style.display='none';},1120);},

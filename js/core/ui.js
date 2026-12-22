@@ -41,7 +41,7 @@ function startGame(g,fromRemote){
   $('overlay').classList.remove('active');
   Sym.text($('btn-rematch'),'🔁 Rückspiel!');
   Object.keys(GAMES).forEach(k=>$('g-'+k).style.display='none');   // v11: Registry statt Handliste — neue Spiele brauchen diese Stelle nicht mehr
-  $('g-'+g).style.display='flex';buehneSetzen(G.buehne);
+  $('g-'+g).style.display='flex';buehneSetzen(G.buehne);Klang.fachSetzen(g);Regung.leeren();Saft.messen();
   $('ph-mid').textContent=G.title;
   renderChips('play-chips');
   show('play');
@@ -193,7 +193,7 @@ function soloSiegAusErgebnis(title,erg){
 function showOverlay(title,sub,btn,erg){
   const ov=$('overlay'),cl=ov&&ov.classList;if(!(cl&&typeof cl.contains==='function'&&cl.contains('active')))ovZaehler++;
   const e=ergebnisNorm(title,erg);
-  if(e.art==='sieg'||e.art==='bestmarke'||/Rekord|geschafft/i.test(title))Klang.sieg();else Klang.ende();   // v16.2: Endmoment hörbar (weich, nie beschämend)
+  if(e.art==='sieg'||e.art==='bestmarke'||/Rekord|geschafft/i.test(title)){Klang.sieg();if(gameId!=='koop'&&(e.art!=='sieg'||!e.gewinner.length||e.gewinner.includes(myJid)))Regung.konfetti();}else Klang.ende();   // v16.2: Endmoment hörbar (weich, nie beschämend)
   Scorm.abschluss();                                   // v16.6: ein zu Ende gespieltes Spiel = „abgeschlossen“ im LMS
   Sym.text($('ov-title'),title);$('ov-sub').textContent=sub;   // v16.60 (U1): Präfix-Emoji → Symbol (Logik liest erg, nicht den Titel)
   ovFigur(title,e);ovSpruch(title,e);botMini($('ov-title'));botMini($('ov-sub'));   // v16.63 Z66: Bot-Figur statt Emoji

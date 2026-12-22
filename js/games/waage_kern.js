@@ -38,28 +38,38 @@ const WG_STAGES=[
   {nr:4,name:'Groß-Frachter', anzahl:10,duenung:2.0,maxG:3,breit:2,hoch:2,deckHalb:267,tempo:200,gradProM:1.4,maxKipp:22},
   {nr:5,name:'Werft-Riese',   anzahl:12,duenung:2.6,maxG:3,breit:3,hoch:2,deckHalb:267,tempo:230,gradProM:1.4,maxKipp:22}
 ];
+// Regel 3 (v16.101, Zero 22.12.: „es ist noch zu einfach, in die Mitte sollen keine Kisten gelegt werden können“): In der Mitte steht das
+// Deckshaus. mitte: s halbe Breite, h Höhe des Firsts über Deck, k Dachneigung. Was darauf fällt, rutscht mit WG_DACH_V zur Seite ab, an der
+// Wand prallt es ab. Dazu zählt der Zufall ganz: Regel 2 zog nur aus der unteren Hälfte, darum gab es nie Gewicht 3.
+// Regel 2 (bis v16.100) bleibt für Räume mit einem älteren Gerät: st.rg fehlt, alles rechnet wie bisher.
+const WG_REGEL=3,WG_REGEL_AB=16101,WG_DACH_V=90;
+// gradProM ist kleiner als in Regel 2, weil jede Kiste jetzt weiter außen liegt und schwerer sein kann; eingestellt mit _tests/waage_mensch_sim.js
+const WG_STAGES3=WG_STAGES.map((s,i)=>({...s,gradProM:[1.2,1.1,1.1,1.0,1.0][i],mitte:{s:26,h:66,k:0.5}}));
+// Dachhöhe unter einer Kiste der Breite w bei x (Kante, die dem First am nächsten ist), sonst -1
+function wgDach(M,x,w){const a=Math.max(0,Math.abs(x)-w/2);return a<M.s-0.5?M.h-M.k*a:-1;}
+function wgRng3(seed){let s=(seed*2654435761>>>0)||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 
 function wgRng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s>>>=0;return s/4294967296;};}
-function waageStage(level){return WG_STAGES[Math.max(0,Math.min(WG_STAGES.length-1,(level||1)-1))];}
+function waageStage(level,rg){return (rg===3?WG_STAGES3:WG_STAGES)[Math.max(0,Math.min(WG_STAGES.length-1,(level||1)-1))];}
 // Winkel in Grad; Taylor-Polynom, für |Winkel| < 60° genauer als 1e-6. Nur Grundrechenarten (bitgleich je Browser).
 function wgSin(deg){const r=deg*0.017453292519943295,r2=r*r;return r*(1-r2/6*(1-r2/20*(1-r2/42*(1-r2/72))));}
 function wgCos(deg){const r=deg*0.017453292519943295,r2=r*r;return 1-r2/2*(1-r2/12*(1-r2/30*(1-r2/56)));}
 // Dünung: glatte Welle aus Parabelbögen, Periode 240 Ticks (4 s)
 function wgWelle(tk,amp){const q=tk/240,u=q-Math.floor(q),v=u<0.5?u*2:(u-0.5)*2,h=4*v*(1-v);return amp*(u<0.5?h:-h);}
 
-function waageKistenListe(level,seed){
-  const cfg=waageStage(level),rnd=wgRng(seed+level*173),rollen=Array(cfg.anzahl).fill('norm');
+function waageKistenListe(level,seed,rg){
+  const cfg=waageStage(level,rg),rnd=(rg===3?wgRng3:wgRng)(seed+level*173),rollen=Array(cfg.anzahl).fill('norm');
   let pos=1;for(let i=0;i<cfg.breit&&pos<cfg.anzahl-1;i++,pos+=2)rollen[pos]='breit';
   pos=2;for(let i=0;i<cfg.hoch&&pos<cfg.anzahl;i++,pos+=2){if(rollen[pos]==='norm')rollen[pos]='hoch';else if(pos+1<cfg.anzahl)rollen[pos+1]='hoch';}
   return rollen.map(typ=>({typ,g:typ==='norm'?1+Math.floor(rnd()*cfg.maxG):2+Math.floor(rnd()*2),
     span:typ==='breit'?2:1,hoch:typ==='hoch'?2:1}));  // span/hoch: nur für die Vorschau-Form
 }
 
-function waageNeu(ids,seed,startLevel){
+function waageNeu(ids,seed,startLevel,rg){
   const s=seed||Math.floor(Math.random()*1e9);
   const lvl=Math.max(1,Math.min(WG_STAGES.length,startLevel||1));
-  return{seed:s,ids:ids.slice(),level:lvl,turnIdx:0,drops:0,
-    kisten:[],queue:waageKistenListe(lvl,s),anker:{},
+  return{seed:s,...(rg===3?{rg:3}:{}),ids:ids.slice(),level:lvl,turnIdx:0,drops:0,
+    kisten:[],queue:waageKistenListe(lvl,s,rg),anker:{},
     verladen:0,gesamtVerladen:0,winkel:0,omega:0,tk:0,sim:null,verlorenIdx:-1,
     status:'spiel'};                                    // 'spiel' | 'schiff_voll' | 'gewonnen' | 'gekippt' | 'ueberbord'
 }
@@ -67,21 +77,21 @@ function waageKlon(st){return{...st,ids:st.ids.slice(),queue:st.queue.slice(),ki
 
 // Kran: reine Funktion der Ticks seit Zugbeginn. Fährt von einem Ende zum anderen und zurück, wendet an den Enden;
 // jeder zweite Zug beginnt auf der anderen Seite. x relativ zur Schiffsmitte (Feldpixel), vx in px/s.
-function waageKranR(level){return waageStage(level).deckHalb-12;}
+function waageKranR(level,rg){return waageStage(level,rg).deckHalb-12;}
 function waageKran(st,p){
-  const cfg=waageStage(st.level),R=waageKranR(st.level),per=4*R;
+  const cfg=waageStage(st.level,st.rg),R=waageKranR(st.level,st.rg),per=4*R;
   let d=p*cfg.tempo*WG_DT;d=d-Math.floor(d/per)*per;
   let x,vx;if(d<2*R){x=-R+d;vx=cfg.tempo;}else{x=R-(d-2*R);vx=-cfg.tempo;}
   if(st.drops%2===1){x=-x;vx=-vx;}
   return{x,vx};
 }
-function waageKranTicks(level){const cfg=waageStage(level);return Math.ceil(4*waageKranR(level)/(cfg.tempo*WG_DT));}
-function waageGesamtWinkel(st){return st.winkel+wgWelle(st.tk,waageStage(st.level).duenung);}
+function waageKranTicks(level,rg){const cfg=waageStage(level,rg);return Math.ceil(4*waageKranR(level,rg)/(cfg.tempo*WG_DT));}
+function waageGesamtWinkel(st){return st.winkel+wgWelle(st.tk,waageStage(st.level,st.rg).duenung);}
 
 // Höchste tragende Fläche unter Kiste i, deren Oberkante nicht über yMax liegt: Deck oder Kisten.
 // Liefert Oberkante, die Spanne aller Flächen auf dieser Höhe und deren mittlere Geschwindigkeit, sonst null.
-function wgStuetze(K,i,D,yMax){
-  const b=K[i];let top=null,l=0,r=0,vs=0,nv=0;
+function wgStuetze(K,i,D,yMax,M){
+  const b=K[i];let top=null,l=0,r=0,vs=0,nv=0,dach=false;
   if(b.x+b.w/2>-D+0.5&&b.x-b.w/2<D-0.5){top=0;l=-D;r=D;vs=0;nv=1;}
   for(let j=0;j<K.length;j++){
     if(j===i)continue;const o=K[j];if(o.flug)continue;
@@ -90,7 +100,8 @@ function wgStuetze(K,i,D,yMax){
     if(top===null||t>top+0.01){top=t;l=o.x-o.w/2;r=o.x+o.w/2;vs=o.vist||0;nv=1;}
     else if(t>=top-0.01){if(o.x-o.w/2<l)l=o.x-o.w/2;if(o.x+o.w/2>r)r=o.x+o.w/2;vs+=o.vist||0;nv++;}
   }
-  return top===null?null:{top,l,r,v:vs/nv};
+  if(M){const h=wgDach(M,b.x,b.w);if(h>=0&&h<=yMax+0.01&&(top===null||h>top+0.01)){top=h;l=0;r=-0.01;vs=0;nv=1;dach=true;}}   // First: rechts oder links hinunter, nie liegen bleiben
+  return top===null?null:{top,l,r,v:vs/nv,dach};
 }
 
 // Abwurf von Kind wer nach p Kran-Ticks. Prüft nur Zug und Zustand; liefert {x,vx} des Krans oder null.
@@ -112,7 +123,7 @@ function waageAbwurf(st,wer,p){
 // Ein Tick der Physik. Liefert 'lauf', 'ruhe' oder 'verloren'.
 function waageSchritt(st){
   if(!st.sim)return 'ruhe';
-  const cfg=waageStage(st.level),D=cfg.deckHalb,K=st.kisten;
+  const cfg=waageStage(st.level,st.rg),D=cfg.deckHalb,K=st.kisten,M=cfg.mitte;
   st.tk++;st.sim.t++;
   const tot=waageGesamtWinkel(st),sn=wgSin(tot),cs=wgCos(tot),gx=WG_G*sn,gy=WG_G*cs,dt=WG_DT;
   const ord=K.map((_,i)=>i).sort((a,b)=>(K[a].y-K[b].y)||(a-b));
@@ -120,10 +131,15 @@ function waageSchritt(st){
   for(const i of ord){
     const b=K[i];
     if(b.anker!=null){b.vx=0;b.vy=0;b.vist=0;b.flug=false;continue;}
-    const xAlt=b.x,yAlt=b.y,sup=wgStuetze(K,i,D,yAlt);
+    const xAlt=b.x,yAlt=b.y,sup=wgStuetze(K,i,D,yAlt,M);
     if(sup&&b.vy<=0&&yAlt-sup.top<0.5){                // liegt auf
       b.y=sup.top;b.vy=0;b.flug=false;
-      if(b.x<sup.l||b.x>sup.r){                        // Schwerpunkt über der Kante: rutscht ruhig seitlich ab (40 px/s); ein Beschleunigen
+      if(sup.dach){                                    // vom First hinunter; steht dort ein höherer Stapel im Weg, nach zehn Ticks zur anderen Seite
+        if(!b.ds)b.ds=b.x<0?-1:1;
+        b.dn=Math.abs(b.vist||0)<3?(b.dn||0)+1:0;
+        if(b.dn>10&&!b.dw&&Math.abs(b.x)<b.w/2){b.ds=-b.ds;b.dw=1;b.dn=0;}
+        b.vx=b.ds*WG_DACH_V;
+      }else if(b.x<sup.l||b.x>sup.r){                        // Schwerpunkt über der Kante: rutscht ruhig seitlich ab (40 px/s); ein Beschleunigen
         b.vx=(b.x<sup.l?-1:1)*40;                      // ließ Kisten über einer Lücke um 20 px hin und her wippen (Prüferbefund M1)
       }else{
         const rel=b.vx-sup.v;
@@ -139,7 +155,7 @@ function waageSchritt(st){
     }else{b.vx+=gx*dt;b.vy-=gy*dt;b.flug=true;}
     b.x+=b.vx*dt;b.y+=b.vy*dt;
     if(b.vy<0){                                        // Landung auf der höchsten Fläche, über der sie war
-      const s2=wgStuetze(K,i,D,yAlt);
+      const s2=wgStuetze(K,i,D,yAlt,M);
       if(s2&&b.y<=s2.top){
         b.y=s2.top;
         st.omega+=(b.x/WG_ARM)*b.g*(-b.vy/600)*0.05;   // der Aufschlag schaukelt das Schiff
@@ -158,6 +174,10 @@ function waageSchritt(st){
         if(o.anker!=null)b.vx=0;
         else{const v=(b.g*b.vx+o.g*o.vx)/(b.g+o.g);b.vx=v;o.vx=v;}
       }
+    }
+    if(M){                                             // Wand des Deckshauses
+      const h=wgDach(M,b.x,b.w);
+      if(h>=0&&b.y<h-1){const dir=b.x<0?-1:1;b.x=dir*(M.s+b.w/2);if(b.vx*dir<0)b.vx*=-0.3;}
     }
     if(b.y<-30){st.status='ueberbord';st.verlorenIdx=i;waageRuhe(st);return 'verloren';}
     b.vist=(b.x-xAlt)/dt;                             // tatsächliche Bewegung: trägt, was obenauf liegt
@@ -183,8 +203,8 @@ function waageSchritt(st){
 }
 // Ruhe: Lagen auf 1/16 px runden, Bewegung null, Ende des Schiffs feststellen
 function waageRuhe(st){
-  const K=st.kisten;
-  for(const b of K){b.x=Math.round(b.x*WG_Q)/WG_Q;b.y=Math.round(b.y*WG_Q)/WG_Q;b.vx=0;b.vy=0;b.vist=0;b.flug=false;}
+  const K=st.kisten,M=waageStage(st.level,st.rg).mitte;
+  for(const b of K){b.x=Math.round(b.x*WG_Q)/WG_Q;b.y=Math.round(b.y*WG_Q)/WG_Q;b.vx=0;b.vy=0;b.vist=0;b.flug=false;delete b.ds;delete b.dn;delete b.dw;}
   // Rundungsreste: seitlich überlappende Nachbarn auf dem 1/16-Raster auseinanderschieben (die freie, spätere Kiste weicht)
   for(let pass=0;pass<4;pass++){let fix=false;
     for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++){
@@ -193,6 +213,7 @@ function waageRuhe(st){
       const pen=(a.w+b.w)/2-Math.abs(a.x-b.x);if(pen<=0)continue;
       const m=b.anker==null?b:a,o=m===b?a:b,d=m.x<o.x||(m.x===o.x&&m===a)?-1:1;
       m.x=o.x+d*(Math.ceil(((a.w+b.w)/2)*WG_Q)/WG_Q);fix=true;}
+    if(M)for(const b of K){const h=wgDach(M,b.x,b.w);if(h>=0&&b.anker==null&&b.y<h-1&&Math.abs(b.x)<M.s+b.w/2-1/WG_Q){b.x=(b.x<0?-1:1)*(M.s+b.w/2);fix=true;}}
     if(!fix)break;}
   st.winkel=Math.round(st.winkel*1000)/1000;st.omega=0;st.sim=null;
   if(st.status==='spiel'&&!st.queue.length)st.status=st.level>=WG_STAGES.length?'gewonnen':'schiff_voll';
@@ -209,7 +230,7 @@ function waageAnkerSetzen(st,wer,i){st.kisten[i].anker=wer;st.anker[wer]=(st.ank
 function waageAnkern(st,wer,i){if(!waageKannAnkern(st,wer,i))return false;waageAnkerSetzen(st,wer,i);return true;}
 function waageNaechstesSchiff(st){
   st.level=Math.min(WG_STAGES.length,st.level+1);
-  st.kisten=[];st.queue=waageKistenListe(st.level,st.seed);st.anker={};
+  st.kisten=[];st.queue=waageKistenListe(st.level,st.seed,st.rg);st.anker={};
   st.verladen=0;st.winkel=0;st.omega=0;st.tk=0;st.sim=null;st.verlorenIdx=-1;st.status='spiel';
 }
 // Ruhelage kompakt (nur ganze Zahlen und Kennungen) und zurück
@@ -222,7 +243,7 @@ function waagePack(st,n){
 function waageEntpack(st,P){
   st.level=P.l;st.turnIdx=P.t;st.drops=P.d;st.verladen=P.v;st.gesamtVerladen=P.gv;st.status=P.s;
   st.winkel=P.w/1000;st.omega=0;st.tk=P.k;st.verlorenIdx=P.vi;st.anker={...(P.an||{})};st.sim=null;
-  st.queue=waageKistenListe(P.l,st.seed).slice(P.v);
+  st.queue=waageKistenListe(P.l,st.seed,st.rg).slice(P.v);
   st.kisten=(P.b||[]).map(a=>{const typ=WG_TYP_LISTE[a[2]]||'norm',T=WG_TYPEN[typ];
     return{x:a[0]/WG_Q,y:a[1]/WG_Q,w:T.w,h:T.h,g:a[3],typ,anker:a[4]<0?null:st.ids[a[4]],wer:st.ids[a[5]]||null,vx:0,vy:0,flug:false};});
 }
@@ -235,13 +256,13 @@ function waageBewerte(st,wer,p){
   const c=waageKlon(st);if(!waageAbwurf(c,wer,p))return 1e9;
   waageBisRuhe(c);
   if(c.status==='gekippt'||c.status==='ueberbord')return 1e6;
-  const cfg=waageStage(c.level);let s=Math.abs(c.winkel)/cfg.maxKipp*10;
+  const cfg=waageStage(c.level,c.rg);let s=Math.abs(c.winkel)/cfg.maxKipp*10;
   for(const b of c.kisten){const rand=cfg.deckHalb-(Math.abs(b.x)+b.w/2);if(rand<24)s+=(24-rand)*0.25;s+=b.y/24*0.4;}
   return s;
 }
 function waageBotZug(st,wer,profil,rnd,ab){
   rnd=rnd||Math.random;ab=Math.max(0,Math.floor(ab||0));profil=profil||{};
-  const per=Math.ceil(waageKranTicks(st.level)*(profil.spanne||1)),N=profil.proben||28,start=ab+8;
+  const per=Math.ceil(waageKranTicks(st.level,st.rg)*(profil.spanne||1)),N=profil.proben||28,start=ab+8;
   const kand=[];
   for(let i=0;i<N;i++){const p=start+Math.floor(i*per/N);kand.push({p,s:waageBewerte(st,wer,p)+0.6*i/N});}   // früher ist bei Gleichstand besser
   kand.sort((a,b)=>a.s-b.s||a.p-b.p);
@@ -254,7 +275,7 @@ function waageBotZug(st,wer,profil,rnd,ab){
 // Bot ankert gelegentlich: die liegende Kiste, die dem tiefen Rand am nächsten ist, wenn es eng wird
 function waageBotAnker(st,wer){
   if((st.anker[wer]||0)>=WG_ANKER||st.sim||st.status!=='spiel')return -1;
-  const cfg=waageStage(st.level),wk=st.winkel;let best=-1,bs=0;
+  const cfg=waageStage(st.level,st.rg),wk=st.winkel;let best=-1,bs=0;
   st.kisten.forEach((b,i)=>{if(b.anker!=null)return;
     const rand=cfg.deckHalb-(Math.abs(b.x)+b.w/2),tief=(b.x>0)===(wk>0)&&Math.abs(wk)>cfg.maxKipp*0.3;
     const s=(rand<30?30-rand:0)+(tief?Math.abs(b.x)/20:0);if(s>bs){bs=s;best=i;}});

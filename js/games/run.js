@@ -24,11 +24,35 @@ function runAufgabe(art){
 function runFolge(){
   return RUN_ETAPPEN.flatMap(E=>{const m=E.slice();for(let i=m.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[m[i],m[k]]=[m[k],m[i]];}return m;});
 }
+// Tonleiter der Serie: jede richtige Antwort eine Stufe höher (Halbtöne, fünf Töne je Oktave), oben bleibt sie stehen
+const RUN_LEITER=[0,2,4,7,9,12,14,16];
+// Hintergrund: Stadion am Abend, einmal gemalt. Oben Himmel und Ränge mit Zuschauern, unten Rasen in Mähstreifen.
+function runStadion(){
+  if(typeof Image==='undefined'||!document.head||$('run-stadion'))return;
+  const c=document.createElement('canvas');c.width=960;c.height=720;const x=c.getContext('2d');if(!x||!x.createLinearGradient)return;
+  const v=(y0,y1,...f)=>{const g=x.createLinearGradient(0,y0,0,y1);f.forEach((q,i)=>g.addColorStop(i/(f.length-1),q));return g;};
+  x.fillStyle=v(0,190,'#0c1533','#27315f','#6b4a6e');x.fillRect(0,0,960,190);
+  x.fillStyle=v(60,300,'#141c38','#0c1328');x.beginPath();x.moveTo(0,84);x.quadraticCurveTo(480,150,960,84);x.lineTo(960,300);x.lineTo(0,300);x.fill();
+  let s=7;const z=()=>(s=s*16807%2147483647)/2147483647,F=['#ffd166','#7fd8ff','#ff8fa3','#9be28f','#e9eefb','#c9a7ff'];
+  for(let r=0;r<13;r++)for(let i=0;i<150;i++){if(z()<.2)continue;
+    const px=i*6.5+(r%2)*3+z()*2,py=100+r*13+44*(1-Math.pow((px-480)/480,2));if(py>292)continue;
+    x.globalAlpha=.16+.3*z();x.fillStyle=F[Math.floor(z()*6)];x.beginPath();x.arc(px,py,2.1,0,7);x.fill();}
+  x.globalAlpha=1;x.fillStyle=v(288,720,'#1d5236','#123a29','#0a2119');x.fillRect(0,288,960,432);
+  for(let i=0;i<8;i+=2){x.fillStyle='rgba(255,255,255,.035)';x.beginPath();x.moveTo(480+(i-4)*90,288);x.lineTo(480+(i-3)*90,288);x.lineTo(480+(i-3)*260,720);x.lineTo(480+(i-4)*260,720);x.fill();}
+  x.fillStyle='rgba(255,255,255,.12)';x.fillRect(0,288,960,2);
+  for(const mx of [70,890]){                           // Flutlicht
+    const g=x.createRadialGradient(mx,34,4,mx,34,230);g.addColorStop(0,'rgba(255,246,214,.6)');g.addColorStop(.25,'rgba(255,240,196,.16)');g.addColorStop(1,'rgba(255,240,196,0)');x.fillStyle=g;x.fillRect(mx-230,0,460,270);
+}
+  x.fillStyle=v(0,720,'rgba(6,10,24,.22)','rgba(6,10,24,.12)','rgba(4,8,16,.5)');x.fillRect(0,0,960,720);
+  const e=document.createElement('style');e.id='run-stadion';e.textContent='#g-run::before{background-image:url('+c.toDataURL('image/jpeg',.82)+')}';document.head.appendChild(e);
+}
 const gRun={
   buehne:'form',title:'🏃 Blitzrechnen',usesReady:true,
   cur:null,start:0,done:false,ended:false,rg:0,myRdy:false,goDone:false,
   los:false,folge:[],stand:{},lzAlt:undefined,lzT:0,fehl:0,sperre:0,neuNach:false,spurt:0,sek:-1,raf:0,zuletzt:'',
+  serie:0,sah:{},vorDir:{},                            // nur Anzeige: richtige in Folge, zuletzt gesehener Stand je Kind, wer vor mir lag
   init(){
+    runStadion();this.serie=0;this.sah={};this.vorDir={};
     this.done=false;this.ended=false;this.start=now();
     this.rg++;this.myRdy=false;this.goDone=false;this.los=false;
     this.stand={};                                     // Gastgeber: weitester Stand je Kind in dieser Runde (merken)
@@ -91,7 +115,7 @@ const gRun={
     do{this.cur=runAufgabe(this.folge[c]||'×2');}while(this.cur.text===vorher);
     this.cur.schritt=c<RUN_GOAL-1&&this.rueckstand()>=RUN_WIND?2:1;this.fehl=0;
     this.zeige(this.cur.text,this.cur.schritt>1?'doppelt':'');
-    if(this.cur.schritt>1)this.melde('Rückenwind! Zählt doppelt.','var(--gold)');
+    if(this.cur.schritt>1){this.melde('Rückenwind! Zählt doppelt.','var(--gold)');this.wind();}
   },
   submit(){
     if(!this.goDone||this.done||this.ended||!this.cur||now()<this.sperre)return;   // v16.47 (Betatest A7): erst nach dem Start
@@ -101,15 +125,15 @@ const gRun={
       const g={...myG,c:Math.min(RUN_GOAL,(myG.c||0)+(this.cur.schritt||1)),lz:now()-this.start};
       i.value='';
       const rest=RUN_GOAL-g.c;
-      this.melde(rest>0&&rest<=5?'✓ Noch '+rest+'!':'✓','var(--ok)');Klang.richtig();BotFig.punkt(myJid);
+      this.serie=this.fehl?1:(this.serie||0)+1;this.treffer(this.cur,g.c>=RUN_GOAL);
+      this.melde(rest>0&&rest<=5?'✓ Noch '+rest+'!':this.serie%5===0?'✓ '+this.serie+' in Folge!':'✓','var(--ok)');BotFig.punkt(myJid);
       if(g.c>=RUN_GOAL){this.done=true;g.d=true;g.ms=now()-this.start;i.disabled=true;
         this.zeige('Im Ziel!','text');this.melde('🏁 '+this.sekunden(g.ms),'var(--a)');}
       publishG(g);
       this.renderBars();this.check();
       if(!this.done)this.naechste();
-      const pr=$('run-problem');if(pr){pr.classList.remove('plopp');void pr.offsetWidth;pr.classList.add('plopp');}   // v16.2
     }else{
-      Klang.daneben();this.fehl++;
+      this.fehl++;this.serie=0;this.renderBars();Klang.fein(this.fehl>1?'loesung':'daneben',{sonst:()=>Klang.daneben()});
       i.classList.remove('shake');void i.offsetWidth;i.classList.add('shake');
       i.value='';                                      // sofort leer: Was das Kind in der Pause tippt, gilt danach
       if(this.fehl>1){                                 // zweimal falsch: Lösung ansehen, dann eine neue Aufgabe derselben Art
@@ -139,11 +163,11 @@ const gRun={
     if((allein&&soloGeist)||!(isHost||(hg&&hg.es)))return;     // Geist: zu Ende laufen · älterer Gastgeber: alle rechnen fertig wie bisher
     if(!this.spurt){
       if(!roster.some(([j])=>{const g=this.gOf(j);return g&&g.d;}))return;
-      this.spurt=t;this.sek=-1;$('run-spurt').style.display='';if(!this.done)Klang.punkt();
+      this.spurt=t;this.sek=-1;$('run-spurt').style.display='';Klang.fein('glocke',{vol:this.done?.5:1,sonst:()=>Klang.punkt()});if(!this.done)Regung.los($('run-spurt'),'plopp');
     }
     const rest=this.spurt+RUN_SPURT-t,s=Math.max(0,Math.ceil(rest/1000));
     if(s!==this.sek){this.sek=s;$('run-spurt').textContent=this.done?'Die anderen haben noch '+s+' s':'Endspurt! Noch '+s+' s';
-      if(s<=5&&s>0&&!this.done)Klang.countdown(false);}
+      if(s<=5&&s>0&&!this.done){Klang.fein('tick',{hoehe:1+(5-s)*.06,streu:0,sonst:()=>Klang.countdown(false)});Regung.los($('run-spurt'),'puls',{dauer:300});}}
     if(rest<=0)$('run-input').disabled=true;
     // Der Gastgeber schließt kurz nach null (letzte Antworten sind noch unterwegs). Schläft sein Gerät, schließt jeder selbst.
     if(isHost?rest<-500:rest<-6000){if(isHost)publishG({...myG,zu:this.rg});this.schluss();}
@@ -195,7 +219,7 @@ const gRun={
       roster.forEach(([jid,name])=>{
         const me=jid===myJid,n=me?'Du':name,row=document.createElement('div');row.className='bar-row'+(me?' ich':'');row.dataset.j=jid;
         const kopf=jid==='bot'&&!(typeof soloGeist!=='undefined'&&soloGeist)&&typeof BotFig!=='undefined'&&BotFig.html(BotFig.name(),'laufbot')
-          ||'<b style="background:'+colorOf(jid)+'">'+esc((String(n).match(/[\p{L}\p{N}]/u)||['?'])[0].toUpperCase())+'</b>';
+          ||'<b style="background:'+colorOf(jid)+'">'+esc((String(n).match(/[\p{L}\p{N}]/u)||['?'])[0].toUpperCase())+'</b><i class="fuss"></i><i class="fuss zwei"></i>';
         row.innerHTML='<div class="bar-name" style="color:'+colorOf(jid)+'">'+esc(n)+'</div>'
           +'<div class="bar-track bahn"><div class="bar-fill" style="background:'+colorOf(jid)
           +';color:'+colorOf(jid)+'"><span class="laeufer">'+kopf+'</span></div></div>'
@@ -212,7 +236,54 @@ const gRun={
       row.querySelector('.bar-num').textContent=c;
       row.classList.toggle('angekommen',!!g.d&&!g.ab);
       row.classList.toggle('vorn',vorn>0&&c===vorn);
+      row.classList.toggle('heiss',jid===myJid&&this.serie>=5&&!g.d);
+      // Bewegung nur bei echtem Fortschritt: Der erste Blick auf einen Stand (Neuladen, Nachzügler) und doppelte Schnappschüsse bleiben still
+      const war=this.sah[jid],da=!!g.d&&!g.ab;this.sah[jid]=[c,da];
+      if(war&&this.goDone&&c>war[0])this.schritt(row,c-war[0]);
+      if(war&&!war[1]&&da&&this.goDone&&war[0]<RUN_GOAL)this.zielband(row,jid);
     });
+    this.ueberholt(el);
+  },
+  // ── Gefühl: Reine Anzeige, nichts davon wartet oder sperrt. Töne macht nur das eigene Kind, die anderen laufen leise. ──
+  treffer(auf,fertig){                                  // die gelöste Aufgabe fliegt zum eigenen Läufer, die nächste steht schon da
+    const pr=$('run-problem'),n=this.serie,st=RUN_LEITER[Math.min(RUN_LEITER.length-1,n-1)];
+    if(!fertig)Klang.fein(n%5===0?'serie':'richtig',{hoehe:Math.pow(2,(n%5===0?0:st)/12),streu:0,ab:0,vol:.85,sonst:()=>Klang.richtig()});
+    if(!Regung.geht(pr)||SAFT_RUHIG)return;
+    pr.animate([{transform:'translateX(26px) scale(.95)'},{transform:'none'}],{duration:170,easing:'cubic-bezier(.2,.9,.3,1)'});
+    $('run-input').animate([{backgroundColor:'#1f8f5f',boxShadow:'0 0 0 5px rgba(61,220,151,.45)'},{}],{duration:360,easing:'ease-out'});
+    const r=pr.getBoundingClientRect(),l=document.querySelector('#run-bars .ich .laeufer');if(!l||!r.width)return;const z=l.getBoundingClientRect(),y=r.top-r.height*.12;
+    const f=Regung.stueck('font:900 '+Math.round(r.height*.4)+'px/1 var(--mono,monospace);font-style:normal;white-space:nowrap;color:#7df0b8;text-shadow:0 2px 0 #06281a,0 0 12px rgba(61,220,151,.5)',
+      [{transform:'translate('+(r.left+r.width/2)+'px,'+y+'px) translate(-50%,-50%)',opacity:.95},{transform:'translate('+(r.left+r.width/2)+'px,'+(y-r.height*.3)+'px) translate(-50%,-50%) scale(1.04)',opacity:1,offset:.3},
+       {transform:'translate('+(z.left+z.width/2)+'px,'+(z.top+z.height/2)+'px) translate(-50%,-50%) scale(.22)',opacity:.2}],{duration:430,easing:'cubic-bezier(.4,.1,.5,1)'});
+    if(f)f.textContent=auf.text+' = '+auf.ans;
+    if(n%5===0&&!fertig)Regung.funken(l,{n:12});
+  },
+  schritt(row,n){                                       // Läufer spurtet: Füße, Neigung, Staub an der Ferse
+    const l=row.querySelector('.laeufer');if(!l||!Regung.geht(l)||SAFT_RUHIG)return;
+    row.classList.add('rennt');clearTimeout(row._r);row._r=setTimeout(()=>row.classList.remove('rennt'),460);
+    l.animate([{transform:'none'},{transform:'translateY(-14%) rotate('+(8+4*n)+'deg) scale(1.1,.94)',offset:.3},{transform:'translateY(4%) rotate(3deg) scale(.95,1.05)',offset:.75},{transform:'none'}],{duration:440,easing:'ease-out'});
+    const m=Regung.mitte(l),b=m.b;
+    for(let i=0;i<2+n;i++)Regung.stueck('width:'+b*.26+'px;height:'+b*.26+'px;border-radius:50%;background:rgba(240,190,160,.55)',
+      [{transform:'translate('+(m.x-b*.4)+'px,'+(m.y+b*.22)+'px) scale(.5)',opacity:.8},{transform:'translate('+(m.x-b*(.7+i*.3))+'px,'+(m.y+b*(.1-Math.random()*.3))+'px) scale(1.5)',opacity:0}],{duration:320+i*70,easing:'ease-out'});
+  },
+  ueberholt(el){                                        // nur wer selbst vorbeizieht, sieht und hört es
+    const ich=(this.gOf(myJid)||{}).c||0;let an='';
+    roster.forEach(([j])=>{if(j===myJid)return;const g=this.gOf(j);if(!g)return;const d=Math.sign(ich-(g.c||0));if(!d)return;
+      if(d>0&&this.vorDir[j]<0&&this.goDone)an=j;this.vorDir[j]=d;});
+    if(!an||this.done)return;
+    const row=el.querySelector('.ich');if(!row)return;
+    Klang.fein('vorbei',{start:.09,ab:900});this.melde('Vorbei an '+nameOf(an).replace(/^\P{L}+/u,'')+'!','var(--gold)');Regung.los($('run-msg'),'plopp');Regung.funken(row.querySelector('.laeufer'),{n:8});
+  },
+  zielband(row,jid){                                    // Zielband reißt, Papier fliegt; der Ton nur beim eigenen Zieleinlauf
+    const ich=jid===myJid;if(ich)Klang.fein('ziel',{streu:0,sonst:()=>Klang.punkt()});
+    const z=row.querySelector('.bar-track');if(!Regung.geht(z)||SAFT_RUHIG)return;
+    const l=row.querySelector('.laeufer');setTimeout(()=>{if(game!==gRun)return;Regung.funken(l,{n:ich?26:12,farben:[colorOf(jid),'#fff','#ffd166'],eckig:true,weite:ich?130:70,dauer:800});},260);
+    z.animate([{filter:'brightness(1)'},{filter:'brightness(1.7)'},{filter:'brightness(1)'}],{duration:600,delay:240});
+  },
+  wind(){                                               // Rückenwind: helle Streifen ziehen über die Tafel
+    Klang.fein('wind',{ab:900});const p=$('run-problem');if(!Regung.geht(p)||SAFT_RUHIG)return;const r=p.getBoundingClientRect();
+    for(let i=0;i<7;i++){const y=r.top+r.height*(.08+i*.14),b=60+Math.random()*90;
+      Regung.stueck('width:'+b+'px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#ffe7a8)',[{transform:'translate('+(r.left-b)+'px,'+y+'px)',opacity:0},{opacity:.9,offset:.3},{transform:'translate('+r.right+'px,'+(y-8)+'px)',opacity:0}],{duration:420+Math.random()*200,delay:i*34,easing:'ease-in-out'});}
   },
   check(){
     if(this.ended||!this.goDone)return;
@@ -241,5 +312,8 @@ const gRun={
 };
 bindNumpad('run-pad','run-input',()=>gRun.submit());   // v13.7: eigenes Pad statt iPad-Tastatur
 $('run-ready').onclick=()=>gRun.ready();
+// Tastenton beim Aufsetzen des Fingers, nicht erst beim Loslassen
+$('run-pad').addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||$('run-input').disabled)return;
+  Klang.fein('taste',{vol:.6,ab:25,hoehe:b.dataset.act?.8:1+(+b.dataset.d-5)*.012,sonst:()=>{}});});
 
 registerGame('run',gRun);

@@ -111,8 +111,8 @@ function malDuenn(pts,min){                            // Punktliste [x,y,x,y,�
   return o;
 }
 // Strich weich zeichnen: Bögen über die Mitten der Punkte. von>0 zeichnet nur die neuen Punkte ab von an (Punktnummer).
-function malStrich(x,z,von){
-  const p=z.p,n=p.length>>1;x.strokeStyle=MAL_FARBEN[z.f]||MAL_FARBEN[0];x.lineWidth=z.d;x.beginPath();
+function malStrich(x,z,von,bis){                       // bis: nur die ersten Punkte (Zeitraffer, weiches Nachziehen)
+  const p=z.p,n=Math.min(bis||1e9,p.length>>1);x.strokeStyle=MAL_FARBEN[z.f]||MAL_FARBEN[0];x.lineWidth=z.d;x.beginPath();
   if(n<2){x.moveTo(p[0],p[1]);x.lineTo(p[0]+.1,p[1]);x.stroke();return;}
   let k=Math.max(1,von||1);
   if(k===1)x.moveTo(p[0],p[1]);else x.moveTo((p[2*k-4]+p[2*k-2])/2,(p[2*k-3]+p[2*k-1])/2);
@@ -120,6 +120,20 @@ function malStrich(x,z,von){
   x.lineTo(p[2*n-2],p[2*n-1]);x.stroke();
 }
 function malGut(z){return !!(z&&Array.isArray(z.p)&&z.p.length>=2&&z.p.length<=2*MAL_MAXPKT);}
+// ── Bild: ein Arbeitstisch am Abend, einmal gemalt. Dunkles Holz, Lampenlicht von links oben, am Rand Stifte und Farbkleckse. ──
+function malTisch(){
+  if(typeof Image==='undefined'||!document.head||!document.head.appendChild||$('mal-tisch'))return;
+  const c=document.createElement('canvas');c.width=960;c.height=720;const x=c.getContext&&c.getContext('2d');if(!x||!x.createLinearGradient)return;
+  let s=5;const z=()=>(s=s*16807%2147483647)/2147483647;
+  for(let i=0;i<6;i++){const y=i*120,h=z()*10;x.fillStyle=['#38241a','#3d281c','#342118','#3a261b','#402a1e','#362319'][i];x.fillRect(0,y,960,120);
+    for(let k=0;k<26;k++){const q=y+z()*120;x.strokeStyle=z()<.5?'rgba(0,0,0,'+(.05+z()*.1)+')':'rgba(255,200,150,'+(.02+z()*.035)+')';x.lineWidth=.6+z()*1.8;x.beginPath();x.moveTo(0,q);x.bezierCurveTo(300,q+h-5,620,q-h+4,960,q+z()*6-3);x.stroke();}
+    x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,y+118,960,2);x.fillStyle='rgba(255,220,180,.05)';x.fillRect(0,y,960,1.5);}
+  const klecks=(q,y,g,f)=>{x.fillStyle=f;x.globalAlpha=.5;x.beginPath();for(let i=0;i<=24;i++){const w=i/24*6.283,e=g*(.9+.09*Math.sin(w*3+q)+.07*Math.sin(w*5+q*2));x.lineTo(q+Math.cos(w)*e,y+Math.sin(w)*e);}x.fill();for(let i=0;i<5;i++){x.beginPath();x.arc(q+(z()-.5)*g*4,y+(z()-.5)*g*4,1+z()*g*.2,0,7);x.fill();}x.globalAlpha=1;};
+  klecks(905,655,20,'#2f7de1');klecks(40,690,16,'#e5383b');klecks(560,704,11,'#ffc21a');
+  const l=x.createRadialGradient(300,120,30,300,120,820);l.addColorStop(0,'rgba(255,206,140,.26)');l.addColorStop(.4,'rgba(255,190,120,.06)');l.addColorStop(1,'rgba(8,6,16,.62)');x.fillStyle=l;x.fillRect(0,0,960,720);
+  const e=document.createElement('style');e.id='mal-tisch';e.textContent='#g-malen::before{background-image:url('+c.toDataURL('image/jpeg',.82)+')}';document.head.appendChild(e);
+}
+const MAL_STIFT='<svg viewBox="0 0 60 60" width="60" height="60"><path d="M2 58 9 40 20 51z" fill="#f2d9b1"/><path d="M2 58 5 50 10 55z" class="spitze"/><path d="M9 40 44 5 55 16 20 51z" class="holz"/><path d="M12.7 43.7 47.7 8.7 51.3 12.3 16.3 47.3z" fill="#fff" opacity=".35"/><path d="M44 5 47 2q3-3 6 0l5 5q3 3 0 6l-3 3z" fill="#e9e4da"/></svg>';
 const MAL_TASTEN=['QWERTZUIOPÜ','ASDFGHJKLÖÄ','YXCVBNMß'];
 const gMalen={
   buehne:'form',title:'🎨 Malen & Raten',
@@ -137,6 +151,7 @@ const gMalen={
     return (g&&g.gen===this.gen)?g:null;
   },
   init(){
+    malTisch();this._w=null;this._galRaf=0;this._hatAlt='';this._spaet=false;   // nur Anzeige
     this.gen=spielGen();this._ph='';this._ende=false;this._sig='';this.zug=null;this._katSig='';this._kopf='';this._vor=null;
     this.eigen=(!isHost&&this.holen())||{gen:this.gen,r:0,raten:[]};
     this.lv=null;this.gal=[];this._nochmal={};this._tipps={};this._ohne=0;this._bis=0;this._echoN=0;this._warn=0;this._weg=null;this._fsig='';this._stSig='';clearTimeout(this._ovT);clearTimeout(this._wahlAuto);
@@ -268,19 +283,19 @@ const gMalen={
     clearTimeout(this._wahlAuto);                      // keine alte Automatik (schnelles Rückspiel, Hinweis Antigravity)
     this.eigen={gen:this.gen,r:L.r,wort:w,laenge:w.length,hinweis:malHinweis(w,0),striche:[],v:0,raten:[],treffer:[],feed:[],gesehen:[],offen:null,
       vor:(this._vor||[]).slice(0,3)};
-    this._weg=null;$('mal-wahl').innerHTML='';$('mal-info').textContent='Gleich geht es los …';Klang.tipp();this.pub();
+    this._weg=null;this.karteNehmen(w);$('mal-wahl').innerHTML='';$('mal-info').textContent='Gleich geht es los …';Klang.fein('wahl',{sonst:()=>Klang.tipp()});this.pub();
   },
   // ── Kategorien (Gastgeber tippt, alle sehen dieselbe Liste; Muster der Wortjagd, gWort.wahlZeichnen) ──
   wahlTipp(k){
     const L=this.L;if(!isHost||!L||L.phase!=='kat'||!MAL_KAT_NAMEN.includes(k))return;
     const neu=L.kat.includes(k)?L.kat.filter(x=>x!==k):[...L.kat,k];
-    L.kat=MAL_KAT_NAMEN.filter(x=>neu.includes(x));this.pub();Klang.tipp();
-    this.katZeichnen(L);
+    L.kat=MAL_KAT_NAMEN.filter(x=>neu.includes(x));this.pub();Klang.fein('farbe',{hoehe:neu.includes(k)?1.12:.86,sonst:()=>Klang.tipp()});
+    this.katZeichnen(L);const b=[...$('mal-kat').querySelectorAll('.wjwahl')].find(x=>x.dataset.k===k);if(b)Regung.los(b,neu.includes(k)?'plopp':'druck',{dauer:200});
   },
   // „nur Tiere“ kostete sonst neun Tipps: alle an oder alle aus mit einem Knopf
   wahlAlle(){
     const L=this.L;if(!isHost||!L||L.phase!=='kat')return;
-    L.kat=L.kat.length===MAL_KAT_NAMEN.length?[]:MAL_KAT_NAMEN.slice();this.pub();Klang.tipp();this.katZeichnen(L);
+    L.kat=L.kat.length===MAL_KAT_NAMEN.length?[]:MAL_KAT_NAMEN.slice();this.pub();Klang.fein('blatt',{hoehe:1.3,vol:.6,sonst:()=>Klang.tipp()});this.katZeichnen(L);
   },
   los(){
     const L=this.L;if(!isHost||!L||L.phase!=='kat'||!L.kat.length)return false;
@@ -336,10 +351,47 @@ const gMalen={
     if(d.i===s.length&&d.o===0&&d.p.length)s.push({f:d.f|0,d:Math.max(1,Math.min(60,+d.d||6)),p:[]});
     const z=s[d.i];
     if(!z||d.i!==s.length-1||!(d.o<=z.p.length)||d.o+d.p.length>2*MAL_MAXPKT){lv.luecke=true;return;}   // etwas fehlt: der nächste Zustand heilt es
-    z.p.length=d.o;z.p=z.p.concat(d.p);this.stueck(z,d.o>>1);
+    z.p.length=d.o;z.p=z.p.concat(d.p);this.nachziehen(z,d.o>>1);
   },
   punkte(){return (this.eigen.striche||[]).reduce((s,z)=>s+z.p.length/2,0);},
+  // ── Gefühl beim Zusehen: Pakete kommen rund zwölfmal je Sekunde. Dazwischen zieht das Gerät den Strich weich nach, und ein Stift fährt mit. ──
+  nachziehen(z,von){
+    if(SAFT_RUHIG||typeof requestAnimationFrame!=='function'||document.hidden)return this.stueck(z,von);
+    const w=this._w;
+    if(w&&w.z===z){if(von<w.n)w.n=von;return;}
+    if(w){this._w=null;this.stueck(w.z,w.n);}               // neuer Strich: den alten erst fertig ziehen
+    this._w={z,n:von};if(!this._wRaf)this._wRaf=requestAnimationFrame(()=>this.zug1());
+  },
+  zug1(){
+    this._wRaf=0;const w=this._w;if(!w||game!==gMalen)return;
+    const ganz=w.z.p.length>>1,rest=ganz-w.n;
+    if(rest<=0){this._w=null;return;}
+    const bis=w.n+Math.max(1,Math.ceil(rest/4));
+    this.stueck(w.z,w.n,bis);if(!this._w)return;w.n=bis;this.stift(w.z,bis);   // gedreht: stueck hat das ganze Bild gezeichnet
+    this._wRaf=requestAnimationFrame(()=>this.zug1());
+  },
+  stift(z,n){
+    const cv=$('mal-cv'),b=cv.getBoundingClientRect();if(!b.width||!Regung.geht(cv))return;
+    let s=this._stift;
+    if(!s||!s.isConnected){s=this._stift=document.createElement('div');s.id='mal-stift';s.innerHTML=MAL_STIFT;Regung.ebene().appendChild(s);}
+    const g=z.f===MAL_RADIERER;s.className=g?'gummi':'';s.style.setProperty('--f',g?'#f4a7b9':MAL_FARBEN[z.f]||MAL_FARBEN[0]);
+    s.style.transform='translate('+(b.left+z.p[2*n-2]/MAL_W*b.width-2).toFixed(1)+'px,'+(b.top+z.p[2*n-1]/MAL_H*b.height-58).toFixed(1)+'px)';
+    s.style.opacity=1;clearTimeout(this._stT);this._stT=setTimeout(()=>{s.style.opacity=0;},650);
+  },
+  stiftWeg(){clearTimeout(this._stT);if(this._stift)this._stift.style.opacity=0;},
+  karteNehmen(w){                                       // die gewählte Wortkarte fliegt an ihren Platz neben dem Papier
+    const b=[...$('mal-wahl').querySelectorAll('button')].find(x=>x.dataset.w===w);if(!b)return;
+    b.style.cssText+=';color:#2b2019;background:#fbf3de;border:0;box-shadow:inset 0 0 0 2px #d8c59c,0 8px 14px rgba(60,35,10,.4)';   // die Kopie fliegt außerhalb von #g-malen
+    Regung.flug(b,$('mal-zeit'),{dauer:340,bogen:-30,gross:.6});
+  },
+  // Das Wort klappt Buchstabe für Buchstabe auf; der Text bleibt derselbe
+  wortSetzen(b,w){
+    if(b.textContent===w)return;
+    if(SAFT_RUHIG||!Regung.geht(b)||w==='…'){b.textContent=w;return;}
+    b.innerHTML=[...w].map((c,i)=>'<span style="animation-delay:'+i*42+'ms">'+esc(c)+'</span>').join('');
+  },
   zeichne(striche){
+    this._w=null;
     this.bildAuf($('mal-cv'),striche);
   },
   bildAuf(cv,striche){
@@ -349,9 +401,9 @@ const gMalen={
 if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: überspringen
   },
   // nur das neue Stück eines Strichs; hat sich die Größe geändert (gedreht), das ganze Bild
-  stueck(z,von){
+  stueck(z,von,bis){
     const cv=$('mal-cv');if(cv.clientWidth!==this._cw)return this.zeichne(this.eigen.striche||(this.lv&&this.lv.s));
-    const x=buehneScharf(cv,MAL_W,MAL_H);x.lineCap='round';x.lineJoin='round';malStrich(x,z,von);
+    const x=buehneScharf(cv,MAL_W,MAL_H);x.lineCap='round';x.lineJoin='round';malStrich(x,z,von,bis);
   },
   // ── eigene Tastatur (Tablet): die des Geräts verdeckt die halbe Zeichnung ──
   eigeneTasten(){try{return window.innerWidth>=640&&(navigator.maxTouchPoints>0||matchMedia('(any-pointer:coarse)').matches);}catch(e){return false;}},
@@ -360,7 +412,7 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
     t.innerHTML=MAL_TASTEN.map((z,i)=>'<div>'+[...z].map(c=>'<button type="button" data-c="'+c+'">'+c+'</button>').join('')
       +(i===2?'<button type="button" class="weit" data-a="weg" aria-label="Buchstabe löschen">⌫</button><button type="button" class="weit ok" data-a="ok">Raten</button>':'')+'</div>').join('');
     t.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;e.preventDefault();
-      const f=$('mal-in');if(b.dataset.a==='ok')return this.raten();
+      const f=$('mal-in');if(b.dataset.a==='ok')return this.raten();Klang.fein('taste',{vol:.5,streu:.06,ab:0,hoehe:b.dataset.a==='weg'?.8:1});
       if(b.dataset.a==='weg')f.value=f.value.slice(0,-1);else if(f.value.length<24)f.value+=f.value?b.dataset.c.toLowerCase():b.dataset.c;
       b.classList.add('an');setTimeout(()=>b.classList.remove('an'),110);});
   },
@@ -370,7 +422,7 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
   folge(){
     const L=this.leiter();if(!L)return;
     const key=L.r+'/'+L.phase;
-    if(key!==this._ph){this._ph=key;this.phaseNeu(L);}
+    if(key!==this._ph){this._spaet=!this._ph;this._ph=key;this.phaseNeu(L);this.phaseRegt(L);}   // _spaet: neu geladen oder später gekommen, dann bleibt es still
     if(L.phase==='kat'){this.katZeichnen(L);return;}
     if(L.phase==='ende')return;
     const x=L.n||L.r,kopf=L.r?'Runde '+x+' von '+Math.max(x,(L.reihe||[]).length):'';   // die Reihe wächst mit späten Beitritten
@@ -378,7 +430,7 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
     const m=this.teil(L.maler),ich=L.maler===myJid;
     // ruhiger Weg: das Wort des Malers kann später als 1,5 s nach „zeigen“ ankommen, dann hier nachtragen
     if(L.phase==='zeigen'&&!ich&&m&&m.r===L.r&&m.offen&&$('mal-hinweis').textContent!==m.offen){
-      $('mal-hinweis').textContent=m.offen;const b=$('mal-wort');if(b)b.textContent=m.offen;}
+      $('mal-hinweis').textContent=m.offen;const b=$('mal-wort');if(b)this.wortSetzen(b,m.offen);}
     if(L.phase==='zeigen'){this.zeigenZeile(L);this.galerieMerken(L,m,ich);}
     if(L.phase==='wahl')this.zeitZeigen(L.t+MAL_WAHL-now(),MAL_WAHL);
     this.standZeichnen(L,m);
@@ -393,7 +445,8 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
       if(L.phase==='malen'){
         const habs=!!(m&&Array.isArray(m.treffer)&&m.treffer.includes(myJid)),kann=!ich&&!habs;
         const hw=ich?(this.eigen.wort||''):((m&&m.r===L.r&&m.hinweis)||''),h=$('mal-hinweis');
-        if(h.textContent!==hw){h.textContent=hw;h.style.setProperty('--n',ich?hw.length*1.7:hw.length);}   // lange Wörter kleiner, eine Zeile
+        if(h.textContent!==hw){const auf=!ich&&!habs&&h.textContent&&/_/.test(hw)&&/\p{L}/u.test(hw)&&!/\p{L}/u.test(h.textContent);h.textContent=hw;if(auf){Regung.los(h,'plopp');Klang.fein('buchstabe',{vol:.7});}   // der erste Buchstabe erscheint
+          h.style.setProperty('--n',ich?hw.length*1.7:hw.length);}   // lange Wörter kleiner, eine Zeile
         this.zeitZeigen(L.t+MAL_ZEIT-now(),MAL_ZEIT);
         const tr=(L.tr||[]).length,echo=now()<this._bis;
         $('mal-info').innerHTML=ich?(this.eigen.wort?'Male es, ohne Buchstaben!':'Einen Moment …')
@@ -405,7 +458,7 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
   zeitZeigen(ms,ganz){
     const s=Math.max(0,Math.ceil(ms/1000)),b=$('mal-zeit');b.style.display='';$('mal-zeit-i').style.transform='scaleX('+Math.max(0,Math.min(1,ms/ganz)).toFixed(3)+')';
     $('mal-zeit-t').textContent=s+' s';b.classList.toggle('knapp',s<=10);
-    if(ganz===MAL_ZEIT&&s<=5&&s>0&&s!==this._warn){this._warn=s;Klang.countdown(false);}
+    if(ganz===MAL_ZEIT&&s<=5&&s>0&&s!==this._warn){this._warn=s;Klang.fein('tick',{hoehe:1+(5-s)*.05,streu:0,sonst:()=>Klang.countdown(false)});Regung.los($('mal-zeit-t'),'puls',{dauer:300});}
   },
   standZeichnen(L,m){
     const rp=L.phase==='zeigen'&&L.rp&&typeof L.rp==='object'?L.rp:null,tr=L.phase==='malen'?malTreffer(m&&m.r===L.r?m.treffer:null,orderIds()):[];
@@ -414,6 +467,8 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
     if($('mal-stand').dataset)$('mal-stand').dataset.n=z.length;
     $('mal-stand').innerHTML=z.map(x=>'<div class="mals'+(x.z==='✓'?' hat':'')+(x.j===L.maler?' dran':'')+'"><span class="cd" style="background:'+colorOf(x.j)+'"></span><span class="n">'+esc(x.n)+'</span>'
       +(x.z?'<i>'+x.z+'</i>':'')+(x.d?'<em>+'+x.d+'</em>':'')+'<b>'+x.p+'</b></div>').join('');
+    const alt=this._hatAlt,R=$('mal-stand').children||[];this._hatAlt=L.r+'|'+tr.join('|')+'|';   // wer es gerade erraten hat, hüpft
+    if(alt.startsWith(L.r+'|'))z.forEach((x,i)=>{if(x.z==='✓'&&!alt.includes('|'+x.j+'|')&&R[i])Regung.los(R[i],'huepf');});
   },
   // jedes Gerät hebt die fertigen Bilder auf und zeigt sie am Ende
   galerieMerken(L,m,ich){
@@ -423,7 +478,30 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
   galerieZeigen(){
     const G=this.gal.filter(x=>x.s.length).slice(-8);if(!G.length)return false;
     const g=$('mal-gal');g.dataset.n=G.length;g.innerHTML=G.map(x=>'<figure><canvas width="400" height="300"></canvas><figcaption><b>'+esc(x.w)+'</b> von '+esc(x.j===myJid?'dir':x.n)+'</figcaption></figure>').join('');
-    g.style.display='';this.art('galerie');g.querySelectorAll('canvas').forEach((c,i)=>this.bildAuf(c,G[i].s));return true;
+    g.style.display='';this.art('galerie');this.nachmalen([...g.querySelectorAll('canvas')],G);return true;
+  },
+  // Galerie: Die Bilder werden angepinnt und malen sich im Zeitraffer noch einmal, am Ende steht immer das ganze Bild
+  nachmalen(C,G){
+    if(SAFT_RUHIG||!C.length||!Regung.geht(C[0])){C.forEach((c,i)=>this.bildAuf(c,G[i].s));return;}
+    const Z=C.map((c,i)=>{this.bildAuf(c,[]);if(!this._spaet)Klang.fein('pinn',{start:.12+i*.16,ab:0,vol:.7});return {c,s:G[i].s,k:0,n:0,da:0,alle:G[i].s.reduce((a,z)=>a+(z.p.length>>1),0),t:300+i*160,fertig:false};}),t0=now();
+    const l=()=>{this._galRaf=0;if(game!==gMalen||!this._ende)return;let offen=false;const t=now()-t0;
+      Z.forEach(q=>{if(q.fertig)return;const a=Math.min(1,(t-q.t)/2600);offen=true;if(a<=0)return;
+        if(a>=1){q.fertig=true;this.bildAuf(q.c,q.s);return;}
+        const soll=Math.floor(q.alle*Ease.beide(a)),x=buehneScharf(q.c,MAL_W,MAL_H);x.lineCap='round';x.lineJoin='round';
+        while(q.da<soll&&q.k<q.s.length){const z=q.s[q.k],m=z.p.length>>1,bis=Math.min(m,q.n+soll-q.da);malStrich(x,z,q.n,bis);q.da+=bis-q.n;q.n=bis;if(bis>=m){q.k++;q.n=0;}}});
+      if(offen)this._galRaf=requestAnimationFrame(l);};
+    this._galRaf=requestAnimationFrame(l);
+  },
+  // Was man beim Wechsel der Phase sieht und hört. Wer neu lädt oder später kommt, sieht nur den Stand.
+  phaseRegt(L){
+    this.stiftWeg();if(this._spaet)return;const ich=L.maler===myJid,cv=$('mal-cv');
+    if(L.phase==='wahl'){
+      Klang.fein('blatt',{vol:ich?1:.6,sonst:()=>{if(ich)Klang.countdown(true);}});
+      if(Regung.geht(cv)&&!SAFT_RUHIG)cv.animate([{translate:'40px -26px',rotate:'2.5deg',opacity:0},{translate:'-3px 2px',rotate:'-.4deg',opacity:1,offset:.7},{translate:'0 0',rotate:'0deg'}],{duration:380,easing:'cubic-bezier(.2,.8,.3,1)'});
+      Regung.reihe($('mal-wahl').querySelectorAll('button'),'drehen',80);
+    }
+    if(L.phase==='malen'&&ich){Klang.fein('buchstabe',{sonst:()=>Klang.countdown(true)});Regung.los($('mal-hinweis'),'plopp');Regung.reihe($('mal-werkzeug').querySelectorAll('.malfarben button'),'plopp',18);}
+    if(L.phase==='zeigen'){Klang.fein('aufdecken',{vol:.85,streu:0});if(Regung.geht(cv)&&!SAFT_RUHIG)cv.animate([{scale:1},{scale:1.018},{scale:1}],{duration:460,easing:'ease-out'});}
   },
   phaseNeu(L){
     this.zug=null;$('mal-cv').classList.remove('malbar');
@@ -442,14 +520,13 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
         $('mal-wahl').innerHTML='<div class="malruf">Du malst! Such dir ein Wort aus.</div>'+w.map(x=>'<button class="btn btn-ghost" data-w="'+esc(x)+'">'+esc(x)+'</button>').join('');
         $('mal-wahl').querySelectorAll('button').forEach(b=>b.onclick=()=>this.waehle(b.dataset.w));
         this._wahlAuto=setTimeout(()=>{const L2=this.leiter();if(L2&&L2.r===L.r&&!this.eigen.wort)this.waehle(w[0]);},MAL_WAHL);
-        Klang.countdown(true);
       }else{$('mal-wahl').innerHTML='<div class="malruf"><b>'+esc(nameOf(L.maler))+'</b> malt gleich.</div>';$('mal-info').textContent=nameOf(L.maler)+' sucht sich ein Wort aus …';}
     }
     if(L.phase==='malen'){
       $('mal-wahl').innerHTML='';
       $('mal-werkzeug').style.display=ich?'flex':'none';
       $('mal-cv').classList.toggle('malbar',ich);this.art(ich?'maler':'rater');
-      if(ich){this.dick=[3,6,12,26].includes(this.dick)?this.dick:6;if(this.farbe===MAL_RADIERER)this.farbe=0;this.knoepfe();if(this.eigen.striche)this.zeichne(this.eigen.striche);Klang.countdown(true);}
+      if(ich){this.dick=[3,6,12,26].includes(this.dick)?this.dick:6;if(this.farbe===MAL_RADIERER)this.farbe=0;this.knoepfe();if(this.eigen.striche)this.zeichne(this.eigen.striche);}
       else{const f=$('mal-in'),t=this.eigeneTasten();f.value='';f.inputMode=t?'none':'text';
         $('mal-rate').style.display='flex';if(!t&&window.innerWidth>=640&&f.focus)f.focus({preventScroll:true});}
     }
@@ -458,7 +535,7 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
       const m=this.teil(L.maler),wort=ich?this.eigen.wort:(m&&m.offen);
       $('mal-hinweis').textContent=wort||'…';
       this.art('zeigen');$('mal-zeit').style.display='none';
-      $('mal-wahl').innerHTML='<div class="malruf">Es war: <b id="mal-wort">'+esc(wort||'…')+'</b></div>';
+      $('mal-wahl').innerHTML='<div class="malruf">Es war: <b id="mal-wort"></b></div>';const mw=$('mal-wort');if(mw)this.wortSetzen(mw,wort||'…');
       this._rpSig=null;this.zeigenZeile(L);   // die Punkte kommen, sobald der Gastgeber nachgerechnet hat (folge)
     }
     if(L.phase==='ende'&&!this._ende){
@@ -475,12 +552,12 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
     const ich=L.maler===myJid,m=this.teil(L.maler),w=ich?this.eigen.wort:(m&&m.r===L.r&&m.offen);
     const rp=L.rp&&typeof L.rp==='object'?L.rp:null,sig=JSON.stringify([rp,w||'']);
     if(sig===this._rpSig)return;const vorher=this._rpSig;this._rpSig=sig;
-    const b=$('mal-wort');if(b)b.textContent=w||'…';
+    const b=$('mal-wort');if(b)this.wortSetzen(b,w||'…');
     const hat=rp?malTreffer(L.tr,orderIds()).concat(orderIds().filter(j=>rp[j]>0&&j!==L.maler&&!(L.tr||[]).includes(j))).filter(j=>rp[j]>0):[],rater=orderIds().length-1;
     const nx=(Array.isArray(L.reihe)?L.reihe:[]).find(j=>!(L.gemalt||[]).includes(j)&&orderIds().includes(j));
     $('mal-info').innerHTML=(!rp?'':!hat.length?'Das war schwer. Niemand hatte es.':(hat[0]===myJid?'Du warst':esc(nameOf(hat[0]))+' war')+' am schnellsten.'+(rater>1&&hat.length>=rater?' Alle haben es!':''))
       +(rp&&nx?'<br>'+(nx===myJid?'<b>Gleich malst du!</b>':'Gleich malt '+esc(nameOf(nx))+'.'):'');
-    if(rp&&(vorher===null||!JSON.parse(vorher)[0])){if(rp[myJid]>0)Klang.punkt();else Klang.tipp();}
+    if(rp&&(vorher===null||!JSON.parse(vorher)[0])){if(rp[myJid]>0&&!this._spaet)Klang.fein('andere',{start:.5,hoehe:1.19,streu:0,sonst:()=>Klang.punkt()});}
   },
   feedZeichnen(L,m){
     const roh=(m&&m.r===L.r&&Array.isArray(m.feed)?m.feed:[]).filter(x=>x&&typeof x==='object'),mein=this.eigen.r===L.r&&L.maler!==myJid?this.eigen.raten||[]:[];
@@ -490,19 +567,37 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
     const letzt=roh[roh.length-1],sig=roh.length+':'+(letzt?JSON.stringify(letzt):'')+'/'+f.length+'/'+k0;
     if(sig===this._fsig)return;
     const neuOk=roh.filter(x=>x.ok).length,eig=roh.filter(x=>x.j===myJid);
-    if(this._fsig&&neuOk>(this._okN||0)){if(hab&&!this._hab)Klang.punkt();else Klang.richtig();}
-    if(eig.length>this._echoN&&this._fsig){const x=eig[eig.length-1];if(x.nah){this._bis=now()+2500;Klang.treffer();}else if(!x.ok)Klang.daneben();
+    if(this._fsig&&neuOk>(this._okN||0)){const x=roh.filter(q=>q.ok).pop();this.erraten(hab&&!this._hab,L.maler===myJid,x&&x.j);}
+    if(eig.length>this._echoN&&this._fsig){const x=eig[eig.length-1];if(x.nah){this._bis=now()+2500;Klang.fein('nah',{sonst:()=>Klang.treffer()});Regung.los($('mal-info'),'puls');}else if(!x.ok)Klang.fein('daneben',{sonst:()=>Klang.daneben()});
       if(!x.ok){const r=$('mal-rate');r.classList.remove('wackelt');void r.offsetWidth;r.classList.add('wackelt');}}
+    const neu=this._fsig&&f.length>(this._fN||0);this._fN=f.length;
     this._okN=neuOk;this._hab=hab;this._echoN=eig.length;this._fsig=sig;
     $('mal-feed').innerHTML=f.slice(-5).map(x=>'<div class="malz'+(x.ok?' ok':'')+(x.offen?' offen':'')+'"><span class="cd" style="background:'+colorOf(x.j)+'"></span>'
       +(x.ok?esc(x.j===myJid?'Du hast':nameOf(x.j)+' hat')+' es! ✓':esc(x.j===myJid?'Du':nameOf(x.j))+': '+esc(x.t)+(x.nah&&x.t!=='fast!'?' <i>(ganz nah!)</i>':''))+'</div>').join('');
+    const F=$('mal-feed').children;if(neu&&F&&F.length)Regung.los(F[F.length-1],'einflug',{dauer:220});
+  },
+  stempel(cv,t){                                        // Stempel mitten aufs Blatt, kurz und schräg
+    if(!Regung.geht(cv))return;const m=Regung.mitte(cv),w='translate('+m.x+'px,'+m.y+'px) translate(-50%,-50%) rotate(-7deg) ';
+    const s=Regung.stueck('font:900 '+Math.round(Math.max(26,m.b*.085))+'px/1.2 system-ui,sans-serif;font-style:normal;white-space:nowrap;color:#1d7a4c;background:rgba(255,250,235,.94);border:.12em solid #1d7a4c;border-radius:.35em;padding:.1em .45em',
+      SAFT_RUHIG?[{transform:w,opacity:1},{transform:w,opacity:0}]:[{transform:w+'scale(1.9)',opacity:0},{transform:w+'scale(.94)',opacity:1,offset:.16},{transform:w,opacity:1,offset:.24},{transform:w,opacity:1,offset:.75},{transform:w,opacity:0}],{duration:1250,easing:'ease-out'});
+    if(s)s.textContent=t;
+  },
+  // Jemand hat es: das eigene Kind groß, der Maler freut sich mit, alle anderen hören es leise
+  erraten(selbst,maler,j){
+    const cv=$('mal-cv');
+    if(selbst){
+      Klang.fein('treffer',{streu:0,sonst:()=>Klang.punkt()});Regung.los($('mal-info'),'plopp');
+      Regung.funken(cv,{n:26,weite:cv.clientWidth*.42,farben:MAL_FARBEN.slice(1,6),dauer:760});this.stempel(cv,'Du hast es!');
+      if(Regung.geht(cv)&&!SAFT_RUHIG)cv.animate([{boxShadow:'0 0 0 8px #ffd166,0 0 40px 10px rgba(255,209,102,.7)'},{boxShadow:'0 0 0 0 rgba(255,209,102,0),0 0 0 0 rgba(255,209,102,0)'}],{duration:800,easing:'ease-out'});
+    }else if(maler){Klang.fein('treffer',{vol:.7,hoehe:.94,streu:0,sonst:()=>Klang.richtig()});if(j!=null)Regung.schweb($('mal-stand'),nameOf(j)+' hat es!');}
+    else Klang.fein('andere',{vol:.55,sonst:()=>Klang.richtig()});
   },
   raten(){
     const L=this.leiter();if(!L||L.phase!=='malen'||L.maler===myJid)return;
     const v=$('mal-in').value.trim();if(!v)return;
     if(this.eigen.r!==L.r)this.eigen={gen:this.gen,r:L.r,raten:[]};
     if(this.eigen.raten.length>=40)return;
-    this.eigen.raten=[...this.eigen.raten,v.slice(0,24)];$('mal-in').value='';Klang.tipp();this.pub();
+    this.eigen.raten=[...this.eigen.raten,v.slice(0,24)];$('mal-in').value='';Klang.fein('raten',{sonst:()=>Klang.tipp()});this.pub();
     this.feedZeichnen(L,this.teil(L.maler));
   },
   knoepfe(){
@@ -513,6 +608,7 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
     const b=ev.target.closest('button');if(!b)return;
     if(b.dataset.f!==undefined)this.farbe=+b.dataset.f;  // der Radierer hat seine eigene Breite, die Pinselgröße bleibt
     if(b.dataset.d)this.dick=+b.dataset.d;
+    if(b.dataset.f!==undefined||b.dataset.d){Klang.fein('farbe',{vol:.8,hoehe:b.dataset.d?1.35-.02*this.dick:1});Regung.los(b,'plopp',{dauer:220});}
     this.knoepfe();const e=this.eigen,L=this.leiter();if(!e.striche||!L||L.phase!=='malen'||L.maler!==myJid)return;
     const zurueck=b.dataset.a==='zurueck',leeren=b.dataset.a==='leeren';if(!zurueck&&!leeren)return;
     this.zug=null;let ganz=false;
@@ -521,12 +617,13 @@ if(malGut(z))malStrich(x,z,0);});   // fremder Strich ohne gültigen Aufbau: üb
     else if(this._weg){e.striche=this._weg;this._weg=null;ganz=true;}   // „Leeren“ war ein Versehen
     else return;
     e.v++;this._dirty=true;this._sende=0;if(!ganz&&typeof rtSend==='function')rtSend({m:'u',g:this.gen,r:e.r,v:e.v,n:e.striche.length});
-    Klang.tipp();this.zeichne(e.striche);this.malerPflicht();
+    Klang.fein(leeren?'leeren':'wisch',{sonst:()=>Klang.tipp()});this.zeichne(e.striche);this.malerPflicht();
+    if(leeren&&Regung.geht($('mal-cv'))&&!SAFT_RUHIG)$('mal-cv').animate([{translate:'30px -18px',rotate:'2deg',opacity:.2},{translate:'0 0',rotate:'0deg',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.8,.3,1)'});
   },
   // Neues aus dem Netz gleich im nächsten Bild zeigen, nicht erst im nächsten Takt (200 ms)
   onSnap(){if(this._raf||!this.loop)return;this._raf=requestAnimationFrame(()=>{this._raf=0;if(this.loop)this.takt();});},
   onLeave(){},
-  destroy(){clearInterval(this.loop);this.loop=0;clearTimeout(this._wahlAuto);clearTimeout(this._ovT);if(this._raf)cancelAnimationFrame(this._raf);this._raf=0;}
+  destroy(){clearInterval(this.loop);this.loop=0;clearTimeout(this._wahlAuto);clearTimeout(this._ovT);if(this._raf)cancelAnimationFrame(this._raf);this._raf=0;this._w=null;this.stiftWeg();if(this._galRaf)cancelAnimationFrame(this._galRaf);this._galRaf=0;}
 };
 $('mal-werkzeug').addEventListener('click',e=>gMalen.werkzeug(e));
 $('mal-ok').onclick=()=>gMalen.raten();

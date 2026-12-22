@@ -7,3 +7,9 @@
   /* quer: Hinweis links neben dem Feld statt auf dem Startplatz */
   @media (orientation:landscape){#s-play.buehne #g-tron .bn-kurz{left:max(10px,env(safe-area-inset-left));right:auto;transform:none;width:calc((100vw - var(--fb))/2 - 22px);max-width:260px;text-align:left;font-size:15px;line-height:1.4;padding:8px}}
   @media (orientation:portrait) and (min-width:600px){#s-play.buehne[data-bn="feld"] #g-tron .bn-kurz{bottom:126px}}   /* Tablet hochkant: unter dem Feld */
+  /* Runde 2: Halle um die Bahn. Ruhende Lichtlinien, die zum Rand hin verschwinden, die Bahn wirft ihr Licht darauf. Ein Bild, keine Bewegung */
+  #s-play.buehne:has(>#g-tron:not([style*="display:none"]):not([style*="display: none"])){background:
+    radial-gradient(70vmin 62vmin at 50% 54%,rgba(82,219,238,.13),rgba(82,219,238,0) 100%),
+    linear-gradient(90deg,#070b18 0%,rgba(7,11,24,0) 30%,rgba(7,11,24,0) 70%,#070b18 100%),
+    repeating-linear-gradient(0deg,rgba(110,180,255,.07) 0 1px,transparent 1px 44px),
+    repeating-linear-gradient(90deg,rgba(110,180,255,.07) 0 1px,transparent 1px 44px),#070b18}

@@ -47,8 +47,70 @@
   @media (prefers-reduced-motion:reduce){#g-flotte .fz,#g-flotte .fz::before,#g-flotte .fz::after{animation:none!important}}
 
   /* Aufstellen: Schiffe sind greifbar; wo es nicht passt, wird das gezogene Schiff blass */
+  #g-flotte.fl-stellt .flmeere{touch-action:none}
   #g-flotte.fl-stellt #fl-meer{touch-action:none;border:2px solid var(--gold);padding:5px}
   #g-flotte.fl-stellt #fl-meer .fz.schiff{cursor:grab}
   #g-flotte.fl-stellt #fl-ziel{filter:brightness(.6)}
   #g-flotte .fz.zieht{box-shadow:inset 0 0 0 2px var(--gold)}
   #g-flotte .fz.zieht.klemmt{opacity:.45;box-shadow:inset 0 0 0 2px #7d8db0}
+
+  /* Hafen: Schiffe liegen am Steg, bis das Kind sie setzt. Er steht dort, wo später das Meer des Gegners ist */
+  #g-flotte .flhafen{display:none}
+  #g-flotte.fl-stellt .flhafen{display:flex;flex-direction:column;gap:4px;width:min(var(--fl),calc(100vw - var(--fl) - 90px))}
+  #g-flotte.fl-stellt .flseite:has(#fl-ziel){display:none!important}
+  #g-flotte.fl-stellt .flrest{display:none}
+  .flhkopf{display:flex;justify-content:space-between;align-items:center;min-height:24px;padding:0 6px}
+  .fluhr{font:800 18px/24px system-ui,-apple-system,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+  .fluhr.knapp{color:#ffd166}
+  .flpier{--hz:min(66px,calc((min(var(--fl),100vw - var(--fl) - 90px) - 70px)/6));display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:calc(var(--hz)*.3) 16px;box-sizing:border-box;padding:16px 10px;border-radius:14px;
+    min-height:calc(var(--fl)*.72);background:repeating-linear-gradient(90deg,rgba(10,6,3,.5) 0 2px,transparent 2px 46px),repeating-linear-gradient(0deg,rgba(255,220,170,.05) 0 1px,transparent 1px 7px),linear-gradient(#7a5a3a,#5b412a);box-shadow:inset 0 0 0 3px rgba(38,24,14,.65),inset 0 10px 22px rgba(255,226,180,.12)}
+  .flschiff{appearance:none;border:0;padding:0;margin:0;width:calc(var(--hz)*var(--L));height:max(44px,var(--hz));background:var(--b) center/100% var(--hz) no-repeat;border-radius:10px;touch-action:none;cursor:grab;filter:drop-shadow(3px 6px 3px rgba(20,10,4,.55));transition:transform .15s}
+  .flschiff.hand{outline:3px solid var(--gold);outline-offset:3px}
+  .flschiff.fort{background:none;outline:2px dashed rgba(255,232,200,.3);outline-offset:-5px;filter:none;cursor:default}
+  #fl-geist{position:fixed;left:0;top:0;display:none;z-index:5;pointer-events:none;background:center/100% 100% no-repeat;filter:drop-shadow(6px 12px 5px rgba(3,10,22,.55))}
+  #g-flotte #fl-ready.wartet{opacity:.45}
+  #g-flotte.fl-nass .flbrett .fz.nah{background:repeating-linear-gradient(45deg,rgba(255,255,255,.13) 0 3px,transparent 3px 8px)}
+  @media (orientation:portrait){#s-play.buehne #g-flotte.fl-stellt{--fl:min(calc(100vw - 48px),calc(var(--fh) - 270px))}#g-flotte.fl-stellt .flhafen{width:var(--fl)}.flpier{--hz:min(60px,calc((var(--fl) - 70px)/7));min-height:0}}
+  @media (max-width:640px) and (orientation:portrait){#s-play.buehne #g-flotte.fl-stellt{--fl:min(calc(100vw - 48px),calc(var(--fh) - 200px))}#g-flotte.fl-stellt .flhafen{width:calc(100vw - 24px)}.flpier{--hz:min(44px,calc((100vw - 90px)/7));padding:8px;gap:8px 14px}}
+  @media (max-height:480px) and (orientation:landscape){#g-flotte.fl-stellt .flhafen{width:min(400px,calc(100vw - var(--fl) - 90px))}.flpier{padding:8px;gap:8px 14px;--hz:min(46px,calc((min(400px,100vw - var(--fl) - 90px) - 60px)/7))}}
+
+  /* ── Runde 2 (22.12.2026): ein Meer statt 64 Kacheln. .fl-nass setzt flotte_bild.js, sobald das Wasser da ist ── */
+  #g-flotte .fltief{grid-column:2;grid-row:2;position:relative;overflow:hidden;border-radius:14px;contain:strict;background:radial-gradient(130% 110% at 18% 8%,#3a9cc0 0,#1d6d9b 34%,#0f4673 68%,#0a2c52 100%)}
+  #g-flotte .fltief i{position:absolute;inset:-300px;background:var(--fl-licht) 0 0/300px;opacity:.26;animation:flzieh 34s steps(340) infinite;will-change:transform}   /* zehn kleine Schritte je Sekunde: sieht aus wie Treiben, kostet ein Sechstel */
+  #g-flotte .fltief i+i{inset:-210px;background-size:210px;opacity:.17;animation:flzieh2 34s steps(340) infinite}
+  #g-flotte .fltief::after{content:'';position:absolute;inset:0;border-radius:14px;background:#061426;opacity:0;transition:opacity .3s;box-shadow:inset 0 0 0 1px rgba(170,215,255,.25)}
+  #g-flotte .fltief.flfremd{background:radial-gradient(130% 110% at 18% 8%,#2b8a98 0,#155f74 34%,#0c3f58 68%,#08273f 100%)}
+  /* Radar: läuft, wenn man dran ist */
+  #g-flotte .fltief b{position:absolute;inset:-25%;border-radius:50%;opacity:0;transition:opacity .4s;background:conic-gradient(from 0deg,transparent 0 288deg,rgba(150,255,224,.05) 300deg,rgba(150,255,224,.34) 359deg,transparent 360deg);animation:flradar 5s steps(100) infinite;animation-play-state:paused}
+  #g-flotte.fl-ich .fltief b{opacity:1;animation-play-state:running}
+  #g-flotte.fl-nass .flbrett{position:relative;z-index:1;background:none;gap:0}   /* ohne Fugen: Schiffe sind ein Stück */
+  #g-flotte.fl-nass.fl-ich #fl-meer,#g-flotte.fl-nass.fl-stellt #fl-ziel{filter:none}
+  #g-flotte.fl-ich .fltief:not(.flfremd)::after{opacity:.38}
+  #g-flotte.fl-stellt .fltief.flfremd::after{opacity:.55}
+  #g-flotte.fl-nass .flbrett .fz{background:rgba(6,28,52,.13);box-shadow:inset 0 0 0 .5px rgba(205,235,255,.22);border-radius:0;transition:none}
+  #g-flotte.fl-nass .flbrett.flziel.kann .fz:not(.w):not(.t):not(.v):not(.o):not(.leer):active{background:rgba(255,224,138,.4)}
+  @media (hover:hover){#g-flotte.fl-nass .flbrett.flziel.kann .fz:not(.w):not(.t):not(.v):not(.o):not(.leer):hover{background:rgba(255,224,138,.28)}}
+  #g-flotte.fl-nass .flbrett .fz.schiff{box-shadow:none;filter:drop-shadow(2px 4px 2px rgba(3,16,32,.45))}
+  #g-flotte.fl-nass .flbrett .fz.w{background:rgba(4,20,42,.36)}
+  #g-flotte.fl-nass .flbrett .fz.w::after{inset:8%;opacity:.82}
+  #g-flotte.fl-nass .flbrett .fz.t{background:radial-gradient(circle,rgba(12,14,22,.85) 0 36%,rgba(12,14,22,.35) 62%,transparent 76%);filter:none}
+  #g-flotte.fl-nass .flbrett .fz.v{background:rgba(6,14,30,.62);filter:brightness(.5) saturate(.55)}
+  #g-flotte.fl-nass .flbrett .fz.leer{opacity:1;background:rgba(4,20,42,.3)}
+  #g-flotte.fl-nass .flbrett .fz.vor{box-shadow:inset 0 0 0 3px #ffd166}
+  #g-flotte.fl-nass .flbrett .fz.o{box-shadow:inset 0 0 0 3px var(--gold);background:rgba(255,224,138,.16)}
+  #g-flotte.fl-nass .flbrett .fz.zieht{box-shadow:inset 0 0 0 2px var(--gold);filter:drop-shadow(5px 10px 4px rgba(3,16,32,.5)) brightness(1.12)}
+  #g-flotte.fl-nass .flbrett .fz.frisch.w::after{animation:flschaum .7s ease-out}
+  #g-flotte.fl-nass .flbrett .fz.frisch.v{animation:flsink 1.2s steps(4)}
+  /* Getroffen, noch nicht versenkt: es brennt und raucht weiter */
+  #g-flotte.fl-nass .flbrett .fz.t::before{content:'';position:absolute;z-index:1;left:16%;top:-42%;width:68%;height:80%;border-radius:50%;background:radial-gradient(circle,rgba(40,46,60,.75),rgba(40,46,60,.35) 45%,transparent 70%);animation:flqualm 2.4s ease-out infinite;pointer-events:none}
+  #g-flotte.fl-nass .flbrett .fz.t:nth-child(3n)::before{animation-delay:-.8s}#g-flotte.fl-nass .flbrett .fz.t:nth-child(3n+1)::before{animation-delay:-1.6s}
+  #g-flotte.fl-nass .flbrett .fz.t:not(.frisch)::after{animation:flglut 1.1s ease-in-out infinite alternate}
+  #g-flotte #fl-wirk{position:fixed;left:0;top:0;width:1px;height:1px;max-width:none;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;background:none;pointer-events:none;z-index:2}   /* über den Meeren, unter den Schildern: Schrift bleibt lesbar */
+  @keyframes flzieh{to{transform:translate(300px,300px)}}
+  @keyframes flzieh2{to{transform:translate(-210px,210px)}}
+  @keyframes flradar{to{transform:rotate(360deg)}}
+  @keyframes flschaum{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:.82}}
+  @keyframes flsink{0%{filter:brightness(2.4)}25%{filter:brightness(1.5);translate:0 -3px}100%{filter:brightness(.5) saturate(.55);translate:0 0}}
+  @keyframes flqualm{0%{transform:translateY(40%) scale(.45);opacity:0}25%{opacity:.85}100%{transform:translate(14%,-46%) scale(1.25);opacity:0}}
+  @keyframes flglut{from{transform:scale(.9);opacity:.85}to{transform:scale(1.05);opacity:1}}
+  @media (prefers-reduced-motion:reduce){#g-flotte .fltief i,#g-flotte .fltief b{animation:none}#g-flotte .fltief b{display:none}#g-flotte.fl-nass .flbrett .fz.t::before{opacity:.5}}

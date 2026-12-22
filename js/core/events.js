@@ -75,7 +75,7 @@ document.querySelectorAll('.tile').forEach(t=>{
   t.tabIndex=0;t.setAttribute('role','button');
   t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click();}};
 });
-$('btn-rematch').onclick=()=>restartGame(false);
+$('btn-rematch').onclick=()=>{if(kampagneHat(gameId)&&levelZuNeu(kpgLevel(gameId,levelWahl())))return;restartGame(false);};
 $('btn-ov-weiter').onclick=()=>kampagneWeiter();       // v16.36
 $('lv-zurueck').onclick=()=>{$('lvwahl').style.display='none';};
 $('btn-ov-leave').onclick=()=>leaveToHome('Du hast den Raum verlassen.');

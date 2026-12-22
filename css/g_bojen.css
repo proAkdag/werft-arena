@@ -3,3 +3,11 @@
 #bj-stand .cd{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
 #bj-stand .bj-dran{border-color:#fff;background:rgba(255,255,255,.16)}
 #bj-stand .bj-fort{opacity:.45}
+/* Alle zugleich: Haken, sobald jemand gezielt hat */
+#bj-stand .bj-ok{font-style:normal;font-weight:900;display:inline-block;min-width:18px;text-align:center;color:#34d399}
+/* Hafen: fünf Lampen, je angelegtem Boot geht eine aus */
+#bj-stand .bj-lampen{gap:5px;display:inline-flex;align-items:center}
+#bj-stand .bj-lampen i{width:11px;height:14px;border-radius:5px;background:#3a3150;transition:background .4s}
+#bj-stand .bj-lampen i.an{background:#ffd98a;box-shadow:0 0 7px #ffc861}
+/* Handy hochkant: Die Lichterkette im Bild reicht, die Namen brauchen den Platz */
+@media (max-width:500px){#bj-stand .bj-lampen{display:none}}

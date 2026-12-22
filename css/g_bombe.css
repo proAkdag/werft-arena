@@ -2,9 +2,16 @@
      Der Ring: Kinder sitzen im Kreis, die Bombe fliegt von Platz zu Platz, in der Mitte steht die Aufgabe für alle. */
   #g-bombe{--bo:104px}
   #s-play #g-bombe .boring{position:relative;width:100%;height:300px;container-type:inline-size;border-radius:28px;isolation:isolate}
-  .boring::before{content:"";position:absolute;inset:14% 12%;border-radius:50%;border:2px dashed rgba(125,150,200,.28);background:radial-gradient(closest-side,rgba(90,167,255,.10),transparent);z-index:-1}
-  .bo-heiss .boring::before{border-color:rgba(255,138,95,.8);background:radial-gradient(closest-side,rgba(255,138,95,.26),transparent);animation:boglut .64s ease-in-out infinite}
-  @keyframes boglut{50%{transform:scale(1.03);opacity:.65}}
+  /* runder Holztisch von oben: Bohlen, Rand mit Licht von links oben, Schatten auf dem Boden */
+  .boring::before{content:"";position:absolute;inset:13% 11%;border-radius:50%;z-index:-2;box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 0 0 9px #6b4632,inset 5px 7px 0 9px rgba(255,214,160,.16),inset 0 0 70px 12px rgba(0,0,0,.55);
+    background:repeating-linear-gradient(90deg,rgba(0,0,0,.30) 0 2px,transparent 2px 74px),repeating-linear-gradient(91deg,rgba(255,220,170,.035) 0 3px,transparent 3px 11px),radial-gradient(circle at 42% 32%,#4a3229,#2c1f22 72%)}
+  /* das Licht der Lunte wandert mit der Bombe über den Tisch */
+  /* Das Feld schneidet den Schein am Rand ab, sonst wird die Seite höher als der Schirm und rollt (unterster Platz) */
+  .bolichtfeld{position:absolute;inset:-110px -60px -30px;overflow:hidden;z-index:-1;pointer-events:none}.bolichtfeld>div{position:absolute;inset:110px 60px 30px}
+  .bolicht{position:absolute;width:68%;aspect-ratio:1;margin:-44% 0 0 -34%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,196,110,.30),rgba(255,160,80,.10) 55%,transparent);animation:bolicht 1.7s ease-in-out infinite}
+  .bo-heiss .bolicht{background:radial-gradient(closest-side,rgba(255,138,80,.52),rgba(255,110,70,.18) 58%,transparent);animation-duration:.5s}
+  .bo-knall .bolicht{opacity:0}
+  @keyframes bolicht{50%{opacity:.7}}
   .bomitte{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);width:58%;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
   #s-play #g-bombe #bo-aufg{font-size:clamp(26px,8.6cqw,60px);line-height:1.15;white-space:nowrap;letter-spacing:-.03em}
   #bo-runde{font-weight:800}
@@ -13,7 +20,19 @@
   #bo-info{font-size:15px;line-height:1.3;min-height:40px;color:#b9c6e2;text-wrap:balance}
   .bo-ich #bo-halter{color:#ffd166}
   .bositz{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;width:112px}
-  .bokopf{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#ffffff88,transparent 46%),var(--c);display:grid;place-items:center;font:900 30px system-ui,sans-serif;color:#07101a;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+  .bokopf{--k:52px;position:relative;display:block;width:var(--k);height:var(--k);border-radius:50%;background:radial-gradient(circle at 34% 26%,#ffffff99,transparent 42%),radial-gradient(circle at 60% 78%,rgba(0,0,0,.28),transparent 60%),var(--c);box-shadow:0 5px 0 rgba(0,0,0,.32),0 10px 18px rgba(0,0,0,.35)}
+  /* Gesicht: Augen schauen zur Bombe (--ax, --ay), der Mund zeigt, wie es gerade steht */
+  .boaugen{position:absolute;left:18%;right:18%;top:27%;height:31%;display:flex;justify-content:space-between;animation:boblinzeln 4.6s var(--z,0s) infinite}
+  .boaugen>i{width:42%;height:100%;border-radius:50%;background:#fff;display:grid;place-items:center;overflow:hidden}
+  .boaugen>i::after{content:"";width:56%;height:56%;border-radius:50%;background:#0b1122;transform:translate(calc(var(--ax,0)*36%),calc(var(--ay,0)*36%));transition:transform .22s ease-out}
+  @keyframes boblinzeln{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+  .bomund{position:absolute;left:50%;top:69%;width:28%;height:11%;margin-left:-14%;border-bottom:3px solid #0b1122;border-radius:0 0 50% 50%;transition:all .18s}
+  .bang .bomund{width:16%;height:16%;margin-left:-8%;border:0;border-radius:50%;background:#0b1122}
+  .hat .bomund,.froh .bomund{width:40%;height:19%;margin-left:-20%;border:0;border-radius:4px 4px 60% 60%;background:#0b1122}
+  .russ .bokopf{background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.22),transparent 36%),radial-gradient(circle at 26% 70%,#17141f 12%,transparent 34%),radial-gradient(circle at 74% 38%,#17141f 14%,transparent 38%),radial-gradient(circle at 52% 88%,#17141f 14%,transparent 36%),#3b3648}
+  .russ .bomund{width:30%;height:9%;margin-left:-15%;border:0;border-top:3px solid #f4f8ff;border-radius:50% 50% 0 0}
+  .bohat{position:absolute;right:-9px;bottom:-5px;width:26px;height:26px;border-radius:50%;background:#3ddc97;border:2px solid #0b1122;display:none;place-items:center;font:900 16px/1 system-ui,sans-serif;font-style:normal;color:#07101a}
+  .hat .bohat{display:grid}
   .bositz.halter .bokopf{outline:3px solid #ffd166;outline-offset:3px}
   .boname{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:20px;margin-top:3px;text-align:center}
   .bopkt{font:900 20px/22px var(--mono);color:#ffd166}
@@ -21,10 +40,11 @@
   @keyframes boplus{0%{transform:translateY(12px) scale(.6);opacity:0}20%{transform:none;opacity:1}70%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
   /* die Bombe liegt auf dem Platz und fliegt beim Wechsel */
   #s-play #g-bombe .bobombe{position:absolute;z-index:3;font-size:64px;width:var(--bo);height:var(--bo);margin:calc(var(--bo)*-.86) 0 0 calc(var(--bo)/-2);display:grid;place-items:center;pointer-events:none;zoom:1;
-    transition:left .38s cubic-bezier(.4,0,.3,1),top .38s cubic-bezier(.4,0,.3,1);filter:none}
+    filter:none}
+  /* wer sie hält, hält sie mit beiden Händen */
+  .bohand{position:absolute;left:7%;top:67%;width:21%;height:21%;border-radius:50%;background:radial-gradient(circle at 34% 28%,#ffffff88,transparent 50%),var(--hc,#5aa7ff);box-shadow:0 2px 0 rgba(0,0,0,.35)}.bohand.r{left:auto;right:9%}.knall .bohand,.flug .bohand{display:none}
   #s-play #g-bombe .bobombe .bobild{width:var(--bo);height:var(--bo)}
   #s-play #g-bombe .bobombe.weg{opacity:0}
-  #g-bombe .bobombe.knall{transition:none}
   .bo-beben{animation:bobeben .5s linear}
   @keyframes bobeben{0%,100%{transform:none}15%{transform:translate(-9px,5px)}35%{transform:translate(8px,-6px)}55%{transform:translate(-6px,-3px)}75%{transform:translate(4px,4px)}}
   /* Zahlenfeld: bleibt stehen, die Farbe sagt, worum es geht */
@@ -36,9 +56,22 @@
   .boein.fertig .mathin{border-color:#3ddc97;box-shadow:none}
   .bo-nein{animation:bonein .28s linear}
   @keyframes bonein{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
-  #g-bombe .numpad button:active{background:#22304e;transform:scale(.96)}
+  /* Tasten hell wie in Blitzrechnen und Team-Race */
+  #g-bombe .numpad button{color:#1a2440;background:linear-gradient(#fbfcff,#d5dcec);border:0;border-radius:16px;box-shadow:inset 0 2px 0 #fff,0 6px 0 #8d99b8,0 9px 14px rgba(0,0,0,.4);text-shadow:0 1px 0 #fff;transition:transform .14s cubic-bezier(.2,.9,.3,1.6)}
+  #g-bombe .numpad button:active{transform:translateY(5px);background:linear-gradient(#e4e9f5,#cdd5e8);box-shadow:inset 0 2px 0 #fff,0 1px 0 #8d99b8,0 2px 4px rgba(0,0,0,.4);transition:none}
+  #g-bombe .numpad .back{color:#4a5678}
+  #g-bombe .numpad .ok{color:#3a2600;background:linear-gradient(#ffe08c,#f3b73c);box-shadow:inset 0 2px 0 #fff3cf,0 6px 0 #a87514,0 9px 14px rgba(0,0,0,.4)}
+  #g-bombe .numpad .ok:active{background:linear-gradient(#f6cf6b,#e8aa2e);box-shadow:inset 0 2px 0 #fff3cf,0 1px 0 #a87514,0 2px 4px rgba(0,0,0,.4)}
+  /* Leicht oder schwer: zwei Karten auf dem Tisch, die gewählte liegt vorn */
+  .bowahl{display:none;gap:10px;width:100%;justify-content:center}
+  .bo-zwei .bowahl{display:flex}.bo-zwei #bo-aufg{display:none}
+  .bokarte{flex:1 1 0;min-width:0;max-width:200px;min-height:78px;padding:8px 4px;border-radius:16px;border:3px solid transparent;background:#1c2742;color:#dfe7f5;display:grid;gap:3px;justify-items:center;align-content:center;font:inherit;opacity:.72;scale:.95;transition:scale .14s,opacity .14s;box-shadow:0 5px 0 rgba(0,0,0,.35);touch-action:manipulation}
+  .bokarte b{font:900 clamp(20px,6cqw,38px)/1.1 var(--mono);letter-spacing:-.05em;white-space:nowrap}
+  .bokarte span{font-size:14px;font-weight:800;color:#7fe3b8;white-space:nowrap}.bokarte.schwer span{color:#ffb27a}
+  .bokarte i{font-style:normal}
+  .bokarte[aria-pressed=true]{opacity:1;scale:1;background:#24345c;border-color:#3ddc97}.bokarte.schwer[aria-pressed=true]{border-color:#ff9a5f;background:#43303a}
   @media (min-width:640px) and (min-height:501px){
-    #g-bombe{--bo:132px}#bo-halter{font-size:22px!important}#bo-info{font-size:18px!important;min-height:48px}.bokopf{width:62px;height:62px}.boname{font-size:17px}.bopkt{font-size:24px;line-height:26px}
+    #g-bombe{--bo:132px}#bo-halter{font-size:22px!important}#bo-info{font-size:18px!important;min-height:48px}.bokopf{--k:70px}.boname{font-size:17px}.bopkt{font-size:24px;line-height:26px}
   }
   @media (min-width:640px) and (min-height:501px) and (orientation:landscape){
     #s-play.buehne.buehne #g-bombe .boring{height:min(640px,calc(100dvh - 130px))}
@@ -49,8 +82,8 @@
     #s-play.buehne.buehne #g-bombe .boring{height:clamp(320px,calc(100dvh - 620px),700px)}
     #s-play.buehne #g-bombe .numpad button{min-height:clamp(60px,8vh,96px)}
   }
-  @media (max-width:639px) and (orientation:portrait){#s-play.buehne #g-bombe .numpad{width:min(100%,calc(100vw - 142px))}#s-play.buehne #g-bombe .boring{height:clamp(270px,calc(100dvh - 436px),440px)}.bositz,.boname{width:92px}.boname{max-width:92px}}
+  @media (max-width:639px) and (orientation:portrait){#g-bombe{--bo:86px}#bo-info{max-width:150px}.bo-zwei .bomitte{width:62%}.bowahl{gap:5px}.bokarte{min-height:62px;padding:5px 1px;border-width:2px}.bokarte b{font-size:18px}.bokarte i{display:none}#s-play.buehne #g-bombe .numpad{width:min(100%,calc(100vw - 142px))}#s-play.buehne #g-bombe .boring{height:clamp(270px,calc(100dvh - 436px),440px)}.bositz,.boname{width:92px}.boname{max-width:92px}}
   @media (max-height:500px) and (orientation:landscape){
-    #s-play.buehne #g-bombe .boring{height:calc(100dvh - 84px);grid-row:1}#s-play.buehne #g-bombe #bo-ein{grid-row:1}#s-play.buehne #g-bombe .mathin{padding:4px}#g-bombe{--bo:74px}.bokopf{width:40px;height:40px;font-size:22px}.bopkt{font-size:16px;line-height:16px}.boname{line-height:16px;font-size:14px}#bo-info{min-height:20px;font-size:14px}#s-play #g-bombe #bo-aufg{font-size:30px}
+    #s-play.buehne #g-bombe .boring{height:calc(100dvh - 84px);grid-row:1}#s-play.buehne #g-bombe #bo-ein{grid-row:1}#s-play.buehne #g-bombe .mathin{padding:4px}#g-bombe{--bo:74px}.bolichtfeld{bottom:0}.bolichtfeld>div{bottom:0}.bokarte{min-height:48px;padding:3px}.bokarte b{font-size:22px}.bokarte span{font-size:13px;line-height:1.1}.bo-zwei #bo-runde{display:none}.bo-zwei #bo-info{font-size:13px}.bo-zwei .bomitte{gap:2px;top:51%}.bokopf{--k:42px}.bopkt{font-size:16px;line-height:16px}.boname{line-height:16px;font-size:14px}#bo-info{min-height:20px;font-size:14px}#s-play #g-bombe #bo-aufg{font-size:30px}
   }
-  @media (prefers-reduced-motion:reduce){#s-play #g-bombe .bobombe{transition:none}.bo-beben,.bo-nein,.boplus,.bo-heiss .boring::before{animation:none}}
+  @media (prefers-reduced-motion:reduce){.bo-beben,.bo-nein,.boplus,.bolicht,.boaugen{animation:none}}

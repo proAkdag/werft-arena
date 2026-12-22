@@ -1,50 +1,81 @@
   /* ═══ Schach · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
   #g-schach{--rand:calc((100vw - var(--fb))/2 - 16px);--aussen:calc((100vw - var(--fb))/2 - 8px - min(var(--rand),300px))}   /* Spalten schließen ans Brett an, höchstens 300 px breit */
-  #g-schach .schboard{touch-action:none;border-color:#51679e}
-  #g-schach .sqL{background-color:#4c6196}#g-schach .sqD{background-color:#26345a}
-  #g-schach .schfig{width:88%;height:88%;stroke-width:1.7}
-  #g-schach .schfig.fb{fill:#ff9468;stroke:#260d04}#g-schach .schfig.fw{fill:#fff;stroke:#131a2c}
-  /* Letzter Zug, Auswahl, Ziele: Fläche statt dünnem Rand */
-  #g-schach .sq-last{box-shadow:none;background-image:linear-gradient(rgba(255,209,102,.34),rgba(255,209,102,.34))}
-  #g-schach .sq-sel{box-shadow:inset 0 0 0 4px var(--gold);background-image:linear-gradient(rgba(255,209,102,.5),rgba(255,209,102,.5))}
-  #g-schach .sq-can::after{width:28%;height:28%;background:#ffd166;opacity:.92;box-shadow:0 0 0 3px rgba(11,16,28,.35)}
-  #g-schach .sq-cap::after{inset:4%;border-width:calc(var(--fb)/125);opacity:1}
-  #g-schach .sq-ueber{box-shadow:inset 0 0 0 5px #fff}
-  #g-schach .sq-zieh{z-index:4;cursor:grabbing}
-  #g-schach .sq-chk{box-shadow:none;background-image:radial-gradient(circle,rgba(255,70,70,.95),rgba(255,70,70,.45) 72%);animation:schpuls 1s ease-in-out infinite}
+  /* Tisch, Brett und Figuren sind Bilder (schBilder in schach.js trägt sie ein). --sr = Breite des Rahmens; das Bild ist so groß, dass
+     seine Felder genau unter den 64 Zellen liegen: 1.0747 = 748/(748 − 2·26), RAHMEN in _werkzeug/schach_bilder.py */
+  #g-schach{--sr:calc(var(--fb)*.0348)}
+  #g-schach::before{content:'';position:fixed;inset:0;z-index:0;background:#1c120d center/cover;pointer-events:none}
+  #g-schach .schboard{touch-action:none;overflow:visible;border:0;padding:var(--sr);border-radius:5px;background:#5d3a24 center/calc((var(--fb) - 2*var(--sr))*1.0747) no-repeat;
+    box-shadow:0 4px 0 #2c180e,0 6px 0 #1a0d07,14px 20px 34px rgba(0,0,0,.6),4px 8px 12px rgba(0,0,0,.45)}
+  #g-schach .schboard>div{background:none;box-shadow:none;text-shadow:none}
+  #g-schach .schfig{position:relative;display:block;width:98%;height:98%;filter:none;pointer-events:none}
+  #g-schach .sch-k,#g-schach .sch-s{position:absolute;inset:0;display:block}
+  #g-schach .sch-k{background:center/contain no-repeat;transform-origin:50% 92%;transition:transform .13s cubic-bezier(.2,.8,.3,1.2)}
+  /* Schlagschatten: Licht von links oben, dazu dunkler Kontakt unter dem Fuß */
+  #g-schach .sch-s{background:radial-gradient(closest-side,rgba(20,8,2,.62),rgba(20,8,2,.42) 55%,transparent) 50% 92%/66% 24% no-repeat,radial-gradient(closest-side,rgba(20,8,2,.5),transparent) 98% 84%/72% 34% no-repeat;transition:transform .13s,opacity .13s}
+  /* Gehoben: ausgewählt oder am Finger */
+  #g-schach .sq-sel .sch-k{transform:translateY(-9%) scale(1.05)}
+  #g-schach .sq-sel .sch-s{transform:translate(9%,4%) scale(1.08);opacity:.75}
+  #g-schach .sq-zieh .sch-k{transform:translateY(-16%) scale(1.25)}
+  #g-schach .sq-zieh .sch-s{transform:translate(20%,8%) scale(1.25);opacity:.55}
+  /* Letzter Zug, Auswahl, Ziele: Bernstein und Messing auf Holz. Das Muster liegt unter Schatten und Figur. */
+  #g-schach .schboard>.sq-last{background:linear-gradient(rgba(240,176,48,.40),rgba(240,176,48,.40))}
+  #g-schach .schboard>.sq-sel{background:linear-gradient(rgba(248,196,70,.58),rgba(248,196,70,.58));box-shadow:inset 0 0 0 calc(var(--fb)/250) #ffe09a}
+  #g-schach .sq-can::after,#g-schach .sq-cap::after{content:'';position:absolute;opacity:1;border-radius:50%;pointer-events:none}
+  #g-schach .sq-can::after{width:27%;height:27%;background:radial-gradient(circle at 36% 30%,#fff2c4,#e7b84f 48%,#a8741f);box-shadow:0 0 0 calc(var(--fb)/370) rgba(40,20,6,.75),1px 2px 3px rgba(20,8,2,.6)}
+  #g-schach .sq-cap::after{inset:3%;width:auto;height:auto;border:calc(var(--fb)/135) solid #f0c25a;box-shadow:0 0 0 calc(var(--fb)/500) rgba(40,20,6,.8),inset 0 0 0 calc(var(--fb)/500) rgba(40,20,6,.8)}
+  #g-schach .schboard>.sq-ueber{box-shadow:inset 0 0 0 calc(var(--fb)/170) #fff6da}
+  #g-schach .sq-zieh{z-index:6;cursor:grabbing}
+  /* Schach: Glut unter dem König, atmet ruhig (nur Deckkraft) */
+  #g-schach .sq-chk,#g-schach .sq-matt{z-index:2}
+  #g-schach .sq-chk::after,#g-schach .sq-matt::after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,rgba(226,38,20,.96),rgba(206,30,14,.66) 62%,rgba(190,24,10,.42))}
+  #g-schach .sq-chk::after{animation:schan .2s .16s backwards,schglut 1.3s .36s ease-in-out infinite alternate}
+  @keyframes schan{from{opacity:0}}
+  @keyframes schglut{from{opacity:1}to{opacity:.62}}
   @keyframes schpuls{50%{filter:brightness(1.35)}}
-  /* Der geschlagene König fällt um */
-  #g-schach .sq-matt{box-shadow:none;background-image:radial-gradient(circle,rgba(255,70,70,.8),rgba(255,70,70,.3) 72%)}
-  #g-schach .sq-matt .schfig{animation:schfall .7s .35s cubic-bezier(.5,0,.8,.6) both;transform-origin:50% 60%}
-  @keyframes schfall{60%{transform:rotate(86deg)}78%{transform:rotate(72deg)}to{transform:rotate(82deg)}}
-  @media (prefers-reduced-motion:reduce){#g-schach .sq-matt .schfig{transform:rotate(82deg)}}
-  /* Koordinaten am Rand des Bretts */
-  #g-schach .schboard small,#g-schach .schboard>div:not([data-l=""])::before{position:absolute;left:4px;top:3px;font:800 14px/1 var(--mono,monospace);color:#c5d1ef;text-shadow:none;pointer-events:none}
-  #g-schach .schboard>div:not([data-l=""])::before{content:attr(data-l);left:auto;top:auto;right:5px;bottom:3px}
+  #g-schach .sch-ring{position:absolute;inset:0;border-radius:50%;border:calc(var(--fb)/170) solid #ff6a4a;pointer-events:none}
+  #g-schach .sch-geist{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:-1}
+  /* Der geschlagene König fällt um und bleibt liegen, das Licht bleibt bei ihm */
+  #g-schach .schboard::after{content:'';position:absolute;inset:var(--sr);z-index:3;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),transparent 11%,rgba(14,6,2,.5) 42%)}
+  #g-schach .schboard.ende::after{opacity:1;transition:opacity .6s .35s}
+  #g-schach .schboard>.sq-matt{z-index:4}
+  #g-schach .sq-matt .sch-k{animation:schfall .82s .45s cubic-bezier(.55,0,.8,.55) both;transform-origin:72% 90%}
+  #g-schach .sq-matt .sch-s{animation:schfallS .82s .45s ease-in both}
+  @keyframes schfall{12%{transform:rotate(-4deg)}62%{transform:rotate(84deg);animation-timing-function:ease-out}76%{transform:rotate(74deg);animation-timing-function:ease-in}90%{transform:rotate(84deg)}95%{transform:rotate(81deg)}to{transform:rotate(84deg)}}
+  @keyframes schfallS{to{transform:translate(26%,0) scale(1.25,1)}}
+  @media (prefers-reduced-motion:reduce){#g-schach .sch-k,#g-schach .sch-s{transition:none}#g-schach .sq-chk::after{animation:none}#g-schach .sq-matt .sch-k{animation:none;transform:rotate(84deg)}}
+  /* Koordinaten: eingelassen im Rahmen */
+  #g-schach .schboard small,#g-schach .schboard>div:not([data-l=""])::before{position:absolute;font:700 calc(var(--sr)*.56)/1 var(--mono,monospace);color:#e3bd77;opacity:.85;text-shadow:0 1px 1px #1a0d07;pointer-events:none}
+  #g-schach .schboard small{left:calc(-1*var(--sr));width:var(--sr);top:50%;transform:translateY(-50%);text-align:center}
+  #g-schach .schboard>div:not([data-l=""])::before{content:attr(data-l);background:none;animation:none;inset:auto 0 calc(-.78*var(--sr)) 0;text-align:center}
 
   /* Karten: oben der Gegner, unten ich. Wer dran ist, leuchtet. */
   #g-schach .schkarte{position:fixed;z-index:5;right:var(--aussen);width:var(--rand);max-width:300px;top:var(--bn-oben);box-sizing:border-box;padding:10px 12px;border-radius:14px;
-    background:rgba(20,29,50,.85);border:2px solid var(--border2);display:grid;grid-template-columns:minmax(0,1fr);gap:4px;transition:border-color .2s,background-color .2s}
+    background:linear-gradient(160deg,rgba(74,48,31,.94),rgba(44,27,17,.94));border:2px solid #6e4a2c;box-shadow:0 6px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,220,160,.16);display:grid;grid-template-columns:minmax(0,1fr);gap:4px;transition:border-color .2s,background-color .2s}
   #g-schach .schkarte.unten{top:auto;bottom:74px}
-  #g-schach .schkarte::before{content:'';position:absolute;left:-2px;top:14px;bottom:14px;width:6px;border-radius:0 4px 4px 0;background:#fff}
-  #g-schach .schkarte.sb::before{background:#ff9468}
-  #g-schach .schkarte.clk-on{border-color:var(--gold);background:rgba(74,60,24,.9);box-shadow:none;color:inherit}
+  #g-schach .schkarte::before{content:'';position:absolute;left:-2px;top:14px;bottom:14px;width:6px;border-radius:0 4px 4px 0;background:#fffaf0}
+  #g-schach .schkarte.sb::before{background:#17100c;box-shadow:0 0 0 1px #a98458}
+  #g-schach .schkarte.clk-on{border-color:#f0c25a;background:linear-gradient(160deg,rgba(124,86,40,.96),rgba(80,51,24,.96));box-shadow:0 6px 18px rgba(0,0,0,.4),0 0 20px rgba(240,194,90,.28);color:inherit}
   #g-schach .schname{font-size:17px;font-weight:800;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #g-schach .schzeit{display:none;font-family:var(--mono);font-size:32px;line-height:1.05;font-variant-numeric:tabular-nums}
   #g-schach.mituhr .schzeit{display:block}
   #g-schach .schzeit.knapp{color:#ff7d7d}
   #g-schach .clk-on .schzeit.knapp{animation:schpuls 1s infinite}
   #g-schach .schweg{display:flex;flex-wrap:wrap;align-items:center;min-height:22px}
-  #g-schach .schweg .schfig{width:26px;height:26px;margin-right:-8px;stroke-width:2.2}
+  #g-schach .schweg .schfig{width:30px;height:30px;margin-right:-13px}#g-schach :is(.schweg,.schwahl) .sch-s{display:none}
+  #g-schach .schweg:has(.schfig){background:linear-gradient(#c79e6c,#b18654);border-radius:7px;padding:2px 4px;box-shadow:inset 0 1px 3px rgba(40,20,6,.6)}   /* heller Filz: schwarze Beute bleibt lesbar */
+  #g-schach .schweg:has(.schfig) b{color:#2a1509}
   #g-schach .schweg b{margin-left:12px;font-size:16px;color:var(--gold)}
   #s-play.buehne #sch-msg.bn-seite{top:44%;right:var(--aussen);width:var(--rand);max-width:300px;font-size:18px!important;line-height:1.3}
   #s-play.buehne #g-schach #sch-resign{max-width:300px!important;width:var(--rand);right:var(--aussen)}
 
+  #s-play.buehne #g-schach :is(#sch-mode,#sch-promo){background:linear-gradient(160deg,rgba(82,54,35,.97),rgba(44,27,17,.97));box-shadow:0 18px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,220,160,.2)}
+  #g-schach :is(#sch-mode,#sch-promo) .btn{background:rgba(20,10,5,.45);border-color:#8a6340}
+
   /* Zugliste links */
-  #g-schach .schzuege{position:fixed;z-index:4;left:var(--aussen);width:var(--rand);max-width:300px;top:var(--bn-oben);bottom:14px;box-sizing:border-box;padding:10px 12px;border-radius:14px;background:rgba(20,29,50,.5);display:flex;flex-direction:column;gap:6px}
-  #g-schach .schzuege>b{font-size:15px;color:var(--muted)}
+  #g-schach .schzuege{position:fixed;z-index:4;left:var(--aussen);width:var(--rand);max-width:300px;top:var(--bn-oben);bottom:14px;box-sizing:border-box;padding:10px 12px;border-radius:14px;background:rgba(34,20,12,.72);border:1px solid rgba(169,132,88,.3);display:flex;flex-direction:column;gap:6px}
+  #g-schach .schzuege>b{font-size:15px;color:#cdb492}
   #sch-liste{flex:1;min-height:0;overflow:hidden auto;display:grid;grid-template-columns:2em 1fr 1fr;gap:4px 2px;align-content:start;font-size:15px;font-weight:700;touch-action:pan-y}
-  #sch-liste i{font-style:normal;color:var(--muted);font-weight:500}
+  #sch-liste i{font-style:normal;color:#b79c7a;font-weight:500}
   #sch-liste .neu{color:var(--gold)}
 
   #sch-ruf{position:fixed;z-index:7;left:0;right:0;top:calc(var(--bn-oben) + var(--fh)/2 - .6em);text-align:center;font-size:calc(var(--fb)/8);line-height:1.2;font-weight:900;color:#fff;-webkit-text-stroke:.09em #0b101c;paint-order:stroke fill;pointer-events:none}
@@ -59,13 +90,13 @@
     #g-schach .schname{flex:0 1 auto;min-width:3.5em}
     #g-schach .schzeit{font-size:24px;order:3;margin-left:auto}
     #g-schach .schweg{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow:hidden}
-    #g-schach .schweg .schfig{flex:none;margin-right:-11px}#g-schach .schweg b{margin-left:14px}
+    #g-schach .schweg .schfig{flex:none;margin-right:-14px}#g-schach .schweg b{margin-left:17px}
     #g-schach .schzuege{display:none!important}
     #s-play.buehne #sch-msg.bn-seite{left:12px;right:12px;width:auto;max-width:none;top:auto;bottom:70px}
     #s-play.buehne #g-schach #sch-resign{width:200px;right:auto}
   }
-  /* kleine Felder: Koordinaten säßen auf den Figuren */
-  @media (max-width:639px) and (orientation:portrait),(max-height:500px){#g-schach .schboard small,#g-schach .schboard>div:not([data-l=""])::before{display:none}}
+  /* kleine Felder: schmaler Rahmen ohne Koordinaten, die Felder brauchen den Platz */
+  @media (max-width:639px) and (orientation:portrait),(max-height:500px){#g-schach{--sr:4px}#g-schach .schboard small,#g-schach .schboard>div:not([data-l=""])::before{display:none}}
   /* Handy hoch: Karten direkt über und unter dem Brett, dort ist Platz */
   @media (max-width:639px) and (orientation:portrait){
     #g-schach .schkarte,#g-schach .schkarte:not(.unten){left:8px;width:calc(100vw - 16px);top:calc(var(--bn-oben) + var(--fh)/2 - var(--fb)/2 - 54px)}

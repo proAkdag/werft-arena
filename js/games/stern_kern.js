@@ -114,7 +114,7 @@ function sfSchritt(st,L,k,dt,rnd){
   const v=SF_V_ROEHRE*dt;
   st.sx=Math.max(12,Math.min(308,st.sx+k.dx*v));st.sy=Math.max(12,Math.min(308,st.sy+k.dy*v));
   if(st.typ==='P'){
-    const S=sfStrecke(L);st.s+=L.tempo*3*dt;
+    const S=sfStrecke(L);st.s+=L.tempo*3*dt*(st.v||1);          // v: nur im Wettflug (stern_rennen.js)
     const aus=()=>{                                    // 0 Schilde: Halbzeit-Tor (Z12) oder Ende
       if(st.shields>0)return false;
       if(L.halbzeit&&st.cp){sfHalbzeitRoehre(st,L,S);ev.push(['halbzeit']);return true;}
@@ -234,6 +234,8 @@ function sfEntscheid(st,L,rolle,a,p,rnd,vs){
 function sfSnap(st,lv){
   const o={lv,sx:Math.round(st.sx*10)/10,sy:Math.round(st.sy*10)/10,sh:st.shields,tr:st.treffer,tore:st.tore,f:st.f,nu:st.neu,cp:st.cp};
   if(st.dr)o.dr=st.dr;                                  // gedrückte Richtungen (Bits wie SF_BIT), nur zum Zeichnen der Düsen
+  if(st.tn){o.tn=st.tn;o.tb=st.tb;}                     // Rollentausch (stern_tausch.js)
+  if(st.v)o.v=Math.round(st.v*100)/100;
   if(st.typ==='P'){o.s=st.s;o.ri=st.ri;o.ti=st.ti;o.rg=st.ringe;o.rb=st.rb;o.ai=st.ai;o.ki=st.ki;o.kb=st.kb;o.lb=st.lb;}
   else if(st.typ==='M'){o.iz=st.iz.slice();o.ib=st.ib.map(b=>b?[Math.round(b[0]),Math.round(b[1]),b[2]]:0);o.hl=st.hl.slice();
     o.hk=st.hk;o.halt=st.halt;o.gl=st.geliefert;o.kt=st.kt.slice();o.kc=st.kc.slice();o.unv=st.unv;}
@@ -242,7 +244,7 @@ function sfSnap(st,lv){
 }
 /* Gast, fließend: Zwischen zwei Schnappschüssen (rund 30 je s) läuft die Bahn weiter, der neue Stand wird weich übernommen.
    Nur für das Bild; gerechnet und gewertet wird allein beim Gastgeber. */
-function sfWeiter(st,L,dt){st.f+=dt;if(st.typ==='P')st.s+=L.tempo*3*dt;else if(st.typ!=='M')for(const g of st.gates)g.z-=st.spd*3*dt;}
+function sfWeiter(st,L,dt){st.f+=dt;if(st.typ==='P')st.s+=L.tempo*3*dt*(st.v||1);else if(st.typ!=='M')for(const g of st.gates)g.z-=st.spd*3*dt;}
 function sfUebernehmen(st,o){
   const f=st.f,s=st.s,alt=st.gates;sfAnwenden(st,o);
   const weich=(a,b,max)=>Math.abs(a-b)<max?b+(a-b)*0.8:b;   // großer Sprung (Start, Halbzeit): sofort
@@ -250,7 +252,7 @@ function sfUebernehmen(st,o){
   else if(st.gates&&alt)st.gates.forEach((g,i)=>{const a=alt[i];if(a&&a.x===g.x&&a.y===g.y)g.z=weich(a.z,g.z,200);});
 }
 function sfAnwenden(st,o){
-  st.dr=o.dr||0;
+  st.dr=o.dr||0;if(o.v)st.v=o.v;if(o.tn||st.tn){st.tn=o.tn||0;st.tb=o.tb||0;}
   st.sx=o.sx;st.sy=o.sy;st.shields=o.sh;st.treffer=o.tr;st.tore=o.tore;st.f=o.f;
   if(o.nu!=null)st.neu=o.nu;if(o.cp!=null)st.cp=o.cp;
   if(st.typ==='P'){st.s=o.s;st.ri=o.ri;st.ti=o.ti;st.ringe=o.rg;st.rb=o.rb;

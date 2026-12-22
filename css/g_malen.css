@@ -1,7 +1,7 @@
   /* ═══ Malen und Raten · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══
      #g-malen[data-art]: '' Kategorien · waehlt/wartet Wortwahl · maler · rater · fertig (hat es) · zeigen · galerie. Klasse .tast: eigene Tastatur */
-  #g-malen .malcv{background:#f7f3e8;border:0;box-shadow:0 10px 34px rgba(0,0,0,.45)}
-  #g-malen .malcv.malbar{box-shadow:0 0 0 3px var(--gold),0 10px 34px rgba(0,0,0,.45)}
+  #g-malen .malcv{background:#f7f3e8;border:0;box-shadow:0 2px 0 #ddd3bd,0 4px 0 #f1ead9,0 6px 0 #cfc4ab,0 16px 30px rgba(0,0,0,.5)}
+  #g-malen .malcv.malbar{box-shadow:0 0 0 3px var(--gold),0 5px 0 3px #cfc4ab,0 16px 30px rgba(0,0,0,.5)}
   #g-malen .malhinweis{white-space:nowrap;letter-spacing:0;word-spacing:-.22em;font-size:clamp(15px,calc(250px/(var(--n,10)*.52)),26px)}
   #g-malen #mal-info{font-size:17px;color:var(--text)}
   .malnah{color:var(--gold)}
@@ -113,3 +113,41 @@
     #g-malen:is([data-art=rater],[data-art=fertig],[data-art=maler],[data-art=wartet],[data-art=waehlt]) .malstand,#g-malen[data-art=maler] #mal-info{display:none}
     .malfarben{grid-template-columns:repeat(6,1fr)}#g-malen #mal-hinweis{font-size:18px;min-height:24px}#g-malen .malwerkzeug{gap:7px}.malgal figure{font-size:14px;padding:4px}
   }
+  /* ─── Arbeitstisch: Holz (malTisch malt das Bild), Zeichenblock, Malkasten, Buchstabenplättchen ─── */
+  #g-malen{isolation:isolate}
+  #g-malen::before{content:'';position:fixed;inset:0;z-index:-1;background:#2c1d15 center/cover;pointer-events:none}
+  #g-malen :is(#mal-info,#mal-kopf,.malhinweis,.malzeit b){text-shadow:0 1px 3px #140b06,0 0 8px #140b06}
+  #g-malen #mal-kopf,#g-malen .malwahl .wjzeit{color:#e8d7c3}
+  #g-malen .malzeit>span{background:rgba(20,11,6,.65)}
+  #g-malen .mals{background:rgba(24,14,9,.72)}#g-malen .mals.hat{background:rgba(26,84,58,.85);color:#8af5c0}
+  #g-malen .malz{background:#f4ecd9;color:#2b2019;box-shadow:0 2px 4px rgba(0,0,0,.35)}
+  #g-malen .malz.ok{background:#d5f3df;color:#0c5233}#g-malen .malz i{color:#8a4b00}
+  /* Malkasten: Näpfchen mit nasser Farbe in einem hellen Rahmen */
+  #g-malen .malfarben{background:#d9dde6;border-radius:15px;box-shadow:0 0 0 5px #d9dde6,0 0 0 6.5px #9aa3b5,0 9px 14px rgba(0,0,0,.45)}
+  #g-malen .malfarben button{border:0;border-radius:13px;box-shadow:inset 0 5px 7px rgba(0,0,0,.42),inset 0 -2px 0 rgba(255,255,255,.35);position:relative;overflow:visible}
+  #g-malen .malfarbe::after{content:'';position:absolute;left:20%;top:26%;width:34%;height:16%;border-radius:50%;background:rgba(255,255,255,.5);transform:rotate(-14deg)}
+  #g-malen .malfarben button.an{box-shadow:inset 0 5px 7px rgba(0,0,0,.3),0 0 0 3px #fff,0 0 0 6px var(--gold)}
+  #g-malen .malreihe button{border:0;border-radius:13px;color:#2b2019;background:linear-gradient(#fbf6ea,#dccfb6);box-shadow:inset 0 1px 0 #fff,0 4px 0 #9c8a6c,0 7px 10px rgba(0,0,0,.4);transition:transform .13s cubic-bezier(.2,.9,.3,1.6),box-shadow .13s}
+  #g-malen .malreihe button:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #9c8a6c;transition:none}
+  #g-malen .malreihe button.an{background:linear-gradient(#ffe39a,#f3b73c);box-shadow:inset 0 1px 0 #fff3cf,0 4px 0 #a87514,0 7px 10px rgba(0,0,0,.4)}
+  #g-malen .maldick span{background:#2b2019}
+  #g-malen .maltast button{color:#3a2a1c;background:linear-gradient(#fbf3e0,#e0cfae);border:0;box-shadow:inset 0 1px 0 #fff,0 3px 0 #a18a64,0 5px 8px rgba(0,0,0,.35);transition:transform .12s cubic-bezier(.2,.9,.3,1.6),box-shadow .12s}
+  #g-malen .maltast button:is(.an,:active){transform:translateY(3px);background:linear-gradient(#ffe9ad,#f3c75c);box-shadow:inset 0 1px 0 #fff3cf,0 0 0 #a18a64;transition:none}
+  #g-malen .maltast button.ok{color:#fff;background:linear-gradient(#5fb0ff,#2f7de1);box-shadow:inset 0 1px 0 #a9d4ff,0 3px 0 #1a519c,0 5px 8px rgba(0,0,0,.35)}
+  #g-malen .maltast button.ok:active{background:linear-gradient(#4a9ff2,#276fcb);box-shadow:none}
+  #g-malen #mal-in{background:#fffaf0;color:#2b2019;border-color:#c9b48e;box-shadow:inset 0 2px 5px rgba(80,50,20,.25)}
+  #g-malen :is(.malreihe,.maltast,.malwahl) button{font-family:inherit}
+  /* Wortkarten */
+  #g-malen[data-art=waehlt] .malwahl .btn{color:#2b2019;background:linear-gradient(#fffdf6,#f3e6c9);font-size:21px;box-shadow:inset 0 0 0 2px #d8c59c,0 4px 0 #b89f70,0 10px 16px rgba(60,35,10,.35)}
+  #g-malen[data-art=waehlt] .malwahl .btn:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #d8c59c,0 1px 0 #b89f70}
+  #g-malen[data-art=zeigen] .malruf b span{display:inline-block;white-space:pre;animation:malklapp .34s cubic-bezier(.2,.9,.3,1.3) both}
+  @keyframes malklapp{from{transform:perspective(200px) rotateX(90deg);opacity:0}to{transform:none;opacity:1}}
+  /* Der Stift, der beim Zusehen mitfährt (liegt in der Regung-Ebene) */
+  #mal-stift{position:absolute;left:0;top:0;width:60px;height:60px;opacity:0;transition:opacity .22s;will-change:transform}
+  #mal-stift .spitze,#mal-stift .holz{fill:var(--f)}
+  #mal-stift svg{display:block;overflow:visible}
+  /* Galerie: angepinnt, jedes Blatt hängt ein wenig anders */
+  #g-malen .malgal figure{position:relative;box-shadow:0 10px 20px rgba(0,0,0,.5)}
+  #g-malen .malgal figure::after{content:'';position:absolute;left:50%;top:-5px;width:15px;height:15px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb3b3,#e5383b 45%,#8f1518);box-shadow:0 4px 4px rgba(0,0,0,.4)}
+  #g-malen .malgal:not([data-n="1"]) figure:nth-child(odd){rotate:-.9deg}#g-malen .malgal:not([data-n="1"]) figure:nth-child(even){rotate:.8deg}
+  @media (prefers-reduced-motion:reduce){#g-malen[data-art=zeigen] .malruf b span{animation:none}}

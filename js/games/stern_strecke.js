@@ -13,6 +13,7 @@ const sfForm=rnd=>{const f=[];for(let i=0;i<9;i++)f.push(0.78+rnd()*0.3);return 
 const sfStreckenSpeicher={};
 function sfStrecke(L){
   const key=JSON.stringify([L.seed,L.tore,L.tor,L.abstand,L.tempo,L.ringe,L.kurve,L.sprung,L.bewegt,L.hub,L.per,L.ast,L.ar,L.quer,L.kapseln,L.loecher,L.halbzeit,L.sog]);
+  if(L.tausch)return sfStreckenSpeicher[key+'t']||(sfStreckenSpeicher[key+'t']=sfTauschStrecke(sfStrecke(Object.assign({},L,{tausch:false})),L));
   if(sfStreckenSpeicher[key])return sfStreckenSpeicher[key];
   const rnd=sfRnd(L.seed),aE=L.abstand*L.tempo*180,lo=16+L.tor/2,hi=304-L.tor/2,half=(hi-lo)/2;
   const p1=rnd()*6.28,p2=rnd()*6.28,tore=[];let cx=160,cy=160;

@@ -1,1 +1,6 @@
   /* ═══ Pong · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
+  /* Rekord zu zweit: Herzen und Rekord im Kopf */
+  #pong-score .pgherzen{display:flex;gap:5px;font-size:24px;line-height:1}
+  #pong-score .pgherzen i{font-style:normal;color:rgba(207,220,255,.22);transition:color .4s,transform .4s;transform:scale(.8)}
+  #pong-score .pgherzen .da{color:#ff7d92;transform:none}
+  #pong-score .pgrek{font-size:17px;color:var(--gold)}

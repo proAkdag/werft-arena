@@ -77,6 +77,7 @@ function soloMemSave(){
 }
 function soloSieg(gid,win){                            // Duell entschieden → Tafel + Liga
   if(soloGeist||soloAllein||!win)return;               // v16.55: allein besiegt man niemanden, die Liga bleibt
+  const L=GAMES[gid]&&GAMES[gid].level;if(L&&L[levelWahl()]&&L[levelWahl()].ab)return;   // neue Spielarten zählen nicht für die Liga, die Bots sind auf die klassischen eingestellt
                           // Geist = Selbstvergleich · keine Niederlagen-Zählung (kein Friedhof)
   const mem=soloMem();
   const k=gid+'_'+soloStufe;

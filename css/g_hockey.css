@@ -6,5 +6,19 @@
   #s-play.buehne #hk-stand .hkz{font-size:32px;line-height:44px;font-variant-numeric:tabular-nums}
   #s-play.buehne #hk-stand i{font-style:normal;color:var(--muted)}
   #hk-stand .hkneu{animation:hkneu .7s ease-out}
-  @keyframes hkneu{0%{transform:scale(2.1)}60%{transform:scale(.92)}100%{transform:none}}
+  @keyframes hkneu{0%{transform:scale(1.45)}60%{transform:scale(.92)}100%{transform:none}}
   @media (prefers-reduced-motion:reduce){#hk-stand .hkneu{animation:none}}
+  /* Anzeigetafel: dunkle Felder für die Ziffern, unter jedem Namen sieben Lampen, eine je Tor */
+  #hk-stand .hkz{background:linear-gradient(#0a1226 49%,#131d38 51%);border:1px solid rgba(160,205,255,.22);border-radius:7px;min-width:1.35em;padding:0 .18em;box-sizing:border-box;text-align:center;box-shadow:inset 0 2px 5px rgba(0,0,0,.6)}
+  #s-play.buehne #hk-stand .hkz{line-height:38px}
+  #hk-stand .hkn{position:relative;display:inline-block;min-width:64px;text-align:center}
+  #hk-stand .hkl{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;gap:3px}
+  #s-play.buehne #hk-stand .hkn .nmk{line-height:34px;padding-bottom:10px}
+  #s-play.buehne #hk-stand .hkl i{width:6px;height:6px;border-radius:50%;background:rgba(160,190,230,.22);color:inherit}
+  #s-play.buehne #hk-stand .hkl i.an{background:currentColor;box-shadow:0 0 5px currentColor}
+  #hk-stand .hkfast i:last-child{animation:hkfast 1s ease-in-out infinite alternate}
+  @keyframes hkfast{to{background:currentColor;opacity:.75}}
+  @media (prefers-reduced-motion:reduce){#hk-stand .hkfast i:last-child{animation:none}}
+  /* Handy quer: Die Tafel teilt sich die Zeile mit den Knöpfen, lange Namen werden gekürzt */
+  @media (max-height:500px){#s-play.buehne #hk-stand{gap:4px}#s-play.buehne #hk-stand .hkn .nmk{font-size:15px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+    #s-play.buehne #hk-stand .hkz{font-size:26px;line-height:32px}}

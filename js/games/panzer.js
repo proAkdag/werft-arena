@@ -6,7 +6,7 @@ const pzName=(st,j)=>{const p=st&&st.p[j];if(p&&p.profil){const P=PZ_PROFIL[p.pr
 const gPanzer={
   ohneEinen:true,buehne:'feld',title:'🛡️ Panzerduell',
   level:PZ_LEVEL,
-  levelFrei(i,sterneVon){const L=PZ_LEVEL[i];return !!(L&&(L.frei||i===0||sterneVon(i-1)>=1));},
+  levelFrei(i,sterneVon){const L=PZ_LEVEL[i];return !!(L&&(L.frei||i===0||sterneVon(L.nach?PZ_LEVEL.findIndex(q=>q.id===L.nach):i-1)>=1));},   // nach = dieses Level muss geschafft sein
   ohneBot(lv){const L=PZ_LEVEL[lv];return !!(L&&L.art!=='arena');},   // Feldzug: der Kader-Bot spielt nicht mit (Vertrag v16.39, Bot-Chip weg)
   st:null,L:null,ein:{},mein:pzEingabeNeu(),siege:{},bil:null,kiMerk:{},raf:0,takt:0,lauf:false,over:false,pause:false,lastPub:0,ligaSieg:null,
   init(){
@@ -28,7 +28,7 @@ const gPanzer={
   runde(kurz){
     this.banner=null;this.treff={};this.rundeT=performance.now();
     this.st=pzNeu(orderIds(),this.L);this.ein={};this.kiMerk={};this.mein.f=0;this.lauf=false;this.pause=false;   // Phase 3: Finger und Tasten bleiben über die Runde gehalten, nur der Schusszähler beginnt neu
-    clearInterval(this.takt);this.stand();
+    clearInterval(this.takt);this.stand();this.fxNeu();Saft.reset();
     const los=()=>{if(game!==gPanzer||this.over)return;this.bereit=0;this.rundeT=performance.now();this.lauf=true;this.eingabe();
       if(isHost){let t0=performance.now();this.takt=setInterval(()=>{const t=performance.now(),dt=Math.min(3,(t-t0)/16.67);t0=t;this.schritt(dt);},16);}};
     clearTimeout(this.losT);
@@ -49,7 +49,8 @@ const gPanzer={
       // Schlusszustand der Runde zuverlässig: danach schweigt der Takt bis zur nächsten Runde
       (w!==undefined?rtSend:rtSendSchnell)({t:'ps',p,k:this.st.k.map(k=>[Math.round(k.x),Math.round(k.y),k.von,Math.round(k.vx*10)/10,Math.round(k.vy*10)/10]),lv:levelWahl(),n:Math.round(this.st.t),
         sg:this.siege,st:this.st.sturm?1:undefined,        // ab v16.99: Rundenstand und Sturm für Nachzügler, Kugeln mit Schütze und Tempo
-        sc:this.st.sc?this.st.sc.map(s=>s.weg?1:0).join(''):undefined});}
+        sc:this.st.sc?this.st.sc.map(s=>s.weg?1:0).join(''):undefined,
+        kb:this.st.ki?this.st.ki.map(q=>Math.max(0,q.s)).join(''):undefined});}   // Kisten für Nachzügler
     if(w!==undefined){this.pause=true;clearInterval(this.takt);pzBilanzRunde(this.bil,this.st,w);
       setTimeout(()=>{if(game===gPanzer)this.rundeEnde(w,true);},PZ_NACH);}
   },
@@ -64,7 +65,8 @@ const gPanzer={
     let sterne=sn;
     if(senden){if(fertig)sterne=pzSterne(this.L,this.bil,this.meineSeite(),this.kinder().length);
       rtSend({t:'pw',w,sn:fertig&&this.L.art!=='arena'?sterne:undefined,zeit:Math.round(this.bil.zeit),schuss:this.bil.schuss.s||0,kz:kz?1:undefined,sg:this.siege});}
-    if(w){Saft.blitz(w==='s'?'#ffd166':w==='k'?pzFarbe(this.st,'k1'):colorOf(w),0.22);if(w===this.meineSeite())Klang.punkt();else Klang.zug();}
+    if(w){Saft.blitz(w==='s'?'#ffd166':w==='k'?pzFarbe(this.st,'k1'):colorOf(w),0.12);this.rundenKlang(w);}
+    this.bannerT=performance.now();
     this.banner=this.standText(w);
     this.stand();
     if(fertig){this.over=true;this.lauf=false;
@@ -74,7 +76,7 @@ const gPanzer={
   // Zwei Zeilen für die Pause: wer die Runde hat, und wie es steht (mit dem Satz, der die nächste Runde spannend macht)
   standText(w){
     const L=this.L,S=this.siege,ziel=pzZielRunden(L),ids=orderIds();
-    if(L.art==='scheiben')return null;
+    if(L.art==='scheiben'||L.art==='leben')return null;
     const viele=this.kinder().length>1,ki=pzName(this.st,'k1'),du=this.meineSeite();
     const wer=j=>j==='s'?(viele?'euch':'dich'):j==='k'?ki:j===myJid?'dich':nameOf(j);
     const t=w?'Runde für '+wer(w):'Unentschieden',farbe=!w?'#dfe6f5':w==='s'?'#ffd166':w==='k'?pzFarbe(this.st,'k1'):colorOf(w);
@@ -99,6 +101,9 @@ const gPanzer={
     kampagneErgebnis(w==='s'?(sterne|0):0);
     if(L.art==='scheiben'){const n=this.st.sc?this.st.sc.length:0;
       showOverlay('🏆 Geschafft!',n+' Scheiben in '+Math.round(this.bil.zeit||this.zeitGast||0)+' s, '+(this.bil.schuss.s||this.schussGast||0)+' Schüsse');return;}
+    if(L.art==='leben'){const v=this.st&&this.st.p[myJid],n=v&&v.lebt?v.s:0;
+      if(w==='s')showOverlay('🏆 Geschafft!',L.name+' sind aus'+(n===PZ_SCHILD?', kein Schild verloren':n?', du hattest noch '+n+(n===1?' Schild':' Schilde'):''));
+      else showOverlay('💪 Fast!','Such Deckung hinter den Kisten. Noch mal?');return;}
     const name=ki?ki.name:'Der Kommandant',stand=(this.siege.s||0)+' : '+(this.siege.k||0);
     if(w==='s')showOverlay('🏆 Geschafft!',name+' ist besiegt, '+stand);
     else showOverlay('💪 Fast!',name+' gewinnt '+(this.siege.k||0)+' : '+(this.siege.s||0)+' — noch mal?');
@@ -112,7 +117,7 @@ const gPanzer={
   feuer(ziel){if(!this.lauf||this.over)return;const p=this.st&&this.st.p[myJid];if(!p||!p.lebt)return;
     const m=this.mein,z=ziel||m.w;m.zw=z?[z[0],z[1]]:null;m.f++;   // Ziel beim Auslösen festhalten (Tippen und Loslassen im selben Takt)
     const t=performance.now();if(m.zw)this.tipp={x:m.zw[0],y:m.zw[1],t};
-    if(this.ladeAnteil(t)<0.5&&(this.schussT||{})[myJid]>(this.rundeT||0)||pzKugeln(this.st,myJid)>1){this.leerT=t;Klang.wand();}   // noch nicht geladen: der Ring am Panzer zuckt
+    if(this.ladeAnteil(t)<0.5&&(this.schussT||{})[myJid]>(this.rundeT||0)||pzKugeln(this.st,myJid)>1){this.leerT=t;this.ton('leer',p.x,{vol:0.5,ab:120,sonst:()=>Klang.wand()});}   // noch nicht geladen: der Ring am Panzer zuckt
     this.eingabe();},
   // Nachladen des eigenen Rohrs 0…1, auf jedem Gerät aus dem letzten Schuss-Ereignis gerechnet
   ladeAnteil(t){if(!this.lauf)return 0;const s=(this.schussT||{})[myJid],r=this.rundeT||0;
@@ -136,6 +141,7 @@ const gPanzer={
         this.siege=Object.assign({},d.sg);if(d.st)this.st.sturm=true;}
       this.st.k=d.k.map(([x,y,von,vx,vy])=>({x,y,von,vx,vy,vor:0}));
       if(d.sc&&this.st.sc)this.st.sc.forEach((s,i)=>{s.weg=d.sc[i]==='1';});
+      if(d.kb&&this.st.ki){let neu=false;this.st.ki.forEach((q,i)=>{const s=+d.kb[i];if(s<q.s){neu=neu||s<=0;q.s=s;}});if(neu)pzKistenBau(this.st);}
       if(d.n!=null)this.st.t=d.n;
       if(d.ev)this.ereignisse(d.ev);                    // ältere Hosts schickten ev im Schnappschuss
       if(!this.lauf){this.lauf=true;this.eingabe();}     // Phase 3: was im Countdown gezielt/gedrückt wurde, geht jetzt los
@@ -144,18 +150,15 @@ const gPanzer={
     if(d.t==='pe'&&!isHost&&this.st){this.ereignisse(d.ev||[]);return;}
     if(d.t==='pw'&&!isHost){this.lauf=false;this.zeitGast=d.zeit;this.schussGast=d.schuss;this.rundeEnde(d.w,false,d.sn,!!d.kz,d.sg);}
   },
+  // Zustand aus den Ereignissen; Bild und Ton dazu macht wirkung() (panzer_bild.js)
   ereignisse(ev){
     ev.forEach(e=>{
-      if(e[0]==='schuss'){if(e[1]===myJid)Klang.tipp();(this.schussT=this.schussT||{})[e[1]]=performance.now();}   // C1: Blitz und Rückstoß
-      if(e[0]==='abprall'){Klang.wand();Saft.funken(e[1],e[2],'#ffe9b0',4,1.2,12);}
-      if(e[0]==='puff')Saft.funken(e[1],e[2],'#aab4c8',5,1,14);
-      if(e[0]==='sturm'){this.st.sturm=true;this.sturmT=performance.now();Klang.horn();Saft.blitz('#9fd3ff',0.18);}
-      if(e[0]==='scheibe'){Klang.punkt();Saft.funken(e[3],e[4],'#ffd166',14,2,22);
-        if(this.st&&this.st.sc&&this.st.sc[e[1]])this.st.sc[e[1]].weg=true;}
-      if(e[0]==='treffer'||e[0]==='raus')(this.puffs=this.puffs||[]).push({x:e[2],y:e[3],g:e[0]==='raus'?54:34,t:performance.now()});
-      if(e[0]==='treffer'){(this.treff=this.treff||{})[e[1]]=performance.now();if(e[4]===myJid&&e[1]!==myJid)Saft.schuettel(2.5);
-        Klang.treffer(e[1]===myJid?420:700);Saft.funken(e[2],e[3],pzFarbe(this.st,e[1]),12,2,20);if(e[1]===myJid)Saft.schuettel(5);}
-      if(e[0]==='raus'){Klang.crash();Saft.funken(e[2],e[3],pzFarbe(this.st,e[1]),30,3,34);Saft.schuettel(e[1]===myJid?8:3);}
+      if(e[0]==='schuss')(this.schussT=this.schussT||{})[e[1]]=performance.now();   // Rückstoß und Ladering
+      if(e[0]==='sturm'){this.st.sturm=true;this.sturmT=performance.now();}
+      if(e[0]==='scheibe'&&this.st&&this.st.sc&&this.st.sc[e[1]])this.st.sc[e[1]].weg=true;
+      if(e[0]==='kiste'&&this.st&&this.st.ki&&this.st.ki[e[1]]){this.st.ki[e[1]].s=e[2];pzKistenBau(this.st);}
+      if(e[0]==='treffer')(this.treff=this.treff||{})[e[1]]=performance.now();
+      this.wirkung(e);
     });
     this.stand();
   },
@@ -170,7 +173,7 @@ const gPanzer={
     let h=kinder.map(j=>chip(j)).join('');
     if(L.art==='scheiben'&&st&&st.sc){const weg=st.sc.filter(s=>s.weg).length;
       h+='<div class="chip">'+pzSym('zielscheibe')+weg+'/'+st.sc.length+'</div><div class="chip">'+pzSym('uhr')+Math.floor((st.t||0)/60)+' s</div>';}
-    else if(st){h+='<div class="chip pzrunden">Runden '+(this.siege.s||0)+' : '+(this.siege.k||0)+'</div>'
+    else if(st){h+=(L.art==='leben'?'':'<div class="chip pzrunden">Runden '+(this.siege.s||0)+' : '+(this.siege.k||0)+'</div>')
       +Object.keys(st.p).filter(j=>st.team&&st.team[j]==='k').map(j=>chip(j)).join('');}
     setze(h);
   },
@@ -206,23 +209,13 @@ const gPanzer={
         if(!pzImBlock(nx,ny,PZ_KR,bl)){k.x=nx;k.y=ny;}else k.vor=99;}}
     if(st.art==='scheiben'&&jetzt-(this.uhrT||0)>500){this.uhrT=jetzt;this.stand();}   // Uhr im Stand
     x.save();Saft.ruckAnwenden(x);
-    x.fillStyle='#0c1424';x.fillRect(-20,-20,PZ_W+40,PZ_H+40);
-    if(!Bild.flaeche(x,'pz_boden',PZ_W,PZ_H)){
-      x.strokeStyle='rgba(90,167,255,.07)';x.lineWidth=1;
-      for(let gx=0;gx<=PZ_W;gx+=32){x.beginPath();x.moveTo(gx,0);x.lineTo(gx,PZ_H);x.stroke();}
-      for(let gy=0;gy<=PZ_H;gy+=32){x.beginPath();x.moveTo(0,gy);x.lineTo(PZ_W,gy);x.stroke();}
-    }
-    if(st.sturm){x.strokeStyle='rgba(159,211,255,'+(0.35+0.25*Math.sin(jetzt/180))+')';x.lineWidth=6;x.strokeRect(3,3,PZ_W-6,PZ_H-6);}
-    const kiste=Bild.img('pz_block');
-    bl.forEach(([bx,by,bw,bh])=>{                          // ganze Kisten, leicht gestreckt statt einer angeschnittenen am Ende
-      if(kiste){const k=Math.min(bw,bh),nx=Math.max(1,Math.round(bw/k)),ny=Math.max(1,Math.round(bh/k)),w=bw/nx,h=bh/ny;
-        for(let i=0;i<nx;i++)for(let n=0;n<ny;n++)x.drawImage(kiste,bx+i*w,by+n*h,w,h);return;}
-      x.fillStyle='#2a3650';x.fillRect(bx,by,bw,bh);x.fillStyle='#3a4866';x.fillRect(bx,by,bw,4);});
-    if(st.sc)st.sc.forEach(s=>{if(s.weg)return;                // Zielscheibe aus Code (Ringe)
+    if(!this.fx)this.fxNeu();this.bodenZeichnen(x,cv,st.fest||bl,st.stahl);if(st.ki)this.holzZeichnen(x,st.ki,jetzt);this.kistenZeichnen(x,jetzt);
+    if(st.sc)st.sc.forEach(s=>{if(s.weg)return;                // Zielscheibe aus Code (Ringe) mit Schatten
+      x.fillStyle='rgba(3,6,14,.4)';x.beginPath();x.arc(s.x+3,s.y+4,PZ_SC_R,0,7);x.fill();
       [[PZ_SC_R,'#f4f1e8'],[PZ_SC_R*0.68,'#e0564f'],[PZ_SC_R*0.36,'#f4f1e8']].forEach(([r,f])=>{x.fillStyle=f;x.beginPath();x.arc(s.x,s.y,r,0,7);x.fill();});});
     const ich=st.p[myJid];
     if(ich&&ich.lebt&&ich.x!=null&&(this.lauf||this.bereit)){                 // Vorschau: bis zur Wand und der erste Abprall, so lernt man den Bandenschuss
-      const w=isHost||ich.bt==null?(ich.tw==null?ich.a:ich.tw):ich.bt,B=pzBahn(bl,ich.x,ich.y,w,22,this.bahn=this.bahn||{n:0,xy:[]}),q=B.xy;
+      const w=isHost||ich.bt==null?(ich.tw==null?ich.a:ich.tw):ich.bt,B=pzBahn(bl,ich.x,ich.y,w,22,this.bahn=this.bahn||{n:0,xy:[]},st),q=B.xy;
       if(B.n>1){x.save();x.setLineDash([4,5]);x.lineWidth=1.6;x.strokeStyle='rgba(255,255,255,.38)';
         x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[2],q[3]);x.stroke();
         if(B.n>2){x.strokeStyle='rgba(255,224,138,.5)';x.beginPath();x.moveTo(q[2],q[3]);x.lineTo(q[4],q[5]);x.stroke();}
@@ -235,33 +228,16 @@ const gPanzer={
       x.strokeStyle='rgba(255,224,138,'+(1-a)+')';x.lineWidth=2.5;x.beginPath();x.arc(this.tipp.x,this.tipp.y,20-12*a,0,7);x.stroke();}
     for(const j in st.p){const p=st.p[j];if(p.x==null)continue;const f=pzFarbe(st,j),wa=(!isHost&&p.ba!=null?p.ba:p.a)||0;
       const tw=!isHost&&p.bt!=null?p.bt:p.tw==null?wa:p.tw;                 // Wanne und Turm einzeln gedreht
-      // C1 (Betatest Antigravity): nach dem Schuss 3 Bilder Mündungsblitz, Turm 2,5 px zurück und in 120 ms wieder vor
-      const seit=jetzt-((this.schussT||{})[j]||-1e9),ruck=seit<120?2.5*(1-seit/120):0,ct=Math.cos(tw),sn=Math.sin(tw);
-      const tx=p.x-ct*ruck,ty=p.y-sn*ruck,tr=jetzt-((this.treff||{})[j]||-1e9);
+      const seit=jetzt-((this.schussT||{})[j]||-1e9),tr=jetzt-((this.treff||{})[j]||-1e9);
       if(p.lebt){                                          // Farbteller und Schildring: wer das ist und wie viel er noch aushält, ohne nach oben zu sehen
-        x.globalAlpha=0.26;x.fillStyle=f;x.beginPath();x.arc(p.x,p.y,PZ_R+5,0,7);x.fill();x.globalAlpha=1;
+        x.globalAlpha=0.2;x.fillStyle=f;x.beginPath();x.arc(p.x,p.y,PZ_R+5,0,7);x.fill();x.globalAlpha=1;
         const n=p.sm=Math.max(p.sm||(p.profil?1:PZ_SCHILD),p.s),br=Math.PI*2/n,lu=n>1?0.24:0;x.lineWidth=3;
         for(let i=0;i<n;i++){x.strokeStyle=i<p.s?f:'rgba(255,255,255,.16)';x.beginPath();x.arc(p.x,p.y,PZ_R+5.5,-Math.PI/2+i*br+lu/2,-Math.PI/2+(i+1)*br-lu/2);x.stroke();}
         if(j===myJid){                                       // eigener Panzer: weißer Ring außen, füllt sich beim Nachladen
           const la=this.ladeAnteil(jetzt),leer=jetzt-(this.leerT||-1e9)<160;x.lineWidth=leer?3:1.8;x.strokeStyle=leer?'#ff9f5a':la<1?'rgba(255,255,255,.55)':'rgba(255,255,255,.95)';
           x.beginPath();x.arc(p.x,p.y,PZ_R+10,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0.02,la));x.stroke();}}
-      if(Bild.da('pz_panzer')&&Bild.da('pz_turm')){x.globalAlpha=p.lebt?1:0.25;
-        Bild.zeichne(x,'pz_panzer',p.x,p.y,PZ_R*2.4,PZ_R*2.4,wa,f);Bild.zeichne(x,'pz_turm',tx,ty,PZ_R*2.4,PZ_R*2.4,tw);x.globalAlpha=1;}
-      else{
-        x.save();x.translate(p.x,p.y);x.rotate(wa);x.globalAlpha=p.lebt?1:0.25;
-        x.fillStyle='#1b2234';x.fillRect(-PZ_R,-PZ_R,PZ_R*2,5);x.fillRect(-PZ_R,PZ_R-5,PZ_R*2,5);   // Ketten
-        x.fillStyle=f;x.beginPath();x.roundRect?x.roundRect(-PZ_R+2,-PZ_R+4,PZ_R*2-4,PZ_R*2-8,4):x.rect(-PZ_R+2,-PZ_R+4,PZ_R*2-4,PZ_R*2-8);x.fill();
-        x.rotate(tw-wa);x.translate(-ruck,0);     // Turm, mit Rückstoß
-        x.fillStyle='#ffffff';x.globalAlpha*=0.85;x.fillRect(2,-2.5,PZ_R+4,5);                     // Rohr
-        x.beginPath();x.arc(0,0,5,0,7);x.fill();
-        x.restore();
-      }
-      if(p.lebt&&seit<50){const mx=p.x+ct*(PZ_R+9),my=p.y+sn*(PZ_R+9);   // Mündungsblitz (≈ 3 Bilder)
-        x.save();x.globalAlpha=1-seit/50;x.fillStyle='#ffe08a';x.beginPath();x.arc(mx,my,5.5,0,7);x.fill();
-        x.fillStyle='#ffffff';x.beginPath();x.arc(mx,my,2.5,0,7);x.fill();x.restore();}
-      if(tr<260){const a=tr/260;                             // Treffer: Panzer blitzt weiß, ein Ring läuft nach außen
-        x.globalAlpha=(1-a)*0.75;x.fillStyle='#ffffff';x.beginPath();x.arc(p.x,p.y,PZ_R+2,0,7);if(tr<130)x.fill();
-        x.strokeStyle='#ffffff';x.lineWidth=3;x.beginPath();x.arc(p.x,p.y,PZ_R+6+22*a,0,7);x.stroke();x.globalAlpha=1;}
+      this.panzerZeichnen(x,j,p,f,wa,tw,seit,jetzt);
+      if(tr<110&&p.lebt){x.globalAlpha=(1-tr/110)*0.7;x.fillStyle='#ffffff';x.beginPath();x.arc(p.x,p.y,PZ_R+1,0,7);x.fill();x.globalAlpha=1;}   // Treffer: blitzt weiß
       if(p.profil&&p.lebt&&!vorspann){x.font='13px system-ui,-apple-system,sans-serif';x.textAlign='center';x.fillStyle='#ffffff';x.fillText(PZ_PROFIL[p.profil].emoji,p.x,p.y-PZ_R-9);}   // Kommandant erkennbar
     }
     for(const k of st.k){const f=k.von!=null?pzFarbe(st,k.von):'#ffd166';     // Kugel mit Schweif in der Farbe des Schützen
@@ -272,15 +248,16 @@ const gPanzer={
     if(ich&&ich.lebt&&this.mein.w){const [zx,zy]=this.mein.w;   // Phase 3: Zielkreuz des eigenen Turms (Maus, Zielfinger)
       x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1.5;x.beginPath();x.arc(zx,zy,7,0,7);
       x.moveTo(zx-11,zy);x.lineTo(zx-4,zy);x.moveTo(zx+4,zy);x.lineTo(zx+11,zy);x.moveTo(zx,zy-11);x.lineTo(zx,zy-4);x.moveTo(zx,zy+4);x.lineTo(zx,zy+11);x.stroke();}
-    const pu=this.puffs=this.puffs||[];while(pu.length&&jetzt-pu[0].t>520)pu.shift();
-    pu.forEach(q=>{const a=(jetzt-q.t)/520,g=q.g*(0.7+0.6*a);x.globalAlpha=1-a;Bild.zeichne(x,'pz_puff',q.x,q.y,g,g);x.globalAlpha=1;});
+    this.rauchZeichnen(x,db);this.tuermeZeichnen(x,jetzt);this.lichtZeichnen(x,jetzt,st.sturm);
     Saft.zeichne(x,db||1,PZ_W,PZ_H);
     x.restore();
     // ── Texte: ruckeln nicht mit; Stand und Namen nur, wenn gerade nicht gekämpft wird oder die Runde beginnt ──
     if(vorspann&&!this.banner&&!this.over&&st.art!=='scheiben')for(const j in st.p){const p=st.p[j];if(p.x==null||!p.lebt)continue;   // zu Rundenbeginn: wer ist wer
       let n=pzName(st,j);if(n.length>12)n=n.slice(0,11)+'…';this.schild(x,n,p.x,p.y+(p.y>PZ_H*0.7?-34:34),11,pzFarbe(st,j));}
     if(this.bereit&&!this.lauf)this.schild(x,'Runde '+this.nummer(),PZ_W/2,PZ_H/2,22);
-    if(this.banner&&!this.over){this.schild(x,this.banner.t,PZ_W/2,PZ_H/2-15,22,this.banner.farbe);if(this.banner.u)this.schild(x,this.banner.u,PZ_W/2,PZ_H/2+18,13);}
+    if(this.banner&&!this.over){const q=(jetzt-(this.bannerT||0))/300,k=PZ_RUHIG||q>=1?1:0.6+0.4*Ease.feder(Math.max(0,q));   // springt auf statt da zu sein
+      x.save();x.translate(PZ_W/2,PZ_H/2);x.scale(k,k);x.translate(-PZ_W/2,-PZ_H/2);
+      this.schild(x,this.banner.t,PZ_W/2,PZ_H/2-15,22,this.banner.farbe);if(this.banner.u&&(q>0.5||PZ_RUHIG))this.schild(x,this.banner.u,PZ_W/2,PZ_H/2+18,13);x.restore();}
   },
   nummer(){let n=1;for(const j in this.siege)n+=this.siege[j];return n;},
   // Reißt die schnelle Verbindung ab (host.js, ohneEinen), ist der Panzer für diese Runde raus. Beim Scheibenschießen gibt es keine
@@ -289,6 +266,7 @@ const gPanzer={
   destroy(){if(this.raf)cancelAnimationFrame(this.raf);this.raf=0;clearInterval(this.takt);this.takt=0;clearTimeout(this.losT);this.durch(null,null);
     if(this.stick)this.stick.reset();pzJp.aus();}
 };
+Object.assign(gPanzer,pzWirkung);
 (function(){
   const cv=$('pz-cv');
   // v16.61 Joypad: Stick links fährt, 💥 rechts am Daumen, das Feld bleibt frei zum Zielen (Lage: css/joypad.css)

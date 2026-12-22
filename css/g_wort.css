@@ -8,8 +8,8 @@
   #g-wort:is([data-ph="spiel"],[data-ph="zu"]) .wjleiste{justify-content:space-between}
   #g-wort:is([data-ph="spiel"],[data-ph="zu"]) #wj-info{flex:1 1 0;min-width:0}
   #g-wort:is([data-ph="spiel"],[data-ph="zu"]) .wjbu{width:64px;height:64px;font-size:42px;margin:0;border-radius:16px}
-  #g-wort .wjbu.da{animation:wjda .45s ease-out}
-  @keyframes wjda{0%{transform:scale(.8)}45%{transform:scale(1.28) rotate(-5deg)}100%{transform:none}}
+  #g-wort .wjbu.da{animation:wjda .5s ease-out}
+  @keyframes wjda{0%{transform:none}45%{transform:translateY(-12px) scale(1.5) rotate(-7deg)}58%{transform:scale(1.1,.78)}76%{transform:scale(.96,1.08)}100%{transform:none}}
   #g-wort .wjsek{display:block;font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}
   #g-wort #wj-fertig{width:auto;min-width:210px;min-height:60px;padding:6px 16px;flex-direction:column;gap:0;opacity:1;background:#26334f;color:var(--text);box-shadow:none}
   #g-wort #wj-fertig.voll{background:var(--ok);color:#0b101c;animation:wjda .4s ease-out}
@@ -60,9 +60,57 @@
   #g-wort .wjst{display:inline-flex;align-items:center;gap:6px;margin:3px;padding:5px 12px;border-radius:999px;background:rgba(125,141,176,.14);font-weight:700}
   #g-wort .wjst.du{outline:2px solid var(--a)}
   #g-wort .wjst b{font-size:20px}#g-wort .wjst i{font-style:normal;color:var(--gold)}
-  #g-wort[data-ph="auf"] .wjkarte{animation:wjauf .3s calc(var(--i)*.09s) ease-out both}
-  @keyframes wjauf{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-  @media (prefers-reduced-motion:reduce){#g-wort .wjbu.da,#g-wort #wj-fertig.voll,#g-wort[data-ph="auf"] .wjkarte{animation:none}}
+  /* ═══ Runde 2 · Schreibtisch: dunkles Holz, Lampe von links oben, Papier mit dunkler Tinte ═══ */
+  #g-wort{isolation:isolate;--papier:#f4ead3;--tinte:#26314a;--blei:#6a5a40;--rost:#8a4a00}
+  #g-wort #wj-tisch{position:fixed;inset:0;width:100vw!important;height:100%!important;max-width:none!important;margin:0;z-index:-1;pointer-events:none;border:0;border-radius:0;box-shadow:none;background:#33241c}
+  #g-wort #wj-riese{position:fixed;left:0;right:0;bottom:-3vh;z-index:-1;pointer-events:none;text-align:center;font:900 48vh/1 var(--mono);color:rgba(14,7,4,.42);text-shadow:0 2px 0 rgba(255,205,140,.13)}
+  #g-wort:not([data-ph="spiel"]):not([data-ph="zu"]) #wj-riese{display:none}
+  #g-wort .wjbu{background:linear-gradient(150deg,#ffe7a8,#ffd166 45%,#e0a63a);color:#2a1b0c;box-shadow:0 5px 0 #8f6420,0 9px 14px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.55)}
+  #g-wort .wjuhr{background:rgba(10,5,3,.55)}
+  #g-wort :is(.wjmit,.wjst){background:rgba(16,9,6,.62)}
+  #g-wort .wjfeld input{background:linear-gradient(#fbf4e3,var(--papier));color:var(--tinte);-webkit-text-fill-color:var(--tinte);opacity:1;border:2px solid transparent;border-bottom-color:rgba(106,90,64,.45);border-radius:6px;box-shadow:0 3px 8px rgba(0,0,0,.4);caret-color:#1f5fb8}
+  #g-wort .wjfeld input::placeholder{color:#857350;-webkit-text-fill-color:#857350}
+  #g-wort .wjfeld input:focus{border-color:var(--a)}
+  #g-wort .wjfeld input.passt{border-bottom-color:#1d8f5d;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  #g-wort .wjfeld input.falsch{border-color:var(--gold)}
+  #g-wort .wjfeld input:disabled{background:#d8ccb1}
+  #g-wort .wjfeld.steht input{padding-right:46px}
+  #g-wort .wjfeld.steht::after{content:'✓';position:absolute;right:14px;bottom:0;height:52px;display:grid;place-items:center;font:900 26px/1 var(--wjf);color:#1d7a50;animation:wjhaken .22s ease-out}
+  html.jp-touch #s-play.buehne #g-wort .wjfelder:is([data-n="2"],[data-n="3"],[data-n="4"],[data-n="5"],[data-n="6"]) .wjfeld.steht::after{height:68px}
+  @keyframes wjhaken{from{transform:scale(1.9) rotate(-14deg);opacity:0}to{transform:none;opacity:1}}
+  #g-wort .wjwahl{border-radius:6px;font-size:17px;background:rgba(16,9,6,.55);border:2px dashed rgba(244,234,211,.3);color:#d9cbb0}
+  #g-wort .wjwahl.an{background:linear-gradient(#fbf4e3,var(--papier));color:var(--tinte);border:2px solid transparent;box-shadow:0 4px 9px rgba(0,0,0,.45)}
+  #g-wort .wjzeit,#g-wort .wjbesw i,#g-wort .wjbes{color:#e2d3b3}
+  /* Zettel je Kategorie */
+  #g-wort .wjkarte{gap:4px;padding:7px 10px 10px;border-radius:5px;background:linear-gradient(165deg,#fcf6e8,var(--papier) 60%,#e6d8ba);box-shadow:0 5px 12px rgba(0,0,0,.42)}
+  #g-wort .wjkarte:nth-child(odd){rotate:-.35deg}#g-wort .wjkarte:nth-child(even){rotate:.3deg}
+  #g-wort .wjkat{color:var(--blei);border-bottom:2px solid rgba(178,70,50,.4);padding-bottom:2px}
+  #g-wort .wjant{background:none;border:1px solid transparent;border-radius:6px;color:var(--tinte)}
+  #g-wort .wjant.wjzw{background:#fff;border-color:rgba(106,90,64,.55);box-shadow:0 2px 0 rgba(106,90,64,.35)}
+  #g-wort .wjant.wjzw:active{background:#efe3c8;box-shadow:none}
+  #g-wort .wjant.wjzw.an{border-color:#b4572f;background:#fff}
+  #g-wort .wjant.leer{opacity:1;color:#75664c}
+  #g-wort .wjant b{color:#7a4c00}#g-wort .wjant .cd{box-shadow:0 0 0 1px rgba(38,49,74,.45)}
+  #g-wort .wjzwz{color:var(--rost);font-weight:700}
+  #g-wort .wjdop{color:#64563f}
+  #g-wort .wjwort{flex:0 1 auto;margin-right:auto;background:linear-gradient(#b4432b,#b4432b) 0 55%/0 3px no-repeat}
+  #g-wort .wjant.raus .wjwort{text-decoration:none;opacity:1;color:#75664c;background-size:100% 3px;transition:background-size .24s ease-in}
+  #g-wort .wjant.solo{border-color:transparent;background:linear-gradient(100deg,#ffdc7c,#ffe9ab) 0 0/100% 100% no-repeat}
+  /* Auftritt: beim Prüfen werden die Zettel hingelegt, bei der Wertung wird Zettel für Zettel aufgelöst (--takt aus schritt()) */
+  #g-wort[data-ph="pruef"] .neu .wjkarte{animation:wjlegen .34s calc(var(--i)*45ms) cubic-bezier(.2,.9,.3,1.1) both}
+  @keyframes wjlegen{from{opacity:0;transform:translateY(-34px) rotate(3deg) scale(1.05)}to{opacity:1;transform:none}}
+  #g-wort[data-ph="auf"] .neu .wjkarte{--ab:calc(300ms + var(--i)*var(--takt));animation:wjdran .42s var(--ab) ease-out}
+  @keyframes wjdran{35%{transform:translateY(-6px) scale(1.025)}100%{transform:none}}
+  #g-wort[data-ph="auf"] .neu .wjant b{animation:wjpunkt .34s calc(var(--ab) + 60ms) cubic-bezier(.2,.9,.3,1.2) both}
+  @keyframes wjpunkt{from{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.35)}to{opacity:1;transform:none}}
+  #g-wort[data-ph="auf"] .neu .wjant.solo{animation:wjmarker .3s var(--ab) ease-out both}
+  @keyframes wjmarker{from{background-size:0 100%}to{background-size:100% 100%}}
+  #g-wort[data-ph="auf"] .neu .wjant.dop .wjwort{animation:wjdop .3s var(--ab) ease-in-out}
+  @keyframes wjdop{25%{transform:translateX(9px)}50%{transform:none}75%{transform:translateX(9px)}}
+  #g-wort[data-ph="auf"] .neu~.wjbes{animation:wjspaet .3s var(--aus) ease-out both}
+  @keyframes wjspaet{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  #g-wort[data-ph="auf"] .neu .wjdop{animation:wjpunkt .3s var(--ab) both}
+  @media (prefers-reduced-motion:reduce){#g-wort .wjbu.da,#g-wort #wj-fertig.voll,#g-wort .neu *,#g-wort .neu~.wjbes,#g-wort .wjfeld.steht::after{animation:none!important}}
   @media (min-width:640px){
     #s-play.buehne #g-wort>*{max-width:1040px}
     #g-wort .wjfelder:has(.wjfeld):is([data-n="3"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"],[data-n="9"]){grid-template-columns:repeat(3,1fr)}
@@ -94,3 +142,55 @@
     #g-wort .wjsek{display:inline;font-size:18px}
     #s-play.buehne #g-wort .wjfelder:has(.wjwahl){gap:6px}
   }
+  /* ═══ Felder erobern (wort_brett.js) ═══ Brett aus Papierfeldern auf dem Schreibtisch. Eingabe oben, Brett direkt darunter: Am iPad quer
+     bleibt es über der Bildschirmtastatur sichtbar, beim Tippen rückt es zusammen. --c und --r je Feld: quer Buchstaben oben, hochkant links. */
+  #s-play.buehne #g-wort:is([data-ph^="b"])>*{max-width:1060px}
+  #g-wort[data-ph="brett"] .wjleiste{justify-content:space-between}
+  #g-wort[data-ph="brett"] #wj-kopf{display:none}
+  #g-wort[data-ph="brett"] #wj-info{flex:0 0 auto}
+  #g-wort[data-ph="brett"] #wj-fertig{min-height:52px}#g-wort[data-ph="brett"] #wj-fertig>span{display:none}#g-wort[data-ph="brett"] #wj-fertig small{font-size:16px}
+  #g-wort[data-ph="bzu"] .wjuhr,#g-wort:is([data-ph="bpruef"],[data-ph="bauf"]) #wj-kopf{display:none}
+  #s-play.buehne #g-wort[data-ph^="b"] .wjfelder{display:flex;flex-direction:column;gap:10px;width:100%}
+  .wjbein{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:60px;margin:0}
+  .wjbein span{font-size:22px;font-weight:800;color:var(--text)}.wjbein span.warn{color:var(--gold)}
+  .wjbein:not(.an) :is(input,button){display:none}
+  #s-play.buehne #g-wort .wjbein input{flex:0 1 340px;width:auto;min-width:0;height:56px;box-sizing:border-box;padding:6px 16px;font-size:26px;font-weight:700;border:3px solid var(--a);border-radius:8px;background:#fbf4e3;color:var(--tinte);-webkit-text-fill-color:var(--tinte)}
+  #g-wort .wjbein button{width:auto;min-width:110px;min-height:56px;font-size:19px}
+  .wjb{display:grid;gap:7px;width:100%;grid-template-columns:minmax(96px,.9fr) repeat(var(--n),minmax(0,1fr));grid-template-rows:auto repeat(var(--k),clamp(52px,12.4vh,104px))}
+  .wjbb{grid-row:1;grid-column:var(--c);text-align:center;font:900 32px/1.1 var(--mono);color:#ffd166}
+  .wjbk{grid-column:1;grid-row:var(--r);align-self:center;font-weight:800;font-size:18px;line-height:1.2;color:var(--text);overflow-wrap:anywhere}
+  .wjbf{grid-column:var(--c);grid-row:var(--r);position:relative;min-width:0;padding:3px 5px;border:0;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 17px/1.28 var(--wjf);color:#14161f;background:rgba(244,234,211,.17);box-shadow:inset 0 0 0 2px rgba(244,234,211,.3);touch-action:manipulation;opacity:1}
+  .wjbf.frei:not(:disabled){cursor:pointer}.wjbf.frei:active{background:rgba(244,234,211,.36)}
+  .wjbf span{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:anywhere;hyphens:auto}
+  #g-wort .wjbf.lang{font-size:14px;line-height:1.2}#g-wort.tippt .wjbf span{-webkit-line-clamp:2;line-height:1.2}
+  .wjbf.hat{background:var(--f);box-shadow:0 4px 9px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35)}
+  .wjbf.ich.hat{outline:3px solid #fff;outline-offset:-3px}
+  .wjbf.res{color:#f4ead3;font-size:16px;background:rgba(16,9,6,.6);box-shadow:none}
+  .wjbf svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .wjbf rect{fill:none;stroke:var(--f);stroke-width:5;vector-effect:non-scaling-stroke;stroke-dasharray:100;animation:wjbab steps(75) forwards}   /* fünfmal je Sekunde statt jedes Bild: acht Rahmen zugleich kosten sonst zu viel */
+  @keyframes wjbab{to{stroke-dashoffset:100}}
+  .wjbf.res.ich{background:rgba(74,52,18,.85)}
+  .wjbf small{font-size:14px;font-weight:800;background:#14161f;color:#ffe2a6;border-radius:6px;padding:1px 6px;white-space:nowrap}
+  .wjbf.tipp{cursor:pointer}.wjbf.an{outline:4px solid #ffd166;outline-offset:-2px}
+  .wjbf.raus{background:#4a4038;color:#e6dac2;box-shadow:none;outline:0}.wjbf.raus span{text-decoration:line-through;text-decoration-thickness:3px}
+  .wjbs{position:absolute;right:-5px;top:-9px;z-index:1;padding:1px 8px;border-radius:999px;font:900 18px/1.35 var(--wjf);background:#ffd166;color:#2a1b0c;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+  .wjbf.stern:not(.leer){box-shadow:0 0 0 4px #ffd166,0 4px 12px rgba(0,0,0,.5)}
+  .wjbf.leer .wjbs{background:#6d6048;color:#f4ead3}
+  #g-wort[data-ph^="b"] .wjst b{min-width:1.1em;text-align:right}
+  @media (min-width:640px){#g-wort.tippt .wjb{grid-template-rows:auto repeat(var(--k),44px);gap:4px}#g-wort.tippt .wjbb{font-size:22px}#g-wort.tippt .wjbf{font-size:16px}
+    #g-wort.tippt #wj-fertig{display:none!important}
+    html.jp-touch #s-play.buehne #g-wort[data-ph="brett"]{justify-content:flex-start;gap:8px!important}html.jp-touch #s-play.buehne #g-wort[data-ph="brett"].tippt{gap:6px!important}}
+  @media (max-width:639px){
+    .wjb{grid-template-columns:26px repeat(var(--k),minmax(0,1fr));grid-template-rows:auto repeat(var(--n),clamp(44px,8vh,66px));gap:5px}
+    .wjbb{grid-column:1;grid-row:var(--c);align-self:center;font-size:24px}.wjbk{grid-row:1;grid-column:var(--r);text-align:center;font-size:14px}
+    .wjbf{grid-column:var(--r);grid-row:var(--c);font-size:14px;padding:2px 3px}.wjbf.res{font-size:14px}
+    .wjbein{flex-wrap:wrap;gap:6px;min-height:92px}.wjbein span{width:100%;text-align:center;font-size:18px}#s-play.buehne #g-wort .wjbein input{flex:1 1 0;font-size:20px;height:48px}#g-wort .wjbein button{min-width:92px;min-height:48px;font-size:17px}
+    #g-wort[data-ph="brett"] .wjleiste{flex-wrap:nowrap}#g-wort[data-ph="brett"] #wj-fertig{width:auto;min-width:0;order:0}#g-wort[data-ph="brett"] #wj-fertig small{font-size:14px}
+    html.jp-touch #s-play.buehne #g-wort[data-ph="brett"]{justify-content:flex-start}#g-wort.tippt .wjb{grid-template-rows:auto repeat(var(--n),44px);gap:3px}
+  }
+  @media (max-height:500px) and (min-width:640px){
+    .wjb,#g-wort.tippt .wjb{grid-template-rows:auto repeat(var(--k),44px);gap:4px}.wjbb{font-size:20px}.wjbk{font-size:15px}.wjbf{font-size:14px}.wjbf.res{font-size:14px}
+    .wjbein{min-height:44px}.wjbein:not(.an){min-height:26px}.wjbein span{font-size:17px}#s-play.buehne #g-wort[data-ph^="b"]{gap:4px!important}#s-play.buehne #g-wort[data-ph^="b"] .wjfelder{gap:4px}.wjbb{line-height:1}#g-wort[data-ph="bauf"] .wjb{grid-template-rows:auto repeat(var(--k),36px)}#g-wort[data-ph^="b"] #wj-weiter{margin-top:4px;min-height:44px}#s-play.buehne #g-wort .wjbein input{height:44px;font-size:19px}#g-wort .wjbein button{min-height:44px}
+    #g-wort[data-ph="brett"] #wj-fertig{min-height:44px}
+  }
+  @media (prefers-reduced-motion:reduce){.wjbf.hat{animation:none}}

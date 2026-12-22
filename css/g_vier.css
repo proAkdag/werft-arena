@@ -1,9 +1,12 @@
   /* ═══ Viererreihe · eigene Regeln (steht nach buehne.css, schlägt games.css bei gleicher Spezifität) ═══ */
-  #vier-brett{touch-action:none;transition:border-color .25s,box-shadow .25s}
+  #vier-brett{touch-action:none}
   /* Rand in der Farbe dessen, der dran ist */
   #g-vier.am-H #vier-brett{border-color:var(--a);box-shadow:0 0 34px -8px var(--glow-a),inset 0 0 0 1px var(--glow-a)}
   #g-vier.am-J #vier-brett{border-color:var(--b);box-shadow:0 0 34px -8px var(--glow-b),inset 0 0 0 1px var(--glow-b)}
   #vier-brett .vspalte{position:relative}
+  /* Material: lackiertes Brett, Licht von links oben, die Löcher haben eine Tiefe und unten eine Lichtkante */
+  #s-play.buehne #vier-brett{background:radial-gradient(120% 90% at 18% 0,rgba(150,185,255,.30),transparent 60%),linear-gradient(160deg,#2a4590,#1a2c63 45%,#111d45)}
+  #vier-brett .vzelle{background:radial-gradient(circle at 58% 66%,#111a33,#060a17 72%);box-shadow:inset 3px 5px 9px rgba(0,0,0,.8),1px 2px 0 rgba(170,200,255,.22),-1px -1px 0 rgba(0,0,0,.35)}
   #vier-brett .vspalte.kann:is(:hover,:active){background:none}
   #vier-brett .vspalte.zielt{background:rgba(255,255,255,.13)}
   #vier-brett .vzelle:is(.H,.J)::after{inset:0;box-shadow:none}
@@ -15,22 +18,88 @@
   #vier-brett .vor-H::after{background:var(--v4-ring),var(--v4-H,var(--a)) center/114% 114% no-repeat}
   #vier-brett .vor-J::after{background:var(--v4-kreuz),var(--v4-J,var(--b)) center/114% 114% no-repeat}
   /* Flug hinter dem Brett: die Maske lässt nur die sechs Löcher frei (Lücke 6 px, darum 6 px länger) */
-  #vier-brett .vflug{position:absolute;left:2px;right:2px;top:2px;bottom:-4px;z-index:2;pointer-events:none;overflow:hidden;
-    -webkit-mask:radial-gradient(circle closest-side at 50% calc(50% - 3px),#000 97%,transparent) 0 0/100% 16.6667%;mask:radial-gradient(circle closest-side at 50% calc(50% - 3px),#000 97%,transparent) 0 0/100% 16.6667%}
-  #vier-brett .vflug i{position:absolute;left:0;width:100%;aspect-ratio:1;top:calc(var(--r)*16.6667%);border-radius:50%;animation:vflug var(--fd) forwards}
+  #vier-brett .vflug{position:absolute;left:2px;right:2px;top:2px;bottom:calc(2px - var(--zg,6px));z-index:2;pointer-events:none;overflow:hidden;
+    -webkit-mask:radial-gradient(circle closest-side at 50% calc(50% - var(--zg,6px)/2),#000 97%,transparent) 0 0/100% var(--zh,16.6667%);mask:radial-gradient(circle closest-side at 50% calc(50% - var(--zg,6px)/2),#000 97%,transparent) 0 0/100% var(--zh,16.6667%)}
+  #vier-brett .vflug i{position:absolute;left:0;width:100%;aspect-ratio:1;top:calc(var(--r)*var(--zh,16.6667%));border-radius:50%;animation:vflug var(--fd) forwards}
   #vier-brett .vflug .H{background:var(--v4-ring),var(--v4-H,var(--a)) center/114% 114% no-repeat}
   #vier-brett .vflug .J{background:var(--v4-kreuz),var(--v4-J,var(--b)) center/114% 114% no-repeat}
-  @keyframes vflug{0%{transform:translateY(calc((var(--r) + 1)*-108%));animation-timing-function:cubic-bezier(.45,0,.9,.55)}
-    72%{transform:none;animation-timing-function:ease-out}86%{transform:translateY(-9%);animation-timing-function:ease-in}100%{transform:none}}
+  @keyframes vflug{0%{transform:translateY(calc((var(--r) + 1)*-108%)) scale(.97,1.05);animation-timing-function:cubic-bezier(.45,0,.9,.55)}
+    62%{transform:translateY(-3%) scale(.95,1.06)}64%{transform:translateY(5%) scale(1.07,.9);animation-timing-function:ease-out}
+    76%{transform:translateY(var(--sprung));animation-timing-function:ease-in}88%{transform:translateY(1.5%) scale(1.025,.97);animation-timing-function:ease-out}
+    94%{transform:translateY(calc(var(--sprung)*.2));animation-timing-function:ease-in}100%{transform:none}}
+  @keyframes vraus{from{transform:none}to{transform:translateY(calc((var(--zn,6) + 1 - var(--r))*108%))}}
   #vier-brett .vzelle.fall::after{animation:vda var(--fd) both}
   @keyframes vda{0%,99%{opacity:0}100%{opacity:1}}
   /* zuletzt geworfener Stein */
   #vier-brett .vzelle.letzt{box-shadow:0 0 0 3px #fff,0 0 14px 2px rgba(255,255,255,.35)}
   #vier-brett .vzelle.letzt.fall{box-shadow:inset 0 3px 6px rgba(0,0,0,.7)}
+  /* Tischlicht: wandert zu dem, der dran ist (Spieler 1 links, Spieler 2 rechts) */
+  #s-play.buehne #g-vier::before,#s-play.buehne #g-vier::after{content:'';position:fixed;top:0;bottom:0;width:44vw;z-index:0;pointer-events:none;opacity:0;transition:opacity .35s;will-change:opacity}
+  #s-play.buehne #g-vier::before{left:0;background:radial-gradient(60vw 90vh at 0 60%,var(--glow-a),transparent 72%)}
+  #s-play.buehne #g-vier::after{right:0;background:radial-gradient(60vw 90vh at 100% 60%,var(--glow-b),transparent 72%)}
+  #s-play.buehne #g-vier.am-H::before,#s-play.buehne #g-vier.am-J::after{opacity:.6}
+  /* Vorrat: ein Stapel je Spieler, ein Stein weniger je Wurf. Nur wo neben dem Brett Platz ist. */
+  .vvorrat{display:none}
+  @media (min-aspect-ratio:13/10){
+    #s-play.buehne .vvorrat{--dick:min(calc(var(--fb)/40),26px);display:block;position:fixed;z-index:1;bottom:calc(var(--bn-unten) + 14px);width:min(calc((100vw - var(--fb))/2 - 26px),92px);
+      height:calc(var(--rest-H,21)*var(--dick));transition:opacity .4s;will-change:opacity;pointer-events:none;opacity:.32;border-radius:6px 6px 4px 4px;
+      background:linear-gradient(90deg,rgba(255,255,255,.22),rgba(8,14,34,.12) 26%,rgba(8,14,34,.2) 60%,rgba(4,8,22,.62)),
+        repeating-linear-gradient(0deg,rgba(0,0,0,.5) 0 1.5px,transparent 1.5px calc(var(--dick) - 2px),rgba(255,255,255,.32) calc(var(--dick) - 2px) var(--dick)),var(--a);
+      box-shadow:0 10px 18px -6px rgba(0,0,0,.8)}
+    #s-play.buehne .vvorrat.H{left:calc((100vw - var(--fb))/4);transform:translateX(-50%)}
+    #s-play.buehne .vvorrat.J{right:calc((100vw - var(--fb))/4);transform:translateX(50%);height:calc(var(--rest-J,21)*var(--dick));background-color:var(--b)}
+    #s-play.buehne #g-vier.am-H .vvorrat.H,#s-play.buehne #g-vier.am-J .vvorrat.J{opacity:.85}
+  }
+  /* ── Kippbrett: 7 × 7, Lochabstand in beide Richtungen gleich, damit die Vierteldrehung aufgeht ── */
+  #s-play.buehne>#g-vier.kb{--q:1}
+  #g-vier.kb #vier-brett{--zg:10px;--zh:14.2857%;--zn:7;will-change:transform}
+  #s-play.buehne.buehne #g-vier.kb #vier-brett{transform:translate(-50%,-50%) rotate(var(--neig,0deg)) scale(var(--neigs,1));transition:transform .16s ease-out}
+  #g-vier.kb #vier-brett .vspalte{grid-template-rows:repeat(7,1fr);gap:10px}
+  #vier-brett.kippt .vzelle::after{opacity:0!important}
+  /* Tischlicht und Vorrat wechseln erst, wenn die Steine liegen: beides zugleich kostet auf langsamen Geräten Bilder */
+  #s-play.buehne #g-vier.kb:has(>#vier-brett.kippt)::before,#s-play.buehne #g-vier.kb:has(>#vier-brett.kippt)::after,#s-play.buehne #g-vier.kb:has(>#vier-brett.kippt) .vvorrat{transition-delay:1s}
+  #vier-brett.kippt .vzelle.letzt{box-shadow:inset 0 3px 6px rgba(0,0,0,.7)}
+  /* Steine beim Kippen: --p Lochabstand. Rahmen 10 px, Spalte 2 px innen, Lücke 6 px (quer 6 + 2·2 = 10) */
+  #vier-brett .vdreh{position:absolute;inset:0;z-index:2;pointer-events:none;container-type:inline-size;--p:calc((100cqw - 14px)/7)}
+  #vier-brett .vdreh.faellt{-webkit-mask:radial-gradient(circle closest-side,#000 calc(100% - 5px),transparent calc(100% - 4px)) 7px 7px/calc((100% - 14px)/7) calc((100% - 14px)/7);
+    mask:radial-gradient(circle closest-side,#000 calc(100% - 5px),transparent calc(100% - 4px)) 7px 7px/calc((100% - 14px)/7) calc((100% - 14px)/7)}
+  #vier-brett .vdreh i{position:absolute;left:calc(12px + var(--c)*var(--p));top:calc(12px + var(--r)*var(--p));width:calc(var(--p) - 10px);aspect-ratio:1;border-radius:50%}
+  #vier-brett .vdreh .H{background:var(--v4-ring),var(--v4-H,var(--a)) center/114% 114% no-repeat}
+  #vier-brett .vdreh .J{background:var(--v4-kreuz),var(--v4-J,var(--b)) center/114% 114% no-repeat}
+  /* Geister-Steine, solange der Knopf gehalten wird */
+  #vier-brett .vzelle.gs::after{opacity:.55}
+  #vier-brett .vzelle.gs{box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}
+  /* Kippfeld je Spieler: quer in der Randspalte oben, hochkant unter dem Brett */
+  .vkipp{display:none}
+  #g-vier.kb .vkipp{--kk:72px;display:flex;gap:8px;position:fixed;z-index:5;top:calc(var(--bn-oben) + 14px);transition:opacity .3s}
+  #g-vier.kb .vkipp.H{left:calc((100vw - var(--fb))/4);transform:translateX(-50%)}
+  #g-vier.kb .vkipp.J{right:calc((100vw - var(--fb))/4);transform:translateX(50%)}
+  .vkipp :is(.vkippk,.vkippz){width:var(--kk);height:var(--kk);padding:0;border-radius:18px;display:grid;place-items:center;color:#fff;background:rgba(11,16,28,.6);border:2px solid var(--a);
+    touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .vkipp.J :is(.vkippk,.vkippz){border-color:var(--b)}
+  .vkipp svg{width:74%;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .vkipp .vkippz{border-style:dashed;opacity:.75}
+  .vkipp .vkippk{cursor:pointer;opacity:.5}
+  .vkipp.darf .vkippk{opacity:1;box-shadow:0 0 16px -2px var(--glow-a)}
+  .vkipp.J.darf .vkippk{box-shadow:0 0 16px -2px var(--glow-b)}
+  .vkipp.darf .vkippk:active{background:rgba(255,255,255,.22);transform:scale(.95)}
+  .vkipp.leer{opacity:.28}
+  @media (max-height:500px) and (orientation:landscape){#g-vier.kb .vkipp{--kk:58px}}
+  @media (orientation:portrait){#g-vier.kb .vkipp{top:auto;bottom:max(20px,env(safe-area-inset-bottom))}
+    #g-vier.kb .vkipp.H{left:max(12px,env(safe-area-inset-left));transform:none}#g-vier.kb .vkipp.J{right:max(12px,env(safe-area-inset-right));transform:none}}
+  @media (orientation:portrait) and (max-width:639px){#g-vier.kb .vkipp{--kk:62px}}
+  /* Pieps hochkant in die Mitte, seine Ecke gehört den Knöpfen */
+  @media (orientation:portrait){body:has(#s-play.buehne.active[data-bn="brett"]>#g-vier.kb:is(.am-H,.am-J,.ende):not([style*="display:none"]):not([style*="display: none"])) .botecke{left:50%;transform:translateX(-50%)}}
+  /* hochkant braucht „Bereit“ den Platz: Knöpfe erst, wenn es losgeht */
+  @media (orientation:portrait){#g-vier.kb:not(.am-H,.am-J,.ende) .vkipp{visibility:hidden}}
   /* Siegreihe: golden, der Rest tritt zurück */
   #g-vier.ende #vier-brett .vzelle:is(.H,.J):not(.sieg)::after{opacity:.28}
-  #vier-brett .vzelle.sieg{animation:vsieg .55s ease-in-out infinite alternate}
-  @keyframes vsieg{from{box-shadow:0 0 0 4px var(--gold),0 0 10px 0 var(--gold);transform:none}to{box-shadow:0 0 0 6px var(--gold),0 0 34px 8px var(--gold);transform:scale(1.05)}}
+  /* nur die Größe pulsiert, der Schein steht: ein bewegter Schatten müsste in jedem Bild neu gemalt werden */
+  #vier-brett .vzelle.sieg{box-shadow:0 0 0 5px var(--gold),0 0 24px 5px var(--gold);will-change:transform;animation:vsieg .55s ease-in-out infinite alternate}
+  @keyframes vsieg{from{transform:none}to{transform:scale(1.06)}}
+  #vier-brett .vlinie{position:absolute;height:9px;margin-top:-4.5px;z-index:3;border-radius:9px;transform-origin:0 50%;pointer-events:none;
+    background:linear-gradient(#fff3c4,#ffd166 55%,#e0a52e);box-shadow:0 0 0 2px rgba(60,38,0,.45),0 0 18px 3px rgba(255,209,102,.7);animation:vlinie .32s cubic-bezier(.2,.8,.3,1) both}
+  @keyframes vlinie{from{transform:scaleX(0)}to{transform:none}}
   .wackelt{animation:vwackel .3s}
   #s-play.buehne #vier-info.wackelt{animation:vwackelmitte .3s}
   @keyframes vwackel{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
@@ -40,4 +109,4 @@
   #s-play.buehne #vier-info{gap:7px}
   /* Bot zeigt, wohin er wirft: sein echter Stein */
   #vier-brett.mitbild .vspalte.botschwebt::before{background:var(--v4-kreuz),var(--v4-J) center/114% 114% no-repeat;opacity:.95}
-  @media (prefers-reduced-motion:reduce){#vier-brett .vzelle.sieg,.wackelt,#s-play.buehne #vier-info.wackelt{animation:none}#vier-brett .vzelle.sieg{box-shadow:0 0 0 5px var(--gold)}}
+  @media (prefers-reduced-motion:reduce){#vier-brett .vlinie,#vier-brett .vzelle.sieg,.wackelt,#s-play.buehne #vier-info.wackelt{animation:none}#vier-brett .vzelle.sieg{box-shadow:0 0 0 5px var(--gold)}}

@@ -14,6 +14,8 @@
    Netz wie Schätzduell: Der Host ist Spielleiter (Runde, Seed, Phase, Ergebnisse);
    jedes Gerät erzeugt die Folge aus dem Seed selbst und sendet nur sein Ergebnis. */
 const LF_RUNDEN=5,LF_LAENGEN=[3,4,5,6,7,7],LF_AUF=4200,LF_SPERRE=450;   // sechster Eintrag: Stechen (v16.98 klemmt dort auch auf 7)
+const LF_LEVEL=[{id:'LF1',name:'Klassisch',kapitel:'Spielart',ohneSterne:true,text:'Merk dir das Muster'},
+  {id:'LF2',name:'Signalkette',ab:16101,kapitel:'Spielart',ohneSterne:true,text:'Reihum hängt ihr Bojen an'}];   // leucht_kette.js
 const lfAllein=()=>typeof soloAllein!=='undefined'&&soloAllein;
 const lfLaenge=r=>r>LF_RUNDEN&&lfAllein()?r+2:LF_LAENGEN[Math.min(LF_LAENGEN.length-1,Math.max(0,r-1))];
 const lfFristMs=r=>6000+lfLaenge(r)*2000;               // Zeit zum Nachtippen: 12 s in Runde 1, 20 s in Runde 5
@@ -72,25 +74,54 @@ function leuchtPruefe(e,runde){
 const lfSchrittMs=r=>Math.max(430,580-r*28);
 const lfZeigeMs=r=>550+lfLaenge(r)*lfSchrittMs(r)+220;
 
+const lfKlang=(n,o,sonst)=>{if(Klang.fein)Klang.fein(n,Object.assign({sonst},o));else if(sonst)sonst();};
+const lfRegt=()=>typeof Regung!=='undefined';
 const gLeucht={
-  buehne:'form',title:'💡 Leuchtfeuer',
-  L:null,gen:0,r:0,ergR:0,meinErg:null,folge:[],eingaben:[],phase:'',timers:[],aus:{},loop:0,_auf:0,genZu:0,genAb:-1,sperre:0,
+  buehne:'form',title:'💡 Leuchtfeuer',level:LF_LEVEL,levelFrei:()=>true,alleinLevel:lv=>lv!==1,
+  L:null,gen:0,r:0,ergR:0,meinErg:null,folge:[],eingaben:[],phase:'',timers:[],feier:[],aus:{},loop:0,_auf:0,genZu:0,genAb:-1,sperre:0,
   leiter(){return isHost?(myG&&myG.id==='leucht'?myG:null):(players['0']&&players['0'].id==='leucht'?players['0']:null);},
   init(){
-    this.r=0;this.ergR=0;this.meinErg=null;this._auf=0;this.phase='';this.genZu=0;this.sperre=0;this._stand='';this.clearTimers();
-    this.baueBojen();this.bindKeys();
-    if(isHost){this.gen++;this.L={id:'leucht',gen:this.gen,r:0,phase:'start',pkt:{},t:now()};publishG(this.L);}
+    this.r=0;this.ergR=0;this.meinErg=null;this._auf=0;this.phase='';this.genZu=0;this.sperre=0;this._stand='';this._pkt=null;this.clearTimers();this.feierAus();
+    this.baueBojen();this.bindKeys();LK.start();
+    if(isHost&&levelWahl()===1&&!lfAllein())LK.los();
+    else if(isHost){this.gen++;this.L={id:'leucht',gen:this.gen,r:0,phase:'start',pkt:{},t:now()};publishG(this.L);}
     else publishG({id:'leucht',gen:0,r:0,erg:null});
     $('lf-runde').textContent='';$('lf-info').textContent='Gleich geht es los …';
     $('lf-erg').innerHTML='';$('lf-dots').innerHTML='';this.frist(0);this.licht(0);
     this.setBojenAktiv(false);this.stand({pkt:{}});
     clearInterval(this.loop);this.loop=setInterval(()=>this.takt(),250);
   },
-  frist(ms){const f=$('lf-frist');if(!f)return;f.classList.remove('an');if(!ms)return;void f.offsetWidth;f.style.setProperty('--lfd',ms+'ms');f.classList.add('an');},
+  frist(ms){const f=$('lf-frist');if(!f)return;f.classList.remove('an');f.classList.remove('knapp');if(!ms)return;void f.offsetWidth;f.style.setProperty('--lfd',ms+'ms');f.classList.add('an');this.later(()=>f.classList.add('knapp'),ms-3000);},
   licht(a){const s=$('lf-stage');if(s&&s.style.setProperty)s.style.setProperty('--licht',a);},   // der Leuchtturm wird mit jedem richtigen Schritt heller
+  // Nachricht oben: neuer Satz schwebt ein, steht aber sofort da
+  sag(t,art){const e=$('lf-info');if(e.textContent===t)return;e.textContent=t;if(lfRegt())Regung.los(e,art||'einflug',{dauer:260});},
+  boje(id){return document.querySelector('#lf-bojen .lf-boje[data-b="'+id+'"]');},
+  // Ringe auf dem Wasser unter einer Boje
+  wellen(b,farbe){
+    if(!lfRegt()||SAFT_RUHIG||Saft.sparsam||!Regung.geht(b))return;const m=Regung.mitte(b);if(!m.b)return;
+    const w=m.b*1.15,h=w*.26,x=m.x-w/2,y=m.y+m.h*.5-h/2;
+    Regung.stueck('width:'+w+'px;height:'+h+'px;border:2px solid '+farbe+';border-radius:50%;box-sizing:border-box',
+      [{transform:'translate('+x+'px,'+y+'px) scale(.7)',opacity:.8},{transform:'translate('+x+'px,'+y+'px) scale(1.5)',opacity:0}],{duration:620,easing:'ease-out'});
+  },
+  // Alles richtig: Der Leuchtturm schwenkt, und das eigene Muster klingt noch einmal schnell als Melodie. Eigene Uhren, denn das Ergebnis löscht die der Runde.
+  feierAus(){this.feier.forEach(t=>clearTimeout(t));this.feier=[];},
+  feiern(){
+    this.feierAus();const spaeter=(f,ms)=>this.feier.push(setTimeout(()=>{if(game===gLeucht)f();},ms));
+    this.folge.forEach((id,i)=>spaeter(()=>{lfKlang('leucht_'+(id+1),{vol:.4,streu:0,ab:20});const b=this.boje(id),l=b&&b.querySelector('.lf-licht');
+      if(l&&l.animate)l.animate([{opacity:.9},{opacity:0}],{duration:300,easing:'ease-out'});if(b&&lfRegt())Regung.los(b,'puls',{dauer:240});},260+i*95));
+    const ende=260+this.folge.length*95;
+    spaeter(()=>{lfKlang('perfekt',{vol:.75},()=>Klang.punkt());const s=document.querySelector('#lf-stage .lf-strahl');
+      const la=document.querySelector('#lf-stage .lf-lampe');
+      if(s&&s.animate&&la&&la.getBoundingClientRect&&!SAFT_RUHIG){const a=s.getBoundingClientRect(),m=la.getBoundingClientRect();   // gedreht wird um die Lampe
+        s.style.transformOrigin=(m.left+m.width/2-a.left)+'px '+(m.top+m.height/2-a.top)+'px';}
+      if(s&&s.animate&&!SAFT_RUHIG)s.animate([{transform:'rotate(0deg)'},{transform:'rotate(9deg)',offset:.3},{transform:'rotate(-22deg)',offset:.7},{transform:'rotate(0deg)'}],{duration:1500,easing:'ease-in-out'});
+      const d=$('lf-dots');if(d&&d.children&&lfRegt()){Regung.reihe(d.children,'huepf',45);Regung.funken(d,{n:14,weite:120});}},ende);
+  },
   clearTimers(){this.timers.forEach(t=>clearTimeout(t));this.timers=[];},
   later(fn,ms){const id=setTimeout(fn,ms);this.timers.push(id);return id;},
-  takt(){if(isHost)this.leite();this.folgen();},
+  takt(){const s=$('lf-stage');if(Saft.sparsam&&s&&s.classList)s.classList.add('lf-ruhe');   // schwaches Gerät: Wasser und Boot stehen
+    if(isHost){if(LK.an(this.L))LK.leite();else this.leite();}
+    const L=this.leiter();if(LK.an(L))LK.folgen(L);else this.folgen();},
   // ── Host: Spielleitung ──
   leite(){
     const L=this.L;if(!L)return;const t=now();
@@ -139,12 +170,12 @@ const gLeucht={
   baueBojen(){
     const wrap=$('lf-bojen');if(!wrap||wrap.querySelector('.lf-boje'))return;
     wrap.innerHTML=LF_BOJEN.map(b=>'<button type="button" class="lf-boje" data-b="'+b.id+'" style="--bc:'+b.col+';--bglow:'+b.glow+'" aria-label="'+b.name+' ('+(b.id+1)+')">'
-      +'<span class="lf-ring"></span><span class="lf-sym">'+b.svg+'</span><span class="lf-num">'+(b.id+1)+'</span></button>').join('');
+      +'<span class="lf-spiegel"></span><span class="lf-glut"></span><span class="lf-licht"></span><span class="lf-sym">'+b.svg+'</span><span class="lf-num">'+(b.id+1)+'</span></button>').join('');
     wrap.querySelectorAll('.lf-boje').forEach(btn=>btn.addEventListener('pointerdown',e=>{e.preventDefault();gLeucht.tippe(+btn.dataset.b);}));
   },
   bindKeys(){
     if(this._onKey)window.removeEventListener('keydown',this._onKey);
-    this._onKey=e=>{if(game!==gLeucht||this.phase!=='tippen')return;
+    this._onKey=e=>{if(game!==gLeucht||this.phase!=='tippen'&&this.phase!=='anhaengen')return;
       if(e.key>='1'&&e.key<='5'){e.preventDefault();if(!e.repeat)this.tippe(+e.key-1);}};
     window.addEventListener('keydown',this._onKey);
   },
@@ -152,41 +183,49 @@ const gLeucht={
     const btn=document.querySelector('#lf-bojen .lf-boje[data-b="'+id+'"]');if(!btn)return;
     btn.classList.remove('an');void btn.offsetWidth;btn.classList.add('an');
     if(ton!==false)Klang.leucht(id,LF_BOJEN[id].hz);
+    if(btn.animate&&!SAFT_RUHIG)btn.animate([{scale:.92},{scale:1.1,offset:.35},{scale:1}],{duration:300,easing:'ease-out'});   // zuckt zusammen, flammt auf
+    this.wellen(btn,LF_BOJEN[id].col);
     clearTimeout(this.aus[id]);this.aus[id]=this.later(()=>btn.classList.remove('an'),dauer||360);   // dieselbe Boje zweimal schnell: der erste Aus-Timer gilt nicht mehr
   },
   punkteZeigen(fehlerBei){
     $('lf-dots').innerHTML=this.folge.map((_,i)=>'<span class="lf-dot'+(i<this.eingaben.length?(this.eingaben[i]===this.folge[i]?' ok':' hinweis'):(fehlerBei===i?' hinweis':''))+'"></span>').join('');
   },
+  bojenAus(){document.querySelectorAll('#lf-bojen .lf-boje').forEach(b=>b.classList.remove('an','hilfe'));},   // wenn ihre Aus-Timer gelöscht sind
   setBojenAktiv(an){document.querySelectorAll('#lf-bojen .lf-boje').forEach(b=>b.classList.toggle('bereit',an));},
   starteRunde(L){
-    this.clearTimers();
+    this.clearTimers();this.feierAus();
+    const neu=this.phase!=='';   // beim Einsteigen mitten in die Partie kein großer Auftritt
     this.folge=leuchtFolge(L.r,L.seed);this.eingaben=[];this.meinErg=null;this.phase='zeigen';
     $('lf-runde').textContent=L.r<=LF_RUNDEN?'Runde '+L.r+' von '+LF_RUNDEN:lfAllein()?'Runde '+L.r:'Stechen!';
-    $('lf-info').textContent='Merk dir das Muster!';
+    this.sag('Merk dir das Muster!');if(lfRegt())Regung.los($('lf-runde'),'plopp');
+    if(L.r>LF_RUNDEN&&!lfAllein())lfKlang('stechen',{vol:.8});else if(neu||L.r===1)lfKlang('runde',{vol:.5,streu:0});
     $('lf-erg').innerHTML='';this.setBojenAktiv(false);this.punkteZeigen(-1);this.stand(L);this.frist(0);this.licht(0);this.sperre=0;
     const schritt=lfSchrittMs(L.r);
     this.later(()=>{
-      this.folge.forEach((b,i)=>this.later(()=>{if(game!==gLeucht)return;this.leuchteBoje(b,Math.round(schritt*0.62),true);const d=$('lf-dots').children[i];if(d)d.classList.add('zeigt');},i*schritt));
+      this.folge.forEach((b,i)=>this.later(()=>{if(game!==gLeucht)return;this.leuchteBoje(b,Math.round(schritt*0.62),true);const d=$('lf-dots').children[i];if(d){d.classList.add('zeigt');if(lfRegt())Regung.los(d,'plopp',{dauer:220});}},i*schritt));
       this.later(()=>{if(game!==gLeucht||this.r!==L.r)return;
         this.phase='tippen';this.setBojenAktiv(true);
-        $('lf-info').textContent='Jetzt du: Tippe es nach!';this.frist(lfFristMs(L.r));
+        this.sag('Jetzt du: Tippe es nach!','plopp');lfKlang('du',{vol:.55,streu:0});if(lfRegt())Regung.reihe(document.querySelectorAll('#lf-bojen .lf-boje'),'huepf',45,{dauer:300});this.frist(lfFristMs(L.r));
         this.later(()=>{if(game===gLeucht&&this.phase==='tippen')this.abgeben(true);},lfFristMs(L.r));this.punkteZeigen(-1);},this.folge.length*schritt+220);
     },550);
   },
   tippe(id){
+    if(LK.an(this.leiter())){LK.tippe(id);return;}
     if(this.phase!=='tippen'||performance.now()<this.sperre)return;   // nach einem Fehler kurz Ruhe: ein Doppeltipp kostet nicht zwei Schritte
     const idx=this.eingaben.length,soll=this.folge[idx],L=this.leiter(),weiter=!!(L&&L.w);
     if(id===soll){
       this.leuchteBoje(id,280,true);this.eingaben.push(id);
+      if(lfRegt()&&!Saft.sparsam)Regung.funken(this.boje(id),{farben:[LF_BOJEN[id].col,'#ffffff'],n:6,dauer:420});
     }else{
       // sanft: kein Buzzer, die gesuchte Boje blinkt kurz als Hilfe
-      Klang.daneben();this.daneben(id);
+      lfKlang('blubb',{vol:.6,ab:0},()=>Klang.daneben());this.daneben(id);this.wellen(this.boje(id),'#9fd3ff');
       const h=document.querySelector('#lf-bojen .lf-boje[data-b="'+soll+'"]');
       if(h){h.classList.add('hilfe');this.later(()=>h.classList.remove('hilfe'),700);}
       if(!weiter){this.punkteZeigen(idx);this.abgeben();return;}
       this.eingaben.push(id);this.sperre=performance.now()+LF_SPERRE;
     }
-    this.punkteZeigen(-1);this.licht(this.eingaben.filter((x,i)=>x===this.folge[i]).length/this.folge.length);
+    this.punkteZeigen(-1);{const d=$('lf-dots').children,e=d&&d[idx];if(e&&lfRegt())Regung.los(e,'plopp',{dauer:240});}
+    this.licht(this.eingaben.filter((x,i)=>x===this.folge[i]).length/this.folge.length);
     if(this.eingaben.length===this.folge.length)this.abgeben();
   },
   // fein B10 (Betatest 2A): die falsch getippte Boje wackelt kurz und blinkt bernsteinfarben, nie rot.
@@ -204,10 +243,10 @@ const gLeucht={
     const L=this.leiter();if(!L)return;
     const e=leuchtWerten(this.folge,this.eingaben,!!L.w);
     this.phase='warten';this.setBojenAktiv(false);this.frist(0);this.meinErg=e;this.ergR=this.r;
-    if(e.perfekt){Klang.punkt();LF_BOJEN.forEach((b,i)=>this.later(()=>this.leuchteBoje(b.id,180,false),i*55));}
+    if(e.perfekt)this.feiern();
     // fein: nie „0 von 3“ loben
-    $('lf-info').textContent=(zeitUm?'Die Zeit ist um. ':'')+(e.perfekt?'Stark! Alles richtig, plus 2 Bonus!':e.ok?'Gut gemerkt: '+e.ok+' von '+e.len+'.':'Das war knifflig. Unten siehst du das Muster.')
-      +(playerCount()>1?' Warte auf die anderen …':'');
+    this.sag((zeitUm?'Die Zeit ist um. ':'')+(e.perfekt?'Stark! Alles richtig, plus 2 Bonus!':e.ok?'Gut gemerkt: '+e.ok+' von '+e.len+'.':'Das war knifflig. Unten siehst du das Muster.')
+      +(playerCount()>1?'\nWarte auf die anderen …':''),e.perfekt?'plopp':'einflug');
     if(!e.perfekt)$('lf-erg').innerHTML=this.musterHtml();
     if(!isHost)publishG({id:'leucht',gen:L.gen,r:this.r,erg:e});
     this.stand(L);
@@ -217,7 +256,7 @@ const gLeucht={
   },
   zeigeErgebnis(L){
     this.phase='auf';this.setBojenAktiv(false);this.clearTimers();this.frist(0);
-    document.querySelectorAll('#lf-bojen .lf-boje').forEach(b=>b.classList.remove('an','hilfe'));   // ihre Aus-Timer sind gerade gelöscht
+    this.bojenAus();
     const liste=[],
       zeile=x=>'<div class="lf-row'+(x.j===myJid?' ich':'')+'"><span class="cd" style="background:'+colorOf(x.j)+'"></span><span class="lf-rn">'+(x.j===myJid?'Du':esc(nameOf(x.j)))+'</span>'
       +'<span class="lf-rb">'+(x.perfekt?'★ ':'')+x.ok+' von '+x.len+'</span><b>+'+x.p+'</b></div>';
@@ -225,10 +264,11 @@ const gLeucht={
     roster.forEach(([j])=>{if(!(L.erg||[]).some(x=>x.j===j))liste.push(zeile({j,ok:0,len:lfLaenge(L.r),p:0}));});
     const mein=(L.erg||[]).find(x=>x.j===myJid),weiter=L.r<LF_RUNDEN||(lfAllein()?!!(mein&&mein.perfekt):!L.stechen&&this.spitzeGeteilt(L));
     $('lf-erg').innerHTML=(this.folge.length?this.musterHtml():'')+(lfAllein()?'':'<div class="lf-liste">'+liste.join('')+'</div>');
-    $('lf-info').textContent=!weiter?'Das war die letzte Runde!':L.r<LF_RUNDEN?'Gleich kommt die nächste Runde.':lfAllein()?'Weiter! Jetzt kommt ein Zeichen dazu.':'Gleichstand an der Spitze! Eine Runde entscheidet.';
+    if(lfRegt()&&$('lf-erg').querySelectorAll)Regung.reihe($('lf-erg').querySelectorAll('.lf-row,.lf-chip'),'einflug',38);
+    this.sag(!weiter?'Das war die letzte Runde!':L.r<LF_RUNDEN?'Gleich kommt die nächste Runde.':lfAllein()?'Weiter! Jetzt kommt ein Zeichen dazu.':'Gleichstand an der Spitze! Eine Runde entscheidet.');
     const e=L.erg||[];
     if(e[0]&&(e.length<2||e[0].p>e[1].p))BotFig.punkt(e[0].j);
-    if(!(mein&&mein.perfekt))Klang.tipp();
+    if(!(mein&&mein.perfekt))lfKlang('punkte',{vol:.5,hoehe:mein&&mein.len?.9+.2*mein.ok/mein.len:.9,streu:0},()=>Klang.tipp());
     this.stand(L);
   },
   // hat j in dieser Runde schon abgegeben? (auch auf den Geräten der Gäste)
@@ -236,7 +276,11 @@ const gLeucht={
     const g=players[j];return !!(g&&g.id==='leucht'&&g.gen===L.gen&&g.r===L.r&&g.erg);},
   stand(L){
     const h=roster.map(([j])=>'<span class="chip'+(L.phase==='spiel'&&this.fertigIst(j,L)?' fertig':'')+'"><span class="cd" style="background:'+colorOf(j)+'"></span><span class="nmk">'+(j===myJid?'Du':esc(nameOf(j)))+'</span><b>'+((L.pkt||{})[j]||0)+'</b></span>').join('');
-    if(h!==this._stand){this._stand=h;$('lf-stand').innerHTML=h;}
+    if(h!==this._stand){this._stand=h;const el=$('lf-stand');el.innerHTML=h;
+      // neue Punkte zählen hoch; nach dem Neuladen steht der Stand einfach da
+      const alt=this._pkt,neu={};roster.forEach(([j],n)=>{const p=neu[j]=(L.pkt||{})[j]||0,k=el.children&&el.children[n];
+        if(alt&&j in alt&&p>alt[j]&&k&&k.querySelector&&lfRegt()){const b=k.querySelector('b');if(b)Regung.zahl(b,alt[j],p,{dauer:450});Regung.los(k,'huepf');}});
+      this._pkt=neu;}
   },
   ende(L){
     this.phase='ende';this.setBojenAktiv(false);this.frist(0);this.stand(L);
@@ -252,7 +296,7 @@ const gLeucht={
   onSnap(){},
   onLeave(){},
   destroy(){
-    clearInterval(this.loop);this.loop=0;this.clearTimers();
+    clearInterval(this.loop);this.loop=0;this.clearTimers();this.feierAus();
     if(this._onKey){window.removeEventListener('keydown',this._onKey);this._onKey=null;}
   }
 };

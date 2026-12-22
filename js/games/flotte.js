@@ -9,8 +9,10 @@
    (flotteLage): Wasser → Wechsel, Treffer → nochmal; offene Antwort → warten.
    Rundennummer = spielGen() (gemeinsam), Startrecht wechselt je Runde.
    22.12.2026: Rand versenkter Schiffe ist gesperrt (flLeer), nächster Schuss vormerkbar, Aufstellen mit dem Finger, Restschiffe als Leiste,
-   Neuladen behält die Flotte (merken/wiederholen). Regeln, Zugrecht und Pakete sind unverändert, ältere Fassungen spielen mit. */
-const FL_N=8,FL_SCHIFFE=[4,3,3,2,2];
+   Neuladen behält die Flotte (merken/wiederholen). Regeln, Zugrecht und Pakete sind unverändert, ältere Fassungen spielen mit.
+   Selbst setzen (Zero 22.12.: „Schiffe am Anfang selber setzen können“): Das Meer ist am Anfang leer, die Schiffe liegen im Hafen daneben.
+   Ein Schiff im Hafen ist in flotte[] ein leeres Feld []. Zeiten: FL_STELL zum Aufstellen, FL_ZUG je Schuss, allein gegen den Bot keine. */
+const FL_N=8,FL_SCHIFFE=[4,3,3,2,2],FL_STELL=60000,FL_ZUG=30000;
 // Bilder von Codex (v16.21): Schiffsbild je Länge, für senkrechte Schiffe einmal gedreht und gemerkt
 const flBildCache={};
 function flSchiffUrl(L,quer){const n='fl_schiff_'+Math.min(4,Math.max(2,L));if(quer)return Bild.src(n);
@@ -20,10 +22,12 @@ function flSchiffUrl(L,quer){const n='fl_schiff_'+Math.min(4,Math.max(2,L));if(q
   return flBildCache[k]=c.toDataURL();}
 function flBildVars(b){b.style.setProperty('--fl-w','url('+Bild.src('fl_wasser')+')');b.style.setProperty('--fl-p','url('+Bild.src('fl_platsch')+')');
   b.style.setProperty('--fl-t','url('+Bild.src('fl_treffer')+')');b.classList.add('mitbild');}
-function flotteSetzen(){                               // zufällige Flotte, Schiffe berühren sich nicht
+function flotteSetzen(fest){                           // zufällige Flotte, Schiffe berühren sich nicht; fest = schon gesetzte Schiffe bleiben ([] = fehlt)
   for(let versuch=0;versuch<500;versuch++){
     const belegt=new Set(),sperre=new Set(),flotte=[];let ok=true;
-    for(const L of FL_SCHIFFE){
+    if(fest)fest.flat().forEach(z=>{sperre.add(z);flNachbarn(z,true).forEach(n=>sperre.add(n));});
+    for(const [nr,L] of FL_SCHIFFE.entries()){
+      if(fest&&fest[nr].length){flotte.push(fest[nr]);continue;}
       let gesetzt=false;
       for(let k=0;k<200&&!gesetzt;k++){
         const wa=Math.random()<.5,r=Math.floor(Math.random()*(wa?FL_N:FL_N-L+1)),c=Math.floor(Math.random()*(wa?FL_N-L+1:FL_N));
@@ -88,6 +92,15 @@ function flDreh(flotte,k,i){                            // um das angetippte Fel
   for(let a=0;a<=FL_N-L;a++)lagen.push(a);const soll=(quer?r:c)-p;lagen.sort((a,b)=>Math.abs(a-soll)-Math.abs(b-soll));
   for(const a of lagen){const n=[];for(let j=0;j<L;j++)n.push(quer?(a+j)*FL_N+c:r*FL_N+a+j);if(flPasst(flotte,k,n))return n;}
   return null;}
+/* Wohin mit Schiff k, wenn der Finger auf (r,c) zeigt und es am Feld p gegriffen ist? Die nächste freie Lage, höchstens ein Feld daneben.
+   dreh: Geht es so nicht, legt sich das Schiff quer dazu (nur aus dem Hafen). Ohne freie Lage: null. */
+function flNah(flotte,k,L,p,quer,r,c,dreh){
+  for(const q of dreh?[quer,!quer]:[quer]){let gut=null,weit=9;const R=r-(q?0:p),C=c-(q?p:0);
+    for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const y=Math.max(0,Math.min(FL_N-(q?1:L),R))+a,x=Math.max(0,Math.min(FL_N-(q?L:1),C))+b,d=Math.abs(a)+Math.abs(b);
+      if(d>=weit||y<0||x<0||y>FL_N-(q?1:L)||x>FL_N-(q?L:1))continue;const z=[];for(let j=0;j<L;j++)z.push(q?y*FL_N+x+j:(y+j)*FL_N+x);if(flPasst(flotte,k,z)){gut=z;weit=d;}}
+    if(gut)return gut;}
+  return null;}
+const flPlatz=(flotte,k)=>{for(let i=0;i<FL_N*FL_N;i++)if(flNah(flotte,k,FL_SCHIFFE[k],0,true,i>>3,i&7,true))return true;return false;};   // gibt es für Schiff k noch irgendwo Platz?
 function flotteVersenkt(a){return (a||[]).filter(x=>x&&x[0]==='v').length;}
 const gFlotte={
   buehne:'brett',title:'🚢 Flottenjagd',
@@ -102,11 +115,11 @@ const gFlotte={
         if(id==='fl-ziel')z.onclick=()=>this.schuss(i);b.appendChild(z);}
       this.rand(b);}
     brettTastatur($('fl-ziel'),FL_N,'Zielmeer',i=>'Feld '+String.fromCharCode(65+Math.floor(i/FL_N))+(i%FL_N+1));   // v16.60 (U4)
-    this.ids=duellIds().slice();this.weg=0;clearInterval(this.wegT);this.wegT=setInterval(()=>this.fehlt(),1000);
+    this.ids=duellIds().slice();this.weg=0;clearInterval(this.wegT);this.wegT=setInterval(()=>{this.fehlt();this.uhr();},1000);
     this.vor=null;clearTimeout(this.vorT);this._dranAlt=undefined;this._alt={};this._frisch={};this.zieht=null;
-    this.gen=spielGen();this.s=[];this.a=[];this.myRdy=false;this.los=false;this.over=false;this._ton='';this._wahl=null;this._zugVorher=undefined;this.wechselStopp();
-    this.flotte=this.rolle()?flotteSetzen():null;
-    this.wiederholen();
+    this.gen=spielGen();this.s=[];this.a=[];this.myRdy=false;this.los=false;this.over=false;this._ton='';this._ab=false;this._wahl=null;this._zugVorher=undefined;this.wechselStopp();
+    this.flotte=this.rolle()?FL_SCHIFFE.map(()=>[]):null;this.hand=0;this.voll=false;this.bis=Date.now()+FL_STELL;this._zug='';this.zugAb=this._uhr=Date.now();
+    this.wiederholen();if(this.bildNeu)this.bildNeu();this.stellLage();
     const sp=!!this.rolle()&&!this.myRdy;
     $('fl-ready').style.display=sp?'':'none';$('fl-neu').style.display=sp?'':'none';
     this.pub();this.render();
@@ -115,10 +128,10 @@ const gFlotte={
      Antworten liegen in diesem Tab (sessionStorage), nur für diesen Raum, diese Partie und dieses Kind. Ohne Speicher: wie früher. */
   ort(){return soloMode||!roomCode||(typeof paarBot!=='undefined'&&paarBot)?null:'wa2_flotte_'+roomCode+'_'+myJid;},
   merken(){const o=this.ort();if(!o||!this.flotte)return;
-    try{sessionStorage.setItem(o,JSON.stringify({gen:this.gen,f:this.flotte,s:this.s,a:this.a,r:this.myRdy}));}catch(e){}},
+    try{sessionStorage.setItem(o,JSON.stringify({gen:this.gen,f:this.flotte,s:this.s,a:this.a,r:this.myRdy,b:this.bis}));}catch(e){}},
   wiederholen(){const o=this.ort();if(!o||!this.flotte)return;
     try{const m=JSON.parse(sessionStorage.getItem(o)||'null');if(!m||m.gen!==this.gen||!Array.isArray(m.f)||m.f.length!==FL_SCHIFFE.length)return;
-      this.flotte=m.f;this.s=m.s||[];this.a=m.a||[];this.myRdy=!!m.r;}catch(e){}},
+      this.flotte=m.f;this.s=m.s||[];this.a=m.a||[];this.myRdy=!!m.r;if(m.b)this.bis=Math.max(m.b,Date.now()+8000);}catch(e){}},
   // fein C4 (Betatest 2A): Koordinaten A–H oben, 1–8 links. Ein Rahmen UM das Brett, denn meer() zählt
   // die Kinder des Bretts als Felder. Aus JS mit Inline-Stil, weil games.css geteilt ist.
   rand(b){
@@ -147,7 +160,7 @@ const gFlotte={
   },
   // Das Meer wackelt (Saft.schuettel wirkt nur auf Leinwände)
   wackeln(brettId,px){const b=$(brettId),r=b&&b.parentNode;if(!r||!r.animate||(typeof SAFT_RUHIG!=='undefined'&&SAFT_RUHIG))return;
-    r.animate([0,-1,.8,-.6,.4,0].map(k=>({transform:'translate('+k*px+'px,'+(-k*px/2)+'px)'})),{duration:320});},
+    for(const e of r.children||[])if(e.animate&&e.style.zIndex!=='3')e.animate([0,-1,.8,-.6,.4,0].map(k=>({transform:'translate('+k*px+'px,'+(-k*px/2)+'px)'})),{duration:320});},   // ohne das Schild: Es bleibt lesbar und über den Funken
   // fein M3 (Smartphone-Inventur): unter 640 px Breite nur EIN Meer, umschaltbar über die Reiter
   // „🎯 Zielmeer“ / „⚓ Meine Flotte“. Im eigenen Zug das Zielmeer, im Zug des Gegners die eigene Flotte,
   // ein Tipp auf einen Reiter gilt bis zum nächsten Zugwechsel. Vor dem Kampf die eigene Flotte.
@@ -187,8 +200,39 @@ const gFlotte={
   wechselStopp(){if(this._wechselT){clearTimeout(this._wechselT);this._wechselT=null;}},
   // f = eigene Flotte, erst NACH dem Ende (sonst nie): So sieht der Verlierer, wo der Rest lag. Ältere Geräte lesen es nicht.
   pub(){if(!this.rolle())return;this.merken();const g={id:'flotte',gen:this.gen,rdy:this.myRdy?this.gen:0,s:this.s,a:this.a};if(this.over)g.f=this.flotte;publishG(g);},
-  neu(){if(this.myRdy||!this.rolle())return;this.flotte=flotteSetzen();this.merken();Klang.tipp();this.render();},
-  ready(){if(this.myRdy||!this.rolle())return;this.zieht=null;this.myRdy=true;
+  // Zufällig verteilen: Leeres oder volles Meer wird ganz neu verteilt, sonst bleiben die selbst gesetzten Schiffe liegen und nur der Rest kommt dazu
+  neu(){if(this.myRdy||!this.rolle())return;const alt=this.flotte,teil=!this.voll&&alt.some(z=>z.length);this.zieht=null;
+    this.flotte=(teil&&flotteSetzen(alt))||flotteSetzen();this.stellLage();this.merken();if(!this.gesetzt)Klang.tipp();this.render();
+    if(this.gesetzt)this.gesetzt(this.flotte.filter(z=>!teil||!alt.includes(z)).flat());},
+  // Schiff k liegt jetzt auf den Feldern z ([] = wieder im Hafen)
+  setze(k,z){this.flotte=this.flotte.map((q,j)=>j===k?z:q);this.stellLage();this.merken();this.render();if(!z.length||!this.gesetzt)Klang.zug();else this.gesetzt(z);},
+  // hand = Schiff, das ein Tipp ins Meer setzt; voll = alle gesetzt; eng = für eines im Hafen ist kein Platz mehr
+  stellLage(){if(!this.flotte)return;const f=this.flotte;this.voll=f.every(z=>z.length);this.hand=f[this.hand]&&!f[this.hand].length?this.hand:f.findIndex(z=>!z.length);
+    this.eng=!this.voll&&f.some((z,k)=>!z.length&&!flPlatz(f,k));},
+  // Hafen: ein Knopf je Schiff. Ziehen und Tippen steht unten bei den Zeigern, die Tastatur setzt das Schiff an eine zufällige freie Stelle
+  hafen(){const e=$('fl-pier');if(!e||!e.children)return;
+    if(!e.children.length)FL_SCHIFFE.forEach((L,k)=>{const b=document.createElement('button');b.type='button';b.className='flschiff';b.dataset.k=k;b.style.setProperty('--L',L);
+      b.onclick=v=>{if(v.detail||this.myRdy||!this.flotte||this.flotte[k].length)return;const f=flotteSetzen(this.flotte.map((z,j)=>j===k?[]:z));if(f)this.setze(k,f[k]);};e.appendChild(b);});
+    const Z=this.zieht;for(let k=0;k<e.children.length;k++){const b=e.children[k],u=flSchiffUrl(FL_SCHIFFE[k],true),weg=this.flotte[k].length>0||!!(Z&&Z.k===k),c='flschiff'+(weg?' fort':this.hand===k?' hand':'');
+      if(b.className!==c)b.className=c;if(u&&b._u!==u){b._u=u;b.style.setProperty('--b','url('+u+')');}
+      b.disabled=weg&&!Z;b.setAttribute('aria-label','Schiff mit '+FL_SCHIFFE[k]+' Feldern'+(weg?', gesetzt':''));}
+    const da=!this.voll&&this.flotte.some(z=>z.length),t=da?'Rest zufällig':'Zufällig verteilen',n=$('fl-neu-t');if(n&&n.textContent!==t)n.textContent=t;
+    $('fl-ready').classList.toggle('wartet',!this.voll);},
+  // Jede Sekunde: Aufstellzeit und Zugzeit. Rechnet jedes Gerät nur für sich, nichts davon geht ins Netz. Schlief das Gerät, bleiben noch 8 Sekunden
+  uhr(){const t=Date.now(),schlief=t-this._uhr>4000,r=this.rolle();this._uhr=t;if(game!==gFlotte||!r||this.over||soloMode||this.weg)return;
+    if(!this.los){const e=$('fl-uhr');if(this.myRdy)return;if(schlief)this.bis=Math.max(this.bis,t+8000);const s=Math.max(0,Math.ceil((this.bis-t)/1000));
+      if(e){e.textContent='Noch '+s+' s';e.classList.toggle('knapp',s<=10);}
+      if(s<=5&&s>0)Klang.countdown(false);
+      if(t>=this.bis){this.zieht=null;if(!this.voll)this.neu();this.ready();}
+      return;}
+    const L=this.lage(),k=L.dran+'/'+this.s.length;if(k!==this._zug){this._zug=k;this.zugAb=t;}
+    if(L.dran!==r)return;if(schlief)this.zugAb=Math.max(this.zugAb,t-FL_ZUG+8000);
+    if(t-this.zugAb>=FL_ZUG){const i=this.vor!=null?this.vor:flBotWahl(this.s.map(x=>x.i),this.antworten(),0);this.zielWahl=i;this.schuss(i);}
+    else if(t-this.zugAb>=FL_ZUG-10000)this.render();},
+  zugRest(){return soloMode||!this._zug?99:Math.ceil((this.zugAb+FL_ZUG-Date.now())/1000);},
+  ready(){if(this.myRdy||!this.rolle())return;this.stellLage();
+    if(!this.voll){Klang.daneben();if(typeof Regung!=='undefined')Regung.reihe([...$('fl-pier').children].filter(b=>!/fort/.test(b.className)),'huepf',60);return;}   // noch Schiffe im Hafen
+    this.zieht=null;this.myRdy=true;
     $('fl-ready').style.display='none';$('fl-neu').style.display='none';this.pub();this.onSnap();},
   // Zustand beider Seiten (für Spieler wie Zuschauer gleich gerechnet)
   seiten(){
@@ -209,7 +253,7 @@ const gFlotte={
     const z0=$('fl-ziel').children[i],klein=z0&&typeof z0.getBoundingClientRect==='function'&&z0.getBoundingClientRect().width>0&&z0.getBoundingClientRect().width<36;
     if(klein&&this.zielWahl!==i){this.zielWahl=i;Klang.tipp();this.render();return;}
     this.zielWahl=null;
-    this.s=[...this.s,{n:L.n,i}];Klang.tipp();
+    this.s=[...this.s,{n:L.n,i}];if(!this.fluege)Klang.tipp();
     this.pub();this.render();
   },
   // Antworten auf meine Schüsse
@@ -230,7 +274,7 @@ const gFlotte={
       }
     }
     const x=this.seiten();
-    if(!this.los&&x.A&&x.B&&x.A.rdy===this.gen&&x.B.rdy===this.gen){this.los=true;Klang.countdown(true);}
+    if(!this.los&&(!r||this.myRdy)&&x.A&&x.B&&x.A.rdy===this.gen&&x.B.rdy===this.gen){this.los=true;if(this.losKlang)this.losKlang();else Klang.countdown(true);}
     this.vormerkung(this.lage().dran);
     this.render();
     if(!this.over&&this.los){
@@ -245,10 +289,11 @@ const gFlotte={
     schuesse.forEach((x,k)=>{const a=antw[k];if(a===undefined)stand[x.i]='o';
       else if(a==='w')stand[x.i]='w';else if(a==='t')stand[x.i]='t';
       else{a.slice(1).split('.').forEach(z=>stand[+z]='v');}});
-    const auf=new Set(rest?rest.flat():[]),leer=flLeer(antw),jetzt=performance.now(),alt=this._alt[id],F=this._frisch;
+    const auf=new Set(rest?rest.flat():[]),leer=flLeer(antw),jetzt=performance.now(),alt=this._alt[id],F=this._frisch,hg=this._hg=this._hg||{},H=hg[id]=hg[id]||[];
     for(let i=0;i<FL_N*FL_N;i++)if(alt&&stand[i]&&alt[i]!==stand[i])F[id+i]=jetzt;   // gerade eingeschlagen: Animation
     this._alt[id]=stand;const letzt=schuesse.length?schuesse[schuesse.length-1].i:-1,Z=id==='fl-meer'?this.zieht:null;
     if(rest)flotte=rest;
+    const nah=new Set();if(Z)flotte.forEach((z,k)=>{if(k!==Z.k)z.forEach(i=>flNachbarn(i,true).forEach(n=>nah.add(n)));});   // beim Ziehen sieht man, wo ein Nachbar stört
     const schiff=new Set(flotte?flotte.flat():[]);
     const bild=!!Bild.img('fl_wasser'),brett=$(id),teil={};
     if(bild&&!brett.classList.contains('mitbild'))flBildVars(brett);
@@ -273,9 +318,9 @@ const gFlotte={
       if(id==='fl-ziel'&&this.vor===i&&!stand[i])c+=' vor';
       if(i===letzt&&stand[i]&&!this.over)c+=' letzt';
       if(F[id+i]&&jetzt-F[id+i]<900)c+=' frisch';
-      if(Z&&Z.z.includes(i))c+=Z.ok?' zieht':' zieht klemmt';
+      if(Z&&Z.z&&Z.z.includes(i))c+=Z.ok?' zieht':' zieht klemmt';else if(nah.has(i)&&!schiff.has(i))c+=' nah';
       if(zellen[i].className!==c)zellen[i].className=c;      // nur bei Änderung, sonst beginnt die Animation von vorn
-      if(bild)zellen[i].style.background=teil[i]?teil[i]+',var(--fl-w) center/cover':'';
+      if(bild){const b=teil[i]?teil[i]+(this.tief?'':',var(--fl-w) center/cover'):'';if(H[i]!==b){H[i]=b;zellen[i].style.background=b;}}   // nur bei Änderung: Das Setzen allein kostete beim Dauerfeuer Bilder
     }
   },
   // Leiste unter dem Meer: jedes Schiff als Balken, versenkte blass und durchgestrichen
@@ -287,37 +332,44 @@ const gFlotte={
   aufgedeckt(j){if(!this.over)return null;const g=this.gVon(j),f=g&&g.f||(j==='bot'&&typeof botMerk!=='undefined'&&botMerk.fGen===this.gen?botMerk.fl:null);
     return Array.isArray(f)&&f.length===FL_SCHIFFE.length&&f.every(z=>Array.isArray(z)&&z.every(i=>Number.isInteger(i)&&i>=0&&i<FL_N*FL_N))?f:null;},
   render(){
-    const r=this.rolle(),x=this.seiten(),L=this.lage();
+    const r=this.rolle(),x=this.seiten();
+    const fliegt=this.fluege?this.fluege(x,r):false;     // Geschoss noch in der Luft: Seine Antwort zeigt das Bild erst beim Einschlag (Regeln und Eingabe kennen sie schon)
+    const L=flotteLage(x.sA,x.aB,x.sB,x.aA,this.gen%2===0);
     const ich=r,geg=r==='A'?'B':'A',g0=$('g-flotte');
     if(g0&&g0.classList){const T=(k,v)=>g0.classList.toggle(k,!!v);T('fl-los',this.los);T('fl-stellt',r&&!this.myRdy&&!this.los);
       T('fl-ich',r&&this.los&&!this.over&&L.dran===r);T('fl-geg',r&&this.los&&!this.over&&L.dran===geg);}
+    if(r&&!this.myRdy&&!this.los)this.hafen();
     if(r){
       // mein Meer: Schüsse des Gegners + meine Antworten; Zielmeer: meine Schüsse + seine Antworten
-      this.meer('fl-meer',ich==='A'?x.sB:x.sA,this.a,this.zieht?this.flotte.map((z,k)=>k===this.zieht.k?this.zieht.z:z):this.flotte);
-      this.meer('fl-ziel',this.s,ich==='A'?x.aB:x.aA,null,this.aufgedeckt(this.jid(geg)));
+      this.meer('fl-meer',ich==='A'?x.sB:x.sA,ich==='A'?x.aA:x.aB,this.zieht?this.flotte.map((z,k)=>k===this.zieht.k?this.zieht.z||[]:z):this.flotte);
+      this.meer('fl-ziel',this.s,ich==='A'?x.aB:x.aA,null,fliegt?null:this.aufgedeckt(this.jid(geg)));
       $('fl-tmeer').textContent='Deine Flotte';
       $('fl-tziel').textContent='Meer von '+nameOf(this.jid(geg));
     }else{
-      this.meer('fl-meer',x.sB,x.aA,null,this.aufgedeckt(this.jid('A')));this.meer('fl-ziel',x.sA,x.aB,null,this.aufgedeckt(this.jid('B')));
+      this.meer('fl-meer',x.sB,x.aA,null,fliegt?null:this.aufgedeckt(this.jid('A')));this.meer('fl-ziel',x.sA,x.aB,null,fliegt?null:this.aufgedeckt(this.jid('B')));
       $('fl-tmeer').textContent='Meer von '+nameOf(this.jid('A'));
       $('fl-tziel').textContent='Meer von '+nameOf(this.jid('B'));
     }
-    this.rest('fl-rmeer',r?this.a:x.aA,$('fl-tmeer').textContent);this.rest('fl-rziel',r?(ich==='A'?x.aB:x.aA):x.aB,$('fl-tziel').textContent);
+    this.rest('fl-rmeer',r==='B'?x.aB:x.aA,$('fl-tmeer').textContent);this.rest('fl-rziel',r?(ich==='A'?x.aB:x.aA):x.aB,$('fl-tziel').textContent);
     const kann=!!(r&&this.los&&!this.over&&L.dran===r);
     $('fl-ziel').classList.toggle('kann',kann);
     this.reiter(r,L);
+    if(this.amZug&&!this.over&&L.dran!==null)this.amZug(kann);
     // Ton zum letzten Ergebnis (eigener wie fremder Schuss)
-    const alle=x.aA.concat(x.aB),ton={n:alle.length,t:alle.filter(a=>a!=='w').length,v:flotteVersenkt(alle),
+    const alle=x.aA.concat(x.aB),ton={n:alle.length,nA:x.aB.length,nB:x.aA.length,t:alle.filter(a=>a!=='w').length,v:flotteVersenkt(alle),
       tA:x.aB.filter(a=>a!=='w').length,tB:x.aA.filter(a=>a!=='w').length,vA:flotteVersenkt(x.aB),vB:flotteVersenkt(x.aA)};
+    if(this.los&&!this._ab){this._ab=true;this._ton='';}   // erstes Bild der Partie (auch nach dem Neuladen, für Zuschauer): Altes bleibt still
     if(this._ton&&ton.n>this._ton.n){                   // neue Antwort: versenkt › Treffer › Wasser
-      if(ton.v>this._ton.v){Klang.crash();if(ton.vB>(this._ton.vB||0)===(r==='B'))Klang.punkt();}
-      else if(ton.t>this._ton.t)Klang.treffer(780);else Klang.wand();
       // fein C4: Schild über dem Meer, in das geschossen wurde (Schüsse von A liegen bei B auf „fl-meer“, sonst auf „fl-ziel“).
       // Spieler sehen eigene Treffer in Gold, Treffer auf die eigene Flotte ruhig in Blau; Zuschauer beide in Gold.
       const brett=sch=>(r==='B')===(sch==='A')?'fl-meer':'fl-ziel';
-      for(const sch of ['A','B']){const fremd=!!r&&sch!==r,S=sch==='A'?x.sA:x.sB,an=sch==='A'?x.aB:x.aA,i=an.length&&S[an.length-1]?S[an.length-1].i:null;
-        if(ton['v'+sch]>(this._ton['v'+sch]||0)){this.schild(brett(sch),fremd?'Schiff verloren':'Versenkt! ⚓',i,fremd);this.wackeln(brett(sch),7);}
-        else if(ton['t'+sch]>(this._ton['t'+sch]||0)){this.schild(brett(sch),fremd?'Getroffen':'Treffer! 💥',i,fremd);this.wackeln(brett(sch),3);}}
+      for(const sch of ['A','B']){const fremd=!!r&&sch!==r,S=sch==='A'?x.sA:x.sB,an=sch==='A'?x.aB:x.aA,k=an.length-1,i=k>=0&&S[k]?S[k].i:null;
+        if(an.length<=(this._ton['n'+sch]||0))continue;
+        const art=ton['v'+sch]>(this._ton['v'+sch]||0)?'v':ton['t'+sch]>(this._ton['t'+sch]||0)?'t':'w';
+        if(art==='v'){this.schild(brett(sch),fremd?'Schiff verloren':'Versenkt! ⚓',i,fremd);this.wackeln(brett(sch),7);}
+        else if(art==='t'){this.schild(brett(sch),fremd?'Getroffen':'Treffer! 💥',i,fremd);this.wackeln(brett(sch),3);}
+        if(this.einschlag)this.einschlag(art,brett(sch),i,fremd,an);
+        else if(art==='v'){Klang.crash();if(!fremd)Klang.punkt();}else if(art==='t')Klang.treffer(780);else Klang.wand();}
       if(ton.tA>(this._ton.tA||0))BotFig.punkt(this.jid('A'));else if(ton.tB>(this._ton.tB||0))BotFig.punkt(this.jid('B'));
     }
     this._ton=ton;
@@ -327,8 +379,9 @@ const gFlotte={
       (nameOf(this.jid('A'))+': '+rest(x.aA)+' Schiffe, '+nameOf(this.jid('B'))+': '+rest(x.aB)+' Schiffe');
     if(this.over){info.textContent='';return;}
     if(this.weg){info.textContent='Ein Kind ist gerade weg …';return;}
-    if(!this.los){info.textContent=r?(this.myRdy?'Warte auf '+nameOf(this.jid(geg))+' …':'Zieh deine Schiffe, ein Tipp dreht sie'):'Gleich geht es los …';return;}
+    if(!this.los){info.textContent=r?(this.myRdy?'Warte auf '+nameOf(this.jid(geg))+' …':this.voll?'Ein Tipp dreht ein Schiff. Bereit?':this.eng?'Kein Platz mehr: Rück ein Schiff':this.flotte.some(z=>z.length)?'Schiffe dürfen sich nicht berühren':'Zieh deine Schiffe ins Meer'):'Gleich geht es los …';return;}
     if(L.dran===null)info.textContent='Der Schuss fliegt …';
+    else if(r&&L.dran===r&&this.zugRest()<=10)info.textContent='Du bist dran! Noch '+Math.max(0,this.zugRest())+' s';
     else if(r&&L.dran===r)info.textContent=this.vor!=null?'Dein Schuss geht los …':rest(this.antworten())===1?'Du bist dran! Noch ein Schiff':'Du bist dran! Wohin schießt du?';
     else info.textContent=nameOf(this.jid(L.dran))+(!r?' zielt …':this.vor!=null?' zielt … Dein Feld ist vorgemerkt':' zielt … Merk dir ein Feld vor');
   },
@@ -351,28 +404,45 @@ const gFlotte={
   onLeave(jid){if(jid!=null&&this.ids&&!this.ids.includes(jid))return;   // nur ein Zuschauer ging: die Partie läuft weiter
     if(typeof paarAktiv==='function'&&paarAktiv()){clearTimeout(this.vorT);showOverlay('✨ Spiel beendet','Dein Gegner hat den Raum verlassen.');return;}
     this.fehlt();},
-  destroy(){this.wechselStopp();clearInterval(this.wegT);clearTimeout(this.vorT);this.zieht=null;$('fl-ready').style.display='none';$('fl-neu').style.display='none';}
+  destroy(){if(this.bildNeu)this.bildNeu();this.wechselStopp();clearInterval(this.wegT);clearTimeout(this.vorT);this.zieht=null;$('fl-ready').style.display='none';$('fl-neu').style.display='none';}
 };
 $('fl-ready').onclick=()=>gFlotte.ready();
 $('fl-neu').onclick=()=>gFlotte.neu();
 
-// Aufstellen mit dem Finger: ziehen verschiebt, ein kurzer Tipp dreht. Passt es nicht, springt das Schiff zurück.
+/* Aufstellen mit dem Finger, aus dem Hafen und im Meer: Ziehen setzt oder verschiebt, ein Tipp dreht ein gesetztes Schiff, ein Tipp ins leere
+   Meer setzt das gewählte Schiff. Neben dem Meer losgelassen liegt es wieder im Hafen. zieht = {k Schiff, p gegriffenes Feld, z Felder oder null} */
 (function(){
-  const b=$('fl-meer');if(!b||typeof b.setPointerCapture!=='function')return;
+  const M=$('fl-meer').closest&&$('fl-meer').closest('.flmeere'),b=$('fl-meer');if(!M||typeof M.setPointerCapture!=='function')return;
   const g=gFlotte,darf=()=>gameId==='flotte'&&!!g.flotte&&!g.myRdy&&!g.los;
   const feld=e=>{const a=b.children[0].getBoundingClientRect(),z=b.children[FL_N*FL_N-1].getBoundingClientRect(),w=(z.right-a.left)/FL_N,h=(z.bottom-a.top)/FL_N;
-    return [Math.floor((e.clientY-a.top)/h),Math.floor((e.clientX-a.left)/w)];};
-  b.addEventListener('pointerdown',e=>{if(!darf()||g.zieht)return;const [r,c]=feld(e);if(r<0||c<0||r>=FL_N||c>=FL_N)return;
-    const i=r*FL_N+c,k=g.flotte.findIndex(z=>z.includes(i));if(k<0)return;
-    try{b.setPointerCapture(e.pointerId);}catch(_){}
-    g.zieht={k,i,r,c,id:e.pointerId,z:g.flotte[k],ok:true,weit:false};Klang.tipp();g.render();e.preventDefault();});
-  b.addEventListener('pointermove',e=>{const Z=g.zieht;if(!Z||Z.id!==e.pointerId)return;const [r,c]=feld(e),n=flSchieb(g.flotte[Z.k],r-Z.r,c-Z.c);
-    if(r!==Z.r||c!==Z.c)Z.weit=true;if(n.join()===Z.z.join())return;Z.z=n;Z.ok=flPasst(g.flotte,Z.k,n);g.render();});
-  const los=ab=>e=>{const Z=g.zieht;if(!Z||Z.id!==e.pointerId)return;g.zieht=null;
-    const n=ab||!darf()?null:Z.weit?(Z.ok?Z.z:null):flDreh(g.flotte,Z.k,Z.i);
-    if(n){g.flotte=g.flotte.map((z,k)=>k===Z.k?n:z);g.merken();Klang.zug();}else if(!ab)Klang.daneben();
-    g.render();};
-  b.addEventListener('pointerup',los(false));b.addEventListener('pointercancel',los(true));
+    return [Math.floor((e.clientY-a.top)/h),Math.floor((e.clientX-a.left)/w),w];};
+  const drin=(r,c,rand)=>r>=-rand&&c>=-rand&&r<FL_N+rand&&c<FL_N+rand;
+  const geist=(Z,e,w)=>{let d=$('fl-geist');if(!d){d=document.createElement('div');d.id='fl-geist';d.setAttribute('aria-hidden','true');$('g-flotte').appendChild(d);}
+    const L=FL_SCHIFFE[Z.k],an=!!e&&!Z.z&&Z.weit;d.style.display=an?'block':'none';if(!an)return;
+    d.style.width=(Z.quer?L:1)*w+'px';d.style.height=(Z.quer?1:L)*w+'px';d.style.backgroundImage='url('+flSchiffUrl(L,Z.quer)+')';
+    d.style.transform='translate('+(e.clientX-(Z.quer?Z.p+.5:.5)*w)+'px,'+(e.clientY-(Z.quer?.5:Z.p+.5)*w)+'px)';};
+  const folge=(Z,e)=>{const [r,c,w]=feld(e),vor=Z.z,L=FL_SCHIFFE[Z.k];
+    if(drin(r,c,Z.hafen?0:1)){const n=flNah(g.flotte,Z.k,L,Z.p,Z.quer,r,c,Z.hafen);Z.ok=!!n;
+      Z.z=n||flSchieb(Array.from({length:L},(_,j)=>Z.quer?j:j*FL_N),r-(Z.quer?0:Z.p),c-(Z.quer?Z.p:0));}
+    else{Z.z=null;Z.ok=false;}
+    geist(Z,e,w);if((vor||[]).join()!==(Z.z||[]).join()||Z.ok!==Z.okAlt){Z.okAlt=Z.ok;g.render();}};
+  M.addEventListener('pointerdown',e=>{if(!darf()||g.zieht)return;const [r,c]=feld(e),t=e.target.closest&&e.target.closest('.flschiff');let Z=null;
+    if(t){const k=+t.dataset.k,q=t.getBoundingClientRect(),L=FL_SCHIFFE[k];if(g.flotte[k].length)return;Z={k,hafen:true,quer:true,p:Math.max(0,Math.min(L-1,Math.floor((e.clientX-q.left)/q.width*L))),z:null,weit:false};g.hand=k;}
+    else if(drin(r,c,0)){const i=r*FL_N+c,k=g.flotte.findIndex(z=>z.includes(i));
+      if(k>=0){const z=g.flotte[k];Z={k,i,r,c,quer:z[1]-z[0]===1,p:z.indexOf(i),z,ok:true,weit:false};}
+      else if(g.hand>=0)Z={k:g.hand,hafen:true,quer:true,p:(FL_SCHIFFE[g.hand]-1)>>1,z:null,weit:true};}
+    if(!Z)return;Z.id=e.pointerId;Z.x=e.clientX;Z.y=e.clientY;
+    try{M.setPointerCapture(e.pointerId);}catch(_){}
+    g.zieht=Z;Klang.tipp();if(Z.weit)folge(Z,e);g.render();e.preventDefault();});
+  M.addEventListener('pointermove',e=>{const Z=g.zieht;if(!Z||Z.id!==e.pointerId)return;
+    if(!Z.weit){if(Z.hafen)Z.weit=Math.hypot(e.clientX-Z.x,e.clientY-Z.y)>8;else{const [r,c]=feld(e);Z.weit=r!==Z.r||c!==Z.c;}if(!Z.weit)return;}
+    folge(Z,e);});
+  const los=ab=>e=>{const Z=g.zieht;if(!Z||Z.id!==e.pointerId)return;g.zieht=null;geist(Z,null);
+    if(ab||!darf()){g.render();return;}
+    const n=Z.weit?(Z.z?(Z.ok?Z.z:null):Z.hafen?null:[]):Z.hafen?null:flDreh(g.flotte,Z.k,Z.i);
+    if(n){g.setze(Z.k,n);return;}
+    if(Z.weit||!Z.hafen)Klang.daneben();g.render();};
+  M.addEventListener('pointerup',los(false));M.addEventListener('pointercancel',los(true));
 })();
 
 registerGame('flotte',gFlotte);

@@ -39,6 +39,8 @@ function kampagneRekordLesen(schluessel,g){const m=soloMem(),r=m.kpgRekord||{};g
 // (Befund kristall 2b: in v16.41 lag die Wilde Wache auf Position 4, jetzt II-1). Ohne L.id gilt die Position wie bisher.
 // Liegt unter der Kennung noch nichts, gilt der alte Stand an derselben Position (bisherige Geräte verlieren nichts);
 // L.altIndex = andere frühere Position, L.altIndex = -1: neues Level ohne alte Sterne.
+// Das Level nach i. weiter:'L4' nennt es mit Kennung, wenn es in der Liste (= Nummer im Netz) nicht direkt dahinter steht.
+function kpgNaechstes(g,i){const L=kpgLevel(g,i),n=L&&L.weiter?GAMES[g].level.findIndex(q=>q.id===L.weiter):-1;return n<0?i+1:n;}
 function kpgLevel(g,i){const G=GAMES[g];return G&&Array.isArray(G.level)?G.level[i]:null;}
 const kpgMax=(g,i)=>{const L=kpgLevel(g,i);return L&&L.teamStern?4:3;};   // Z64: Level mit Teamaufgabe bis 4 Sterne
 function kampagneSterne(g,i){
@@ -72,12 +74,23 @@ function kampagneErgebnis(sterne){
 }
 const kpgSternHtml=(s,max)=>'<span class="voll">'+'★'.repeat(s)+'</span><span class="leer">'+'☆'.repeat(Math.max(0,(max||3)-s))+'</span>';   // leer gedämpft (Sichtbefund 15.12.: Gold auf Gold unlesbar)
 // Levelwahl (nur Host bzw. Solo): Kacheln nach Kapitel, gesperrte im Solo mit Schloss
+// Level mit ab:16101 (neue Spielart) braucht auf jedem Gerät mindestens Fassung 16.101. Gibt die Namen der älteren Geräte zurück.
+function fassungZahl(v){const m=/(\d+)\.(\d+)/.exec(v||'');return m?+m[1]*1000+ +m[2]:0;}
+function geraeteZuAlt(ab){
+  return Object.keys(peers).filter(j=>['p2p','poll'].includes(peers[j].mode)&&peers[j]._verV!==APP_VERSION&&fassungZahl(peers[j]._verV)<ab).map(j=>nameOf(j));}
+// Nennt dem Gastgeber die älteren Geräte und meldet true, wenn die Spielart mit ihnen nicht geht (Levelwahl, „Nächstes Level“, „Noch mal“)
+function levelZuNeu(L){
+  const alt=L&&L.ab&&!soloMode&&isHost?geraeteZuAlt(L.ab):[];
+  if(alt.length)toast('Dafür '+(alt.length>1?'müssen ':'muss ')+paarNamenListe(alt)+' erst die Arena aktualisieren.',9000);
+  return !!alt.length;
+}
 function kampagneWahl(g){
   const G=GAMES[g],box=$('lv-liste');
   $('lv-titel').textContent=G.title;
   box.innerHTML='';let kap=null;
   let summe=0;if(soloMode)G.level.forEach((L,i)=>{summe+=kampagneSterne(g,i);});
-  G.level.forEach((L,i)=>{
+  // vorn:true zieht eine Spielart in der Anzeige nach oben. Der Platz in G.level bleibt, er ist die Nummer im Netz.
+  G.level.map((L,i)=>[L,i]).sort((a,b)=>(b[0].vorn?1:0)-(a[0].vorn?1:0)).forEach(([L,i])=>{
     if(L.kapitel&&L.kapitel!==kap){kap=L.kapitel;const h=document.createElement('div');h.className='lv-kap';h.textContent=kap;
       // v16.37 (Bestellung stern 5a): Kapitelschwelle sichtbar, solange sie im Solo nicht erreicht ist
       if(soloMode&&L.kapitelSterne&&summe<L.kapitelSterne){const z=document.createElement('span');z.className='lv-schwelle';
@@ -86,12 +99,13 @@ function kampagneWahl(g){
     const frei=kampagneFrei(g,i),s=soloMode?kampagneSterne(g,i):0;
     const b=document.createElement('button');
     b.className='lv-btn'+(frei?'':' zu');b.dataset.i=i;
-    b.innerHTML='<span class="lv-nr">'+(frei?(i+1):'🔒')+'</span><span class="lv-nm">'+(L.sym&&typeof Sym!=='undefined'?Sym.html(L.sym)+' ':'')+esc(L.name)+'</span>'+
+    b.innerHTML='<span class="lv-nr">'+(frei?(L.vorn?'Neu':i+1):'🔒')+'</span><span class="lv-nm">'+(L.sym&&typeof Sym!=='undefined'?Sym.html(L.sym)+' ':'')+esc(L.name)+(L.text?'<small class="lv-text">'+esc(L.text)+'</small>':'')+'</span>'+
       (soloMode&&!L.ohneSterne?'<span class="lv-st" aria-label="'+s+' von '+kpgMax(g,i)+' Sternen">'+kpgSternHtml(s,kpgMax(g,i))+'</span>':'')+   // v16.39: L.ohneSterne (z. B. freies Spiel)
       // v16.42 (Bestellung kristall K2): Bestmarke in der Kachel, wenn das Level einen Rekord-Schlüssel nennt
       (soloMode&&L.rekord&&kampagneRekordLesen(L.rekord,g)?'<span class="lv-st">🏁 '+esc(typeof L.rekordText==='function'?L.rekordText(kampagneRekordLesen(L.rekord,g)):String(kampagneRekordLesen(L.rekord,g)))+'</span>':'');
     b.onclick=()=>{
       if(!frei){toast((typeof soloAllein!=='undefined'&&soloAllein)&&!alleinLevelOffen(G,i)?'Dieses Level braucht einen Gegner. Spiel es mit Bot oder Mitspielern.':'Erst das Level davor schaffen.');return;}
+      if(levelZuNeu(L))return;
       $('lvwahl').style.display='none';
       if(typeof duellVorLevel==='function'&&duellVorLevel(g)){aufLv=i;publishCtrl({c:'auf',g});}   // v16.65: Zweierspiel bei 3+ → Aufstellung, Level reist mit
       else publishCtrl({c:'game',g,duell:null,lv:i});
@@ -108,7 +122,7 @@ function kampagneOverlay(){
   if(/Rückspiel/.test($('btn-rematch').textContent))Sym.text($('btn-rematch'),'🔁 Noch mal');   // v16.65: Symbol statt Emoji   // v16.37 (Bestellung stern 6, bojen 3): dasselbe Level neu
   const L=kpgLevel(gameId,r.i);                        // v16.42 (Bestellung kristall K1): Level ohne Sterne zeigen keine
   if(!(L&&L.ohneSterne)){const mx=kpgMax(gameId,r.i);st.innerHTML=kpgSternHtml(r.s,mx);st.setAttribute('aria-label',r.s+' von '+mx+' Sternen');st.style.display='block';}
-  const n=r.i+1;
+  const n=kpgNaechstes(gameId,r.i);
   if(isHost&&n<GAMES[gameId].level.length&&kampagneFrei(gameId,n)){
     w.textContent='▶ Nächstes Level: '+GAMES[gameId].level[n].name;w.style.display='block';
     // Runde ohne Stern: „Noch mal“ steht oben, das (schon früher freigespielte) nächste Level darunter. Die Kristallwacht bleibt, wie sie ist.
@@ -117,6 +131,7 @@ function kampagneOverlay(){
   }
 }
 function kampagneWeiter(){
-  if(!kpgRunde)return;const g=gameId,n=kpgRunde.i+1;
+  if(!kpgRunde)return;const g=gameId,n=kpgNaechstes(g,kpgRunde.i);
+  if(levelZuNeu(kpgLevel(g,n)))return;
   publishCtrl({c:'game',g,duell:(typeof duell!=='undefined'&&duell)||null,lv:n});   // v16.65: nächstes Level mit demselben Paar
 }

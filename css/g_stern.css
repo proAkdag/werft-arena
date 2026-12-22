@@ -18,4 +18,15 @@
   #s-play.buehne #stern-cv[data-himmel="raum"]{background:
     radial-gradient(circle at 18% 24%,rgba(72,66,190,.36),transparent 34vmax),radial-gradient(circle at 82% 30%,rgba(28,120,160,.28),transparent 30vmax),
     radial-gradient(circle at 66% 88%,rgba(120,52,150,.32),transparent 36vmax),radial-gradient(circle at 8% 92%,rgba(28,110,150,.24),transparent 26vmax),#080c20}
+  /* Schalter „Plätze tauschen“ vor dem Start */
+  #s-play.buehne #stern-tausch{position:fixed;z-index:6;top:96px;left:50%;transform:translateX(-50%);width:auto;min-height:48px;padding:8px 14px 8px 18px;display:flex;align-items:center;gap:14px;font-size:16px;white-space:nowrap;background:rgba(13,18,40,.92)}
+  #stern-tausch i{width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.18);position:relative;flex:none;transition:background .15s}
+  #stern-tausch i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#dfe9ff;transition:transform .15s}
+  #stern-tausch.an i{background:#3fc98a}#stern-tausch.an i::after{transform:translateX(20px)}
+  /* Tausch im Flug: die neuen Knöpfe leuchten */
+  #s-play.buehne .tausch #stern-ctl button{border-color:#ffb347!important;background:rgba(255,179,71,.3);animation:sfTausch .5s ease-in-out infinite alternate}
+  @keyframes sfTausch{to{background:rgba(255,179,71,.6);transform:scale(1.06)}}
+  @media (prefers-reduced-motion:reduce){#s-play.buehne .tausch #stern-ctl button{animation:none}}
+  /* Wettflug: Abstand zum anderen Schiff */
+  #stern-sh .wfstand{font-weight:900;color:#dfe9ff}#stern-sh .vor{color:#7be0a8}#stern-sh .nach{color:#ffb347}
   #s-play.buehne #stern-role{font-size:16px;line-height:1.4}

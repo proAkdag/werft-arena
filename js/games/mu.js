@@ -10,6 +10,13 @@
 const MU_MITTE=4,MU_WEG=20000;                          // MU_WEG: so viel ms über die Zugzeit hinaus gilt der andere als weg
 const MU_MS=5000,MU_MS_MIN=2500,MU_MS_STEP=250,MU_LEGE=6,MU_MAXZUG=MU_LEGE+24;
 const WINS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+// Brett, Stein und Deckel sind gerechnete Bilder (_werkzeug/mu_bilder.py): einmal als Regeln eintragen, so blitzt beim Zug nichts leer auf
+function muBilder(){
+  if(typeof Image==='undefined'||!document.head||$('mu-bilder')||!Bild.src)return;
+  const e=document.createElement('style'),u=n=>'url('+Bild.src(n)+')';e.id='mu-bilder';
+  e.textContent='#g-mu{--stein:'+u('mu_stein')+';--deckel:'+u('mu_deckel')+'}#g-mu #mu-board{background-image:'+u('mu_brett')+'}#g-mu::before{background-image:'+u('sc_tisch')+'}';
+  document.head.appendChild(e);
+}
 const gMu={
   buehne:'brett',title:'⚡ Blitz-Mühle',
   mu:null,sel:-1,raf:0,deadline:0,curMs:MU_MS,timerOn:false,over:false,serie:null,weg:0,fehltT:0,
@@ -32,14 +39,14 @@ const gMu={
     const bd=$('mu-board');
     if(!bd.children.length){for(let i=0;i<9;i++){const c=document.createElement('div');
       c.className='mucell';c.dataset.i=i;c.onclick=()=>this.tap(i);bd.appendChild(c);}
-      this.ziehen(bd);this.lage(bd);}
+      this.ziehen(bd);this.lage(bd);muBilder();}
     brettTastatur(bd,3,'Mühle-Brett',i=>'Feld '+['oben links','oben Mitte','oben rechts','Mitte links','Mitte','Mitte rechts','unten links','unten Mitte','unten rechts'][i]);   // v16.60 (U4)
     this.gen=spielGen();                               // v16.9: gemeinsame Rundennummer (ctrl-seq), nicht mehr je Gerät gezählt
     this.mu={gen:this.gen,seq:0,board:['','','','','','','','',''],turn:this.beginnt(),
       placed:{H:0,J:0},win:null,line:[]};
     this.sel=-1;this.over=false;this.myRdy=false;this.startedMu=false;this.zug=null;this.uhrSeq=-1;this.geschoben=false;
     const sk=this.ids.join('|')+(soloMode?'|'+soloStufe:'');if(this.stand.k!==sk)this.stand={k:sk,H:0,J:0};   // Stand der Partien dieser beiden, bis sie wechseln
-    this.ansage('');this.linie(null);
+    this.ansage('');this.linie(null);this._gesehen=-1;
     if(typeof botMu==='function')botMu=botMuZug;         // der Bot der Mühle steht unten in dieser Datei (solo.js ruft botMu)
     $('mu-ready').style.display=this.role()?'block':'none';
     this.pub();this.render();
@@ -66,7 +73,7 @@ const gMu={
   gesperrt(i){return i===MU_MITTE&&this.mu.seq<2;},   // die ersten zwei Steine der Partie
   // Eigene Steine, die auf das freie Feld i rutschen können
   wege(i){const b=this.mu.board,me=this.role();return this.ADJ[i].filter(j=>b[j]===me);},
-  nein(i){const c=document.querySelectorAll('#mu-board .mucell')[i];Klang.daneben();
+  nein(i){const c=document.querySelectorAll('#mu-board .mucell')[i];Klang.fein('fest',{vol:.6,pan:this.seite(i),sonst:()=>Klang.daneben()});
     if(c&&c.animate)c.animate([{transform:'translateX(0)'},{transform:'translateX(-7px)'},{transform:'translateX(7px)'},{transform:'translateX(0)'}],{duration:220});},
   tap(i){
     if(!this.myTurn())return;
@@ -76,7 +83,7 @@ const gMu={
       if(this.gesperrt(i)){this.nein(i);toast('Die Mitte öffnet erst beim dritten Stein.');return;}
       this.doMove({place:i});}
     else{
-      if(b[i]===me){this.sel=(this.sel===i?-1:i);this.render();return;}
+      if(b[i]===me){this.sel=(this.sel===i?-1:i);if(this.sel>=0)Klang.fein('heben',{vol:.45,pan:this.seite(i)});this.render();return;}
       if(b[i]){this.nein(i);return;}
       if(this.sel>=0&&this.adj(this.sel,i)){this.doMove({from:this.sel,to:i});return;}
       if(this.sel>=0){this.nein(i);toast('Nur waagerecht oder senkrecht auf ein Nachbarfeld!');return;}
@@ -98,7 +105,7 @@ const gMu={
     bd.addEventListener('pointermove',e=>{const z=this.zug;if(!z||e.pointerId!==z.id)return;
       if(z.seq!==this.mu.seq||!this.myTurn()){los();return;}
       const dx=e.clientX-z.x,dy=e.clientY-z.y;if(!z.weit&&Math.hypot(dx,dy)<14)return;
-      if(!z.weit){z.weit=true;this.sel=z.i;this.render();try{bd.setPointerCapture(z.id);}catch(_){}}
+      if(!z.weit){z.weit=true;if(this.sel!==z.i)Klang.fein('heben',{vol:.45,pan:this.seite(z.i)});this.sel=z.i;this.render();try{bd.setPointerCapture(z.id);}catch(_){}}
       if(stein(z.i))stein(z.i).style.transform='translate('+dx+'px,'+dy+'px) scale(1.06)';});
     ['pointerup','pointercancel'].forEach(n=>bd.addEventListener(n,e=>{if(!this.zug||e.pointerId!==this.zug.id)return;
       const z=los();if(!z.weit)return;z.ab=true;this.geschoben=performance.now();
@@ -107,6 +114,41 @@ const gMu={
       this.sel=z.i;if(this.mu.board[t]||!this.adj(z.i,t)){this.nein(t);this.sel=-1;this.render();return;}
       this.gezogen=true;this.tap(t);this.gezogen=false;}));
     bd.addEventListener('click',e=>{if(this.geschoben&&performance.now()-this.geschoben<80){e.stopPropagation();e.preventDefault();}this.geschoben=0;},true);   // der Klick nach dem Ziehen zählt nicht noch einmal
+  },
+  // ── Gefühl (Runde 2): nur Bild und Ton ──
+  seite(i){return (i%3-1)*.45;},                        // linke Spalte klingt links
+  stein(i){const c=document.querySelectorAll('#mu-board .mucell')[i];return c&&c.firstChild&&c.firstChild.animate?c.firstChild:null;},
+  // Stein fällt in die Mulde: von oben, setzt auf, federt kurz. Staub aus der Mulde, das Brett gibt ein wenig nach
+  aufsetzen(i,v,kurz){
+    const el=this.stein(i),bd=$('mu-board');
+    Klang.fein('stein',{vol:.85,hoehe:v==='H'?1:.88,pan:this.seite(i),start:kurz||SAFT_RUHIG?0:.07,sonst:()=>Klang.zug()});
+    if(!el||SAFT_RUHIG)return;
+    el.animate(kurz?[{scale:1.1},{scale:.95},{scale:1}]:[{scale:1.5,translate:'-7% -14%',opacity:.8},{scale:1.02,translate:'0 0',opacity:1,offset:.38},{scale:'1.07 .93',offset:.55},{scale:'.98 1.02',offset:.78},{scale:1,translate:'0 0'}],{duration:kurz?170:240,easing:'ease-in'});
+    if(bd.animate)bd.animate([{translate:'0 0'},{translate:'0 .35%'},{translate:'0 0'}],{duration:130,delay:kurz?0:80,easing:'ease-out'});
+    if(!kurz)setTimeout(()=>{if(game===gMu&&el.isConnected)Regung.funken(el,{farben:['#c89a63','#8d6239','#e6c595'],n:7,dauer:360,eckig:true,weite:el.clientWidth*.72||50});},85);
+  },
+  rutschen(i,von,felder,v){
+    const c=felder[i];Klang.fein('schieb',{vol:.75,hoehe:v==='H'?1:.9,pan:this.seite(i),sonst:()=>Klang.zug()});
+    if(!c||!c.firstChild||!c.firstChild.animate||!felder[von])return;
+    const x=felder[von].offsetLeft-c.offsetLeft,y=felder[von].offsetTop-c.offsetTop,q=!!x;
+    if(SAFT_RUHIG){c.firstChild.animate([{opacity:0},{opacity:1}],{duration:90});return;}
+    c.firstChild.animate([{translate:x+'px '+y+'px',scale:1},{translate:x*.45+'px '+y*.45+'px',scale:q?'1.05 .97':'.97 1.05',offset:.42},{translate:'0 0',scale:q?'.94 1.05':'1.05 .94',offset:.78},{translate:'0 0',scale:1}],{duration:250,easing:'ease-in-out'});
+  },
+  deckelAuf(){                                         // dritter Stein: Der Messingdeckel dreht sich auf und rutscht weg, die Mitte ist frei
+    Klang.fein('deckel',{vol:.7,start:.22,streu:0});
+    const c=document.querySelectorAll('#mu-board .mucell')[MU_MITTE];if(!c||!c.animate||!document.body)return;
+    const d=document.createElement('i');d.className='mudeckel';c.appendChild(d);const weg=()=>d.remove();
+    const a=d.animate(SAFT_RUHIG?[{opacity:1},{opacity:0}]:[{rotate:'0deg',scale:1,opacity:1},{rotate:'100deg',scale:1.06,opacity:1,offset:.45},{rotate:'140deg',scale:1.12,translate:'0 -22%',opacity:1,offset:.6},{rotate:'150deg',scale:.9,translate:'0 -95%',opacity:0}],{duration:SAFT_RUHIG?200:620,delay:200,easing:'ease-in-out',fill:'both'});
+    a.onfinish=weg;a.oncancel=weg;
+  },
+  // Mühle zu: Die drei Steine springen nacheinander, je ein Ton, das Licht läuft durch die Reihe
+  schliessen(L){
+    const ich=this.mu.win===this.role()||!this.role();
+    Klang.fein(ich?'muehle':'muehle_andere',{vol:ich?.95:.65,streu:0,start:.2});
+    if(SAFT_RUHIG)return;
+    L.forEach((i,n)=>{const el=this.stein(i);if(!el)return;
+      el.animate([{translate:'0 0',scale:1},{translate:'0 -13%',scale:1.12,offset:.4},{translate:'0 0',scale:'1.06 .94',offset:.75},{translate:'0 0',scale:1}],{duration:300,delay:200+n*110,easing:'ease-out'});
+      if(ich)setTimeout(()=>{if(game===gMu&&this.over)Regung.funken(el,{farben:['#ffd166','#fff3c4','#ffb35c'],n:7,dauer:620});},260+n*110);});
   },
   // Schicht über dem Brett: Siegreihe und kurze Ansage
   lage(bd){
@@ -186,7 +228,7 @@ const gMu={
       return;}
     const rest=this.deadline-t;
     this.balken(rest/this.curMs,this.mu.turn,rest<1600);
-    if(rest<1600&&rest>0&&this.tick<(rest<800?2:1)){this.tick=rest<800?2:1;Klang.countdown(false);}
+    if(rest<1600&&rest>0&&this.tick<(rest<800?2:1)){this.tick=rest<800?2:1;Klang.fein('tick',{vol:.7,hoehe:rest<800?1.19:1,streu:0,sonst:()=>Klang.countdown(false)});}
     if(rest<=0){this.stopTimer();if(this.myTurn())this.autoMove();}
   },
   zugListe(me){const b=this.mu.board,l=[];           // alle erlaubten Züge einer Rolle
@@ -210,15 +252,17 @@ const gMu={
     const b=this.mu.board;
     // v16.2: jeder Zug (eigener wie fremder) klingt · neu gesetzter Stein ploppt
     const sig=b.join(',');
-    let von=-1;
+    let von=-1,auf=-1;
     if(this._sig!==undefined&&sig!==this._sig){
-      if(sig.length>8)Klang.zug();this._neu=b.map((v,i)=>v&&this._alt[i]!==v);
+      this._neu=b.map((v,i)=>v&&this._alt[i]!==v);
       const weg=b.map((v,i)=>!v&&this._alt[i]?i:-1).filter(i=>i>=0),da=b.map((v,i)=>this._neu[i]?i:-1).filter(i=>i>=0);
       if(weg.length===1&&da.length===1&&this._alt[weg[0]]===b[da[0]])von=weg[0];   // geschoben: der Stein rutscht sichtbar
       this._letzt=da.length===1?da[0]:-1;
+      if(da.length===1&&weg.length<2){auf=da[0];this._gesehen=this.mu.seq;}   // genau ein Zug: Bild und Ton; ein nachgeladener Stand kommt still
     }
     else this._neu=null;
-    if(this.mu.seq===6&&this.startedMu&&this._phase===5)this.ansage('Jetzt schieben!');
+    if(this.mu.seq===6&&this.startedMu&&this._phase===5&&!this.mu.win){this.ansage('Jetzt schieben!');Klang.fein('wechsel',{vol:.7,streu:0,start:.25});}
+    if(this.mu.seq===2&&this._phase===1&&this.startedMu)this.deckelAuf();
     this._phase=this.mu.seq;
     this._alt=b.slice();this._sig=sig;
     duellFarbenSetzen($('g-mu'));
@@ -227,23 +271,19 @@ const gMu={
       const v=b[i];
       // v16.4: gezeichnete Steine (SVG) statt Schriftzeichen — überall gleich dick und mittig
       if(c._v!==v){c._v=v;c.innerHTML=!v?'':(v==='H'
-        ?'<svg viewBox="0 0 40 40" class="mustein"><path d="M11 11 L29 29 M29 11 L11 29"/></svg>'
-        :'<svg viewBox="0 0 40 40" class="mustein"><circle cx="20" cy="20" r="11"/></svg>');
+        ?'<svg viewBox="0 0 40 40" class="mustein"><path class="mulicht" d="M13 13 L27 27 M27 13 L13 27"/><path d="M13 13 L27 27 M27 13 L13 27"/></svg>'
+        :'<svg viewBox="0 0 40 40" class="mustein"><circle class="mulicht" cx="20" cy="20" r="8.6"/><circle cx="20" cy="20" r="8.6"/></svg>');
         c.setAttribute('aria-label',!v?'leer':(v==='H'?'✕':'◯'));}
       c.className='mucell'+(v?' '+v:'');
       if(this.sel===i)c.classList.add('sel');
       if(this.sel>=0&&!v&&this.adj(this.sel,i))c.classList.add('can');   // legale Zielfelder zeigen
       if(this.mu.line&&this.mu.line.includes(i))c.classList.add('win');
-      if(this._neu&&this._neu[i]){
-        if(von<0)c.classList.add('plopp');               // v16.2
-        else if(!this.gezogen&&c.firstChild&&c.firstChild.animate&&felder[von])
-          c.firstChild.animate([{transform:'translate('+(felder[von].offsetLeft-c.offsetLeft)+'px,'+(felder[von].offsetTop-c.offsetTop)+'px)'},{transform:'none'}],{duration:SAFT_RUHIG?60:190,easing:'cubic-bezier(.2,.8,.3,1)'});
-      }
       if(v&&i===this._letzt&&this.mu.seq>0&&!this.mu.win&&v!==this.role())c.classList.add('letzt');   // letzter Zug des anderen
       if(!v&&this.gesperrt(i)&&!this.mu.win)c.classList.add('zu');
       if(schieben&&this.sel<0&&v===this.role()&&this.ADJ[i].some(z=>!b[z]))c.classList.add('zieh');
       if(!dran&&!this.mu.win)c.classList.add('dim');
     });
+    if(auf>=0){if(von>=0&&!this.gezogen)this.rutschen(auf,von,felder,b[auf]);else this.aufsetzen(auf,b[auf],von>=0);}
     const info=$('mu-info');
     const sym=this.role()==='H'?'✕':'◯';
     const oppName2=nameOf(this.oppJid());
@@ -265,6 +305,7 @@ const gMu={
   },
   finish(){
     if(this.over)return;this.over=true;this.stopTimer();this.render();this.linie(this.mu.line);
+    if(this.mu.win!=='D'&&this._gesehen===this.mu.seq)this.schliessen(this.mu.line);   // nur wer den letzten Zug gesehen hat, nicht nach Neuladen
     if(this.mu.win==='D'){                              // v11.1: Unentschieden-Netz
       duellEnde(null);
       setTimeout(()=>{if(game===gMu)showOverlay('🤝 Unentschieden!',

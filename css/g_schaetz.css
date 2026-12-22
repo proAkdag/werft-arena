@@ -10,7 +10,7 @@
   /* Auflösung: Zeilen mit gemeinsamer Achse, der richtige Wert liegt in der Mitte */
   #g-schaetz .scherg{max-width:900px;gap:8px}
   #g-schaetz .schz,#g-schaetz .schachse{display:grid;grid-template-columns:12px minmax(64px,130px) minmax(80px,1fr) 84px 118px 40px;align-items:center;gap:10px}
-  #g-schaetz .schz{font-size:18px;padding:10px 14px;animation:schrein .32s both}
+  #g-schaetz .schz{font-size:18px;padding:10px 14px;animation:schrein .32s both;animation-delay:var(--d,0s)}
   #g-schaetz .schz.ich{background:#141d33}
   #g-schaetz .schz .schname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #g-schaetz .schz span:nth-of-type(2){margin-left:0;font-family:inherit}
@@ -43,3 +43,37 @@
     #g-schaetz .scherg:has(.schz:nth-of-type(7)) .schab{display:none}#g-schaetz .scherg:has(.schz:nth-of-type(7)) .schz{padding:4px 9px}}
   @media (max-height:500px){#g-schaetz .schstopp{width:150px;height:150px;font-size:24px}#g-schaetz .scherg .schz,#g-schaetz .scherg:has(.schz:nth-of-type(7)) .schz{padding:1px 12px;font-size:15px}#g-schaetz #sch2-weiter{min-height:44px;padding:8px}#s-play.buehne.buehne>#g-schaetz.aufl{gap:4px!important}#g-schaetz .scherg{gap:3px}#g-schaetz .schbahn{height:22px}#g-schaetz .schbahn i{top:1px}
     #g-schaetz .schgross{font-size:1.4em}}
+  /* ═ Runde 2 · Messpult: Messing, Glas, Lampe von oben links ═ */
+  #g-schaetz{background:radial-gradient(58% 52% at 42% 34%,rgba(255,196,107,.11),transparent)}
+  #g-schaetz .schcv{background:radial-gradient(circle at 38% 30%,#1b2748,#0d1426 58%,#070b16);border:4px solid #8f6f3a;border-radius:20px;box-shadow:0 0 0 2px #2b2013,0 18px 34px -18px #000,0 -1px 0 3px rgba(255,222,160,.14)}
+  /* Auflösung bis vier Kinder: Bild in der Höhe, die neben --n Zeilen bleibt; --v = Seitenverhältnis (Punkte 1,4, Flug 3,23) */
+  #s-play.buehne #g-schaetz .schcv.klein{--h:min(300px,calc(100dvh - 400px - var(--n)*57px));width:min(100%,calc(var(--h)*var(--v)));height:auto}
+  @media (max-width:639px){#s-play.buehne #g-schaetz .schcv.klein{--h:min(260px,calc(100dvh - 430px - var(--n)*70px))}}
+  /* Mit den Händen: Das Bild ist das Werkzeug, der Finger scrollt darauf nicht */
+  #g-schaetz .schcv.hand{touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+  #s-play.buehne #g-schaetz .schcv.hand{width:min(100%,94vw,calc((100dvh - 270px)*1.4));height:auto}
+  @media (max-height:500px) and (orientation:landscape){#s-play.buehne #g-schaetz .schcv.hand{width:min(56vw,calc((100dvh - 76px)*1.4))}}   /* Handy quer: Bild neben dem Text, so groß wie möglich */
+  #g-schaetz #sch2-fertig{width:min(280px,80vw);min-height:56px;font-size:20px}#g-schaetz #sch2-fertig:disabled{opacity:.4}
+  #g-schaetz .numpad button{background:linear-gradient(#1a2440,#111a30);box-shadow:0 4px 0 #050810,inset 0 1px 0 rgba(255,255,255,.10)}
+  #g-schaetz .numpad button:active{transform:translateY(3px);box-shadow:0 1px 0 #050810,inset 0 1px 0 rgba(255,255,255,.05)}
+  #g-schaetz .numpad .ok{background:linear-gradient(#ffd98a,#e9ab43);color:#2b1c05;border-color:#ffe3a6}
+  /* eigener Tipp: wird aufgestempelt */
+  #g-schaetz .schmarke{display:table;margin:0 auto 6px;padding:2px .5em;border:4px solid var(--f,#5aa7ff);border-radius:16px;color:var(--text);background:#0b101c;rotate:-2deg;animation:schstempel .24s cubic-bezier(.3,.7,.4,1)}
+  @keyframes schstempel{from{opacity:0;transform:scale(1.7)}60%{opacity:1;transform:scale(.94)}}
+  #g-schaetz .schzahl{min-width:2.2ch;text-align:left;font-variant-numeric:tabular-nums;animation:none}
+  #g-schaetz #sch2-runde.schfin{color:var(--gold);font-size:24px}
+  /* Auflösung: Der Abstand wächst als Band aus der Mitte, die Marke fährt an ihren Platz, dann fallen die Punkte */
+  #g-schaetz .schbahn u{position:absolute;top:9px;height:8px;left:var(--x);width:var(--w);background:var(--f);opacity:.5;border-radius:4px;animation:schband .34s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--d,0s) + .1s)}
+  #g-schaetz .schbahn u.li{transform-origin:100% 50%}#g-schaetz .schbahn u.re{transform-origin:0 50%}
+  #g-schaetz .schbahn i{animation:schfahrt .34s cubic-bezier(.2,.8,.3,1.1) both;animation-delay:calc(var(--d,0s) + .1s)}
+  #g-schaetz .schz>b{animation:schpunkt .3s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--d,0s) + .3s)}
+  #g-schaetz .schz.erst{background:linear-gradient(90deg,rgba(255,209,102,.16),rgba(255,209,102,.03));box-shadow:0 0 0 1px rgba(255,209,102,.35)}
+  @keyframes schband{from{transform:scaleX(0)}}
+  @keyframes schfahrt{from{left:50%}}
+  @keyframes schpunkt{from{opacity:0;transform:scale(.3)}}
+  /* Stoppuhr mit Messingrand und Krone */
+  #g-schaetz .schstopp{position:relative;border:12px solid #a98445;box-shadow:0 0 0 3px #3a2b14,0 16px 30px -14px #000,inset 0 6px 0 rgba(255,255,255,.22),inset 0 -8px 18px rgba(0,0,0,.28);margin-top:14px;overflow:visible}
+  #g-schaetz .schstopp::before{content:"";position:absolute;left:50%;top:-32px;width:46px;height:20px;margin-left:-23px;border-radius:7px 7px 3px 3px;background:linear-gradient(90deg,#7a5c2b,#e2bd76 40%,#8f6f3a);transition:translate .08s}
+  #g-schaetz .schstopp:active::before{translate:0 7px}
+  @media (max-height:500px){#g-schaetz .schstopp{border-width:8px;margin-top:8px}#g-schaetz .schstopp::before{top:-22px;height:14px}}
+  @media (prefers-reduced-motion:reduce){#g-schaetz .schz,#g-schaetz .schz *,#g-schaetz .schmarke,#g-schaetz .schgross{animation:none!important}}
