@@ -7,6 +7,7 @@
   const s=loadCfg();
   // v16.0: Adresse kommt aus moodleBase() (Schul-Logineo fest), nie mehr aus einer
   // gespeicherten Fremdadresse. Ein Token gilt nur für die Adresse, an der er entstand.
+  if(window.__pwaGleichNeu&&window.__pwaGleichNeu())return;   // Ladeschutz der PWA (pwa/huelle/frueh.js): ein Skript fehlt, die Seite lädt gleich neu
   const base=moodleBase();
   $('cfg-base').value=base;
   $('cfg-user').value=s.user||'';

@@ -12,30 +12,30 @@ const kpTorBonus=st=>st.L.torWahl?1+KP_TOR_BONUS*Math.max(0,kpTorZaehlt(st)-st.t
 // wird aus den freien Plätzen gewürfelt und steht sofort auf der Karte. Rückgabe true = geöffnet.
 function kpTorOeffnen(st,j,i,ev){
   const frei=kpTorPool(st).filter(t=>!st.tore.includes(t));
-  if(!st.w[j]||!kpTorOffen(st,j)||!frei.length||st.tore.length>=KP_TOR_MAX)return false;
-  const t=frei[Math.floor(kpZufall(st)*frei.length)];
+  if(!st.w[j]||!kpTorOffen(st,j))return false;
+  const pool=frei.length?frei:kpTorPool(st),t=pool[Math.floor(kpZufall(st)*pool.length)];   // alle Plätze offen: noch ein Trupp am selben Platz, ohne Obergrenze (Z122)
   st.tore.push(t);st.torWelle=st.welle;if(!(st.pause>0))st.torNeu=(st.torNeu|0)+1;(ev||[]).push(['tor',t,j]);return true;}
 // Gegner je Tor (Z37: jedes offene Tor bringt gleich viele). Belagerung: d.n gilt für 2 Tore, also d.n/2 je Tor;
 // Lernkarten: die Welle (× Spielerzahl wie bisher) verteilt sich gleich auf die festen Tore.
 function kpProTor(st,d){const L=st.L,n=Math.max(1,st.tore.length);
   // Lernkarte mit Torwahl: die Welle gilt für die Mindestzahl, jedes Tor darüber bringt gleich viele mehr (wie Belagerung)
-  if(L.torWahl&&!L.jeTor)return Math.max(1,Math.round(d.n*kpSkala(st.nSp)*(L.nF||1)/Math.max(1,st.torMin)));
-  const sk=L.skala?L.skala[Math.max(1,Math.min(4,st.nSp))-1]:kpSkala(st.nSp);   // L.skala (Probespiel): eigene Gegnerzahl je Spielerzahl
+  if(L.torWahl&&!L.jeTor)return Math.max(1,Math.round(d.n*kpSkala(st.nW)*(L.nF||1)/Math.max(1,st.torMin)));
+  const sk=L.skala?L.skala[Math.max(1,Math.min(4,st.nW))-1]:kpSkala(st.nW);   // L.skala (Probespiel): eigene Gegnerzahl je Spielerzahl
   return L.jeTor?Math.max(1,Math.round(d.n/2*(L.nF||1))):Math.max(1,Math.round(d.n*sk*(L.nF||1)/n));}
 function kpWelleRest(st,w){
-  if(st.L.wild)return kpWellenGroesse(w,st.nSp)+(st.held?Math.round(w*1.5):0);
+  if(st.L.wild)return kpWellenGroesse(w,st.nW)+(st.held?Math.round(w*1.5):0);
   const d=st.L.wellen[w-1];return d?kpProTor(st,d)*Math.max(1,st.tore.length):0;}
 // Probespiel: Torzahl je Welle (toreN, sonst wie bisher) und Zange: zwei gegenüberliegende Tore (Platz i und i+4)
 const kpTorZahl=(st,w)=>{const d=!st.L.wild&&st.L.wellen&&st.L.wellen[w-1];return d&&d.toreN||st.tore.length;};
 function kpZangeLage(st,w){const d=!st.L.wild&&st.L.wellen&&st.L.wellen[w-1];if(!d||!st.tore.length)return;
-  if(d.muster==='ueberfall'){st.tore=KP_UEBERFALL_TORE.slice(0,Math.min(st.tore.length,KP_UEBERFALL_TORE.length)).concat(st.tore.filter(t=>!KP_UEBERFALL_TORE.includes(t))).slice(0,st.tore.length);return;}
+  if(d.muster==='ueberfall'){const zahl=st.tore.length;st.tore=KP_UEBERFALL_TORE.slice(0,Math.min(st.tore.length,KP_UEBERFALL_TORE.length)).concat(st.tore.filter(t=>!KP_UEBERFALL_TORE.includes(t))).slice(0,zahl);while(st.tore.length<zahl)st.tore.push(KP_UEBERFALL_TORE[st.tore.length%KP_UEBERFALL_TORE.length]);return;}
   if(d.zange&&!st.L.belagerung)st.tore=[st.tore[0],(st.tore[0]+4)%8];}   // Probespiel: zwei gegenüberliegende Tore; Belagerung: alle Tore zugleich
 function kpZangeTrupps(st,rnd){let n=0;
   for(const t of st.tore){if((st.torRest[t]|0)<=0)continue;const m=Math.min(st.torRest[t],1+Math.floor(rnd()*(st.L.trupp||1)));st.torRest[t]-=m;
     for(let i=0;i<m;i++)st.s.push(kpGegner(st,rnd,t,i));n+=m;}
   return n;}
 function kpWelleStart(st,w){st.rest=st.restStart=kpWelleRest(st,w);st.torRest={};st.torNeu=0;
-  const d=!st.L.wild&&st.L.wellen[w-1];if(d){const m=kpProTor(st,d);st.tore.forEach(t=>st.torRest[t]=m);
+  const d=!st.L.wild&&st.L.wellen[w-1];if(d){const m=kpProTor(st,d);st.tore.forEach(t=>st.torRest[t]=(st.torRest[t]|0)+m);
     if(d.muster==='sprint'&&st.tore.length){const alle=m*st.tore.length;st.tore.forEach(t=>st.torRest[t]=0);st.torRest[st.tore[0]]=alle;}}}   // Sprint: alles durch ein Tor
 function kpTorNaechstes(st){const n=st.tore.length;
   for(let i=0;i<n;i++){const t=st.tore[(st.torNr+i)%n];if((st.torRest[t]|0)>0){st.torNr=(st.torNr+i+1)%n;return t;}}
@@ -49,15 +49,15 @@ function kpStartPlatz(st,a){
 // opt.saat: Saat des Zustands-Zufalls (Torlage), ohne Angabe zufällig
 function kpNeu(ids,L,opt){
   L=L||KP_ALT;opt=opt||{};
-  const nSp=ids.length,held=!!L.helden,frei=(L.alleHelden?KP_HELDEN_LISTE:(opt.frei||KP_HELDEN_LISTE)).filter(h=>KP_HELDEN[h]);
+  const nSp=ids.length,nW=L.belagerung?KP_WELT:nSp,held=!!L.helden,frei=(L.alleHelden?KP_HELDEN_LISTE:(opt.frei||KP_HELDEN_LISTE)).filter(h=>KP_HELDEN[h]);
   const kMax=L.kristall||KP_KRISTALL;
   const st={L,w:{},s:[],k:kMax,kMax,welle:1,rest:0,spawn:0,pause:held?(L.torWahl?L.pause:Math.min(300,L.pause||KP_PAUSE)):KP_PAUSE,n:0,
-    nSp,tore:[],torMin:0,torRest:{},torNr:0,torLage:0,saat:(opt.saat!=null?opt.saat:Math.floor(Math.random()*4294967296))|0,phase:'spiel',boss:0,held,
+    nSp,nW,tore:[],torMin:0,torRest:{},torNr:0,torLage:0,saat:(opt.saat!=null?opt.saat:Math.floor(Math.random()*4294967296))|0,phase:'spiel',boss:0,held,
     gitter:null,offen:true,hf:{},fluss:null,flussN:0,ph:0,
     frei:frei.length?frei:['schmied'],wahlBis:KP_WAHLZEIT,bereit:{},zonen:[],buff:{},neu:[],aufw:{},kasse:{},goldT:0,kbT:0,auszeiten:0,
     ohneAufstieg:!!opt.ohneAufstieg,ohneJagd:!!opt.ohneJagd};
-  kpToreWuerfeln(st,kpToreStart(L,nSp).length);       // Lage für Welle 1 (Wilde Wache: keine Tore, Gegner von allen Rändern)
-  st.torMin=L.torWahl&&!L.tore?kpTorMin(nSp):st.tore.length;   // Lernkarte mit Torwahl (II-4): Mindestzahl = Torzahl des Levels
+  kpToreWuerfeln(st,kpToreStart(L,nW).length);       // Lage für Welle 1 (Wilde Wache: keine Tore, Gegner von allen Rändern)
+  st.torMin=L.torWahl&&!L.tore?kpTorMin(nW):st.tore.length;   // Lernkarte mit Torwahl (II-4): Mindestzahl = Torzahl des Levels
   kpRandPruefen(st);                                  // Feld, Gitter, Wege und Sicht der Phase (Lernkarten: 480 × 320 wie bisher)
   const winkel=held?kpStartWinkel(st,nSp):[...Array(nSp)].map((_,i)=>i/Math.max(1,nSp)*Math.PI*2);
   ids.forEach((j,i)=>{const [x,y]=kpStartPlatz(st,winkel[i]);st.w[j]=held?kpHeldNeu(st,x,y):{x,y,cool:0,pkt:0,zaps:0};});
@@ -69,7 +69,7 @@ function kpHeldNeu(st,x,y){
   return {x,y,held:null,lp:100,stufe:1,xp:0,fp:1,rang:[0,0,0],cd:[0,0,0],acool:0,gold:0,items:((st&&st.L&&st.L.start)||[]).slice(),trank:0,
     kraft:0,sk:KP_STAERKEN_LISTE.map(()=>0),tot:0,pkt:0,angr:0,glueh:0,gew:0,gewT:0,schutzW:0,unv:0,lpPlus:st&&st.aufw?kpAufwWert(st,'leben'):0};
 }
-function kpHeldSetzen(st,j,h){const p=st.w[j];p.held=h;p.lp=kpLpMax(p);}
+function kpHeldSetzen(st,j,h){const p=st.w[j];p.held=h;p.lp=kpLpMax(p);kpAngebotNeu(st,j);}
 function kpWaechterNeu(st,j){   // Nachzügler: Held mit dem ersten freien Helden (Wahl ist dann vorbei), steht am Kristall
   const [x,y]=kpFreiPunkt(st,KP_W/2,KP_H/2+KP_TREFF+KP_WR+6);
   if(!st.held)return st.w[j]={x,y,cool:0,pkt:0,zaps:0};
@@ -88,10 +88,10 @@ function kpRueckkehr(st,p){const a=Math.atan2(p.y-KP_H/2,p.x-KP_W/2)||0,r=KP_TRE
 const kpHat=(p,id)=>p.items.includes(id);
 const kpNahK=(p,r)=>Math.hypot(p.x-KP_W/2,p.y-KP_H/2)<r;
 const kpStaerkeF=(p,id)=>1+KP_STAERKEN[id].wert*kpStaerke(p,id);                 // Faktor einer Stärke in Prozent (kraft, tempo, weite)
-const kpLpMax=p=>100+8*(p.stufe-1)+(kpHat(p,'mantel')?80:0)+(p.lpPlus||0)+KP_STAERKEN.leben.wert*kpStaerke(p,'leben');   // lpPlus: Aufwertung Heldenleben (Z67)
+const kpLpMax=p=>100+8*(p.stufe-1)+(kpHat(p,'mantel')?80:0)+(p.lpPlus||0)+(p.krone?KP_ALTAR.leben:0)+KP_STAERKEN.leben.wert*kpStaerke(p,'leben');   // lpPlus: Aufwertung Heldenleben (Z67)
 const kpTempo=(st,p)=>KP_V*(kpHat(p,'stiefel')?1.25:1)*kpStaerkeF(p,'tempo');
-const kpReichH=p=>KP_HELDEN[p.held].a.r*(kpHat(p,'fernrohr')?1.2:1)*kpStaerkeF(p,'weite');
-const kpSchadenH=(st,p)=>KP_HELDEN[p.held].a.sch*(kpHat(p,'glut')?1+KP_GLUT:1)*(kpHat(p,'donner')?1+(st.L.markt?KP_DONNER_MARKT:KP_DONNER):1)*(1+0.08*(p.stufe-1))*(1+0.1*p.kraft)*(st.buff.leucht>0?1+st.buff.leuchtMehr:1)*kpStaerkeF(p,'kraft');
+const kpReichH=p=>KP_HELDEN[p.held].a.r*(kpHat(p,'fernrohr')||kpHat(p,'eiswind')?1.2:1)*kpStaerkeF(p,'weite');
+const kpSchadenH=(st,p)=>KP_HELDEN[p.held].a.sch*(kpHat(p,'glut')?1+KP_GLUT:1)*(kpHat(p,'donner')?1+(st.L.markt?KP_DONNER_MARKT:KP_DONNER):1)*(p.krone?1+KP_ALTAR.kraft:1)*(1+0.08*(p.stufe-1))*(1+0.1*p.kraft)*(st.buff.leucht>0?1+st.buff.leuchtMehr:1)*kpStaerkeF(p,'kraft');
 const kpFaehSchaden=(st,p,v)=>v*(1+0.05*(p.stufe-1))*(st.buff.leucht>0?1+st.buff.leuchtMehr:1)*kpStaerkeF(p,'kraft');
 // v16.61: Joypad über einen Alias, damit Suiten diese Datei auch ohne js/fx/joypad.js laden (stille Attrappe)
 const kpJp=typeof Joypad!=='undefined'?Joypad:{an:()=>false,ein(){},aus(){},stick:()=>({reset(){}}),kreuz:()=>({}),wischen(){},beiWechsel(){}};
@@ -132,9 +132,25 @@ function kpBuchAnwenden(st,p,b){const R=st.L.haendler.rezept;
 function kpHaendlerKauf(st,j,ev){if(!kpHaendlerKann(st,j))return false;const H=st.L.haendler,p=st.w[j];
   p.gold-=H.preis;const rez=H.rezept.aus.every(id=>kpHat(p,id)),neu=rez?H.rezept.wird:H.ware;
   kpBuchAnwenden(st,p,neu);(st.buch=st.buch||{})[j]=neu;(ev||[]).push(['kauf',j,neu]);return true;}
+// ── Wechselnde Angebote (Zero 22.12., Idee D der Vorbilder): Beim Händler der Belagerung liegen je Held KP_ANGEBOT zufällige Sachen,
+//    jede Welle neu; einmal je Welle darf er neu würfeln. Der Heiltrank ist immer da. Pechschutz: Wer ein Teil eines Rezepts trägt,
+//    findet immer ein weiteres Teil davon; dazu liegt immer mindestens eine Angriffssache aus (KP_ANGRIFF), der Glutstein doppelt so oft.
+//    Ohne das entschied der Zufall die Partie: vier Omega Normal 43 → 8 % (_arbeit/haerte/HAERTE.md). p.an = Angebote (Gekauftes bleibt am Platz stehen,
+//    sonst rutschte beim Doppeltipp die nächste Karte unter den Finger), p.wf = Würfe übrig.
+const KP_ANGEBOT=3,KP_ANGRIFF=['glut','glut','ring','sanduhr','klinge'];
+function kpAngebotNeu(st,j,ohne){const p=st.w[j];if(!st.L.markt||!p||!p.held)return;
+  const weg=new Set(ohne||[]),frei=KP_ITEM_LISTE.filter(id=>id!=='trank'&&!kpHatW(p,id)),aus=[],nimm=l=>{const id=l[Math.floor(kpZufall(st)*l.length)];aus.push(id);};
+  const teile=[...new Set(KP_REZEPT_LISTE.filter(r=>!kpHat(p,r)&&KP_REZEPTE[r].aus.some(t=>kpHat(p,t))).flatMap(r=>KP_REZEPTE[r].aus))].filter(t=>frei.includes(t));
+  const tNeu=teile.filter(t=>!weg.has(t));if(teile.length)nimm(tNeu.length?tNeu:teile);
+  if(!aus.some(t=>KP_ANGRIFF.includes(t))){const l=KP_ANGRIFF.filter(t=>frei.includes(t)),n=l.filter(t=>!weg.has(t));if(l.length)nimm(n.length?n:l);}
+  while(aus.length<KP_ANGEBOT){const l=frei.filter(id=>!aus.includes(id));if(!l.length)break;const n=l.filter(id=>!weg.has(id));nimm(n.length?n:l);}
+  p.an=aus;if(!ohne)p.wf=1;}
+const kpImAngebot=(st,p,id)=>!st.L.markt||id==='trank'||(p.an||[]).includes(id);
+function kpWuerfeln(st,j,ev){const p=st.w[j];if(!st.L.markt||!p||!p.held||!(p.wf>0)||!kpSachenOffen(st,j))return false;
+  p.wf--;kpAngebotNeu(st,j,p.an);(ev||[]).push(['wuerfel',j]);return true;}
 function kpKauf(st,j,id,ev){const H=st.L&&st.L.haendler;if(H&&id===H.ware)return kpHaendlerKauf(st,j,ev);
   const p=st.w[j],I=KP_ITEM_LISTE.includes(id)&&KP_ITEMS[id];
-  if(!p||!p.held||!I||!kpSachenOffen(st,j)||p.gold<I.preis)return false;
+  if(!p||!p.held||!I||!kpSachenOffen(st,j)||p.gold<I.preis||!kpImAngebot(st,p,id))return false;
   if(p.items.length>=KP_PLAETZE)return false;
   if(kpHat(p,id))return false;                    // gleiche Wirkung zweimal hilft nicht; Heiltrank: nur einer zugleich (O2, 17.12.)
   const altMax=kpLpMax(p);p.gold-=I.preis;p.items.push(id);if(id==='trank')p.trank=I.ladung;
@@ -146,7 +162,7 @@ function kpBereit(st,j){if(!st.held||!st.w[j]||st.pause<=0)return false;st.berei
 // Kristall-Aufwertung (Z41): ein Tipp zahlt vom eigenen Gold ein, was noch fehlt (oder alles, was man hat)
 function kpEinzahlen(st,j,id,ev){const p=st.w[j],A=KP_AUFW_LISTE.includes(id)&&KP_AUFW[id];
   if(!p||!p.held||!A||!kpKaufOffen(st,j))return false;const n=st.aufw[id]|0;if(n>=kpAufwMax(id))return false;
-  const preis=kpAufwPreis(id,n,st.nSp),m=Math.min(Math.floor(p.gold),preis-(st.kasse[id]|0));if(m<=0)return false;
+  const preis=kpAufwPreis(id,n,st.nW),m=Math.min(Math.floor(p.gold),preis-(st.kasse[id]|0));if(m<=0)return false;
   p.gold-=m;st.kasse[id]=(st.kasse[id]|0)+m;
   if(st.kasse[id]>=preis){st.kasse[id]=0;st.aufw[id]=n+1;if(id==='haut'){st.k+=3;st.kMax+=3;}
     if(id==='leben')for(const i in st.w){const q=st.w[i],alt=kpLpMax(q);q.lpPlus=KP_AUFW.leben.wert[n];q.lp=Math.max(0,q.lp)+kpLpMax(q)-alt;}(ev||[]).push(['aufw',id,n+1,j]);}
@@ -171,7 +187,7 @@ const kpSachenOffen=(st,j)=>{const p=st.w[j];if(!st.L.lauf)return kpLadenOffen(s
 const kpTorOffen=(st,j)=>st.L.lauf?!!(st.held&&st.L.torWahl&&st.w[j]&&st.k>0&&(kpVorStart(st)||kpAmKristall(st,st.w[j]))):kpTorWahlOffen(st);
 // Ein Tor, das mitten in der Welle aufgeht, bringt erst ab der nächsten Welle Gegner, Beute und Torzoll (st.torNeu: so viele
 // gingen in dieser Welle auf; kpWelleStart setzt die Zahl zurück)
-const kpTorZaehlt=st=>st.tore.length-(st.torNeu|0);
+const kpTorZaehlt=st=>st.tore.length+(st.torMinus|0)-(st.torNeu|0);   // durch Nester geschlossene Tore zählen für die Beute weiter
 function kpStaerkeKauf(st,j,id,ev){const p=st.w[j],i=KP_STAERKEN_LISTE.indexOf(id);
   if(!p||!p.held||i<0||!kpKaufOffen(st,j))return false;const preis=kpStaerkePreis(p,id);
   if(preis==null||p.gold<preis)return false;

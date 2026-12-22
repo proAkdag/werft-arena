@@ -15,7 +15,12 @@
   html{background:#070a10}
   html,body{height:100%;color:var(--text);
     font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;
-    overscroll-behavior:none;touch-action:manipulation}
+    overscroll-behavior:none;touch-action:pan-x pan-y}
+  *{touch-action:pan-x pan-y}   /* Rollen ja, Zoom nein; vererbt sich nicht, darum für jedes Element (zoom.js) */
+  html.gezoomt,html.gezoomt *{touch-action:pan-x pan-y pinch-zoom!important}   /* vergrößert: der Rückweg mit zwei Fingern ist immer frei */
+  #zoom-zurueck{position:fixed;z-index:99999;transform-origin:top center;min-height:52px;padding:10px 20px;border:2px solid #1a1400;border-radius:14px;
+    background:#ffd84a;color:#1a1400;font:800 18px/1.2 system-ui;white-space:nowrap;box-shadow:0 6px 24px #000a}
+  select,#hand-paste{font-size:16px!important}   /* unter 16 px vergrößert Safari beim Antippen */
   /* v16.58 (Feldbefund iPad im Moodle-Rahmen): im fremden Rahmen muss die Wischgeste an die Seite weitergehen,
      sonst bleibt der Teil des iframes unter oder über dem Fensterrand unerreichbar (js/fx/rahmen.js setzt die Klasse). */
   html.rahmen,html.rahmen body{overscroll-behavior:auto}

@@ -24,7 +24,7 @@
 // (fest 28 wie bis v16.81, nicht mehr an KP_KR gebunden) · KP_KR_FEST: so nah kommt eine Heldenmitte der Kristallmitte (Hindernis)
 const KP_W=480,KP_H=320,KP_KR=25,KP_WR=11,KP_REICH=60,KP_COOL=22,KP_V=2.2,KP_WELLEN=5,KP_KRISTALL=10,KP_PAUSE=150,
   KP_WAHLZEIT=1200,KP_MAXGEGNER=40,KP_TREFF=28,KP_KR_FEST=32,KP_STUFE_MAX=15,KP_PLAETZE=4,KP_ZIEL=150,
-  KP_AUSZEIT=1200,KP_JAGD=170,KP_TOR_MAX=8,KP_TOR_BONUS=0.1,KP_ZELLE=16,KP_START_R=110,KP_MAXGEGNER_B=240,KP_JAGD_WACHS=0.8,KP_UEBER=400,KP_TOR_ZOLL=10,KP_UNM_HP=0.875,KP_HART_HP=0.96,KP_NORM_HP=0.385,KP_HART_K=23,KP_LEBEN_VIER=1.27,KP_BOSS_VIER=1.8,KP_TEILBOSS_K=3,KP_TEIL_TEMPO=1.3,KP_W18_N=24,KP_W18_HP=0.5,KP_LEBEN_SOLO=0.95,KP_BOSS_SOLO=0.5;   // allein (nur Simulation, Meister-Bot Z47)
+  KP_AUSZEIT=1200,KP_JAGD=170,KP_TOR_MAX=8,KP_TOR_BONUS=0.1,KP_ZELLE=16,KP_START_R=110,KP_MAXGEGNER_B=240,KP_JAGD_WACHS=0.8,KP_UEBER=400,KP_TOR_ZOLL=10,KP_UNM_HP=0.85,KP_HART_HP=0.98,KP_NORM_HP=1.05,KP_HART_K=23,KP_LEBEN_VIER=1.27,KP_BOSS_VIER=1.8,KP_TEILBOSS_K=3,KP_TEIL_TEMPO=1.3,KP_W18_N=24,KP_W18_HP=0.5,KP_LEBEN_SOLO=0.95,KP_BOSS_SOLO=0.5;   // allein (nur Simulation, Meister-Bot Z47)
 // Z67 (Zero 16.12. abends, „Helden sollen Schaden erleiden … Spacing … hart, damit sich Leben-Upgrades lohnen“):
 //   KP_HIEB_K Kraft-Faktor der Hiebe · KP_HIEB_T Takt-Faktor · KP_HIEB_WACHS Hiebkraft wächst mit dem Wellenleben hoch diesem Wert
 //   KP_UNV Schonzeit nach einem Hieb (Frames) · KP_RUECK Rückstoß (px) · KP_KONTAKT Rest des Berührungsschadens
@@ -101,6 +101,7 @@ const KP_ITEMS={
   donner:  {em:'🌩️',name:'Donnerklinge',  txt:'Aus Ring, Klinge und Kern. Jeder Angriff trifft härter.',preis:0,rezept:1},
   // Stufe 4.3 (Markt der Belagerung): nur als Rezept beim Händler am Rand
   phoenix: {em:'🔆',name:'Phönixschutz',  txt:'Aus Ring, Amulett und Laterne. Fängt dich einmal je Welle früh auf.',preis:0,rezept:1},
+  eiswind: {em:'🏹',name:'Eiswind-Bogen', txt:'Aus Fernrohr, Klinge und Amulett. Jeder 5. Angriff löst eine Frostwelle aus.',preis:0,rezept:1},
 };
 // Laden und Kind-Modell sehen nur die Ladenware; das Netz packt alle Sachen über KP_ITEM_PACK (gleiche Indizes, Händlerware hinten)
 const KP_ITEM_LISTE=Object.keys(KP_ITEMS).filter(id=>!KP_ITEMS[id].rezept),KP_ITEM_PACK=Object.keys(KP_ITEMS);
@@ -115,7 +116,8 @@ const KP_HAENDLER_R=34,KP_DONNER=0.6,KP_DONNER_MARKT=0.3;   // Belagerung (Markt
 //    seinen eigenen Händler (L.haendler) unverändert.
 // Zero 21.12. „der Shop sollte auch getrennt sein“: der Händler steht von Welle 1 an und verkauft auch die Sachen (der Kristall nicht mehr)
 const KP_MARKT={x:452,y:160,ab:0};
-const KP_REZEPTE={donner:{aus:['ring','klinge','laterne2']},phoenix:{aus:['ring','amulett','laterne2']}};
+const KP_REZEPTE={donner:{aus:['ring','klinge','laterne2']},phoenix:{aus:['ring','amulett','laterne2']},eiswind:{aus:['fernrohr','klinge','amulett']}};
+const KP_EISWIND={jede:5,r:48,sch:0.5,frost:90};
 const KP_REZEPT_LISTE=Object.keys(KP_REZEPTE);
 const KP_PHOENIX_Q=0.35,KP_PHOENIX_LP=0.7,KP_PHOENIX_R=70;
 function kpMarkt(st){const M=st.L&&st.L.markt;if(!(M&&st.held&&st.k>0&&st.phase==='spiel'&&st.welle>M.ab&&st.welle<=kpWellenZahl(st.L)))return null;
@@ -147,12 +149,14 @@ const kpStaerkePreis=(p,id)=>KP_STAERKEN[id].preis[kpStaerke(p,id)];            
 // ── Kristall-Aufwertungen (Z41): gemeinsame Kasse im Laden; jedes Kind zahlt nur, was es selbst einzahlt (Z13).
 //    Stufen 1–3 (Kristallhaut wiederholbar). r: Wirkkreis um den Kristall in px, wert je Stufe.
 const KP_AUFW={
-  kaelte: {em:'🧊',name:'Kälte-Aura', txt:'Gegner nah am Kristall langsamer',preis:[150,300,500],r:[90,110,130],wert:[0.25,0.35,0.45]},
+  kaelte: {em:'🧊',name:'Kälte-Aura', txt:'Gegner nah am Kristall langsamer, ab Stufe 3 mit Eiswelle',preis:[150,300,500],r:[90,110,130],wert:[0.25,0.35,0.45]},
   quelle: {em:'💧',name:'Heilquelle', txt:'Helden nah am Kristall heilen',preis:[150,300,500],r:110,wert:[4,7,11]},
   blitz:  {em:'🔮',name:'Kristallblitz',txt:'Kristall trifft Gegner in der Nähe',preis:[200,450,800],r:110,wert:[5,10,16],takt:60},
   leben:  {em:'💗',name:'Heldenleben',txt:'alle Helden mehr Leben',preis:[60,150,280],wert:[60,120,180]},   // Z67: Leben-Kauf lohnt
   haut:   {em:'💎',name:'Kristallhaut',txt:'Kristall +3 Leben (immer wieder)',preis:n=>120+60*n,wieder:12},
 };
+// Eiswelle (Kälte-Aura Stufe 3): alle takt Schritte einer Welle friert ein, was in der Aura + weit px steht; Bosse werden nur langsam
+const KP_EISWELLE={ab:3,takt:600,weit:25,eis:55};
 const KP_AUFW_LISTE=Object.keys(KP_AUFW);
 const kpAufwMax=id=>KP_AUFW[id].wieder||3;
 // Die Kasse gehört allen: zu dritt und zu viert kostet jede Stufe mehr, sonst zahlt jedes Kind nur ein Drittel oder Viertel
@@ -181,12 +185,27 @@ const KP_HTYPEN={
   r: {hp:14,xp:9, gold:5,dps:5, k:1,r:10,v:0.8,front:1},
   x: {hp:8, xp:9, gold:5,dps:3, k:1,r:9, v:0.95,fern:105,schuss:240,ziel:130,kite:70,spuck:14},   // Spucker (Stufe 4.4, Zero „Ranger“): siehe kpSchritt
   y: {hp:10,xp:12,gold:6,dps:3, k:1,r:9, v:0.85,heilR:55,heilTakt:120,heilQ:0.12},   // Heiler (Stufe 5, ab Hart): heilt alle heilTakt Schritte die Gegner in heilR um heilQ ihres Lebens (keine Bosse, keine anderen Heiler)       // Schildschleimi (CP 1): vorn ein Schild (KP_STUFEN.schildVorn), nach dem Hieb offen
+  d: {hp:14,xp:13,gold:7,dps:3, k:1,r:10,v:0.8,trommel:65,takt:1.35},   // Trommler (Z123, ab Hart): Gegner in trommel px laufen und schlagen × takt (nicht er selbst, keine Bosse)
+  w: {hp:12,xp:13,gold:7,dps:3, k:1,r:9, v:0.85,fluch:75,lahm:1.6},     // Hexer (Z123, ab Hart): Helden in fluch px warten × lahm bis zum nächsten Angriff
+  c: {hp:1,xp:0,gold:0,dps:0,k:0,r:13},                          // Abbild am Altar (koop_altar.js)
+  u: {hp:1,xp:0,gold:0,dps:0,k:0,r:30},                          // Riese der Überlebensprobe, unbesiegbar
+  n: {hp:70,xp:0,gold:0,dps:0,k:0,r:15},                          // Nest vor einem Tor (koop_altar.js)
   g: {hp:120,xp:15,gold:8,dps:10,k:1,r:10,glied:1},             // Glied des Eiswurms (Phase 3: k 2 → 1, 8 Glieder × 2 = 16 ≥ Kristall 15 war eine Wand)
   b: {hp:400,xp:120,gold:60,dps:12,k:5,r:26},                   // Boss (Leben aus der Welle)
 };
 // Absicht je Art (Z43): jagd = Jäger, sonst Kristall-Läufer. Jäger schalten um: nächster lebender Held in KP_JAGD px,
 // sonst zum Kristall. Läufer schaden Helden nur im Vorbeigehen (Berührung), Jäger bleiben am Helden und greifen an.
-const KP_MIX_LISTE=['s1','s2','s3','f','p','t','h','j','a','r','x','y'];
+const KP_MIX_LISTE=['s1','s2','s3','f','p','t','h','j','a','r','x','y','d','w'];
+// Schlaue Gegner (Zero 22.12., Z123: „die Schwierigkeit kommt hauptsächlich davon, dass die Gegner schlauer sind“).
+// Alle Stufen haben etwa gleich starke Gegner (hp in KP_STUFEN), sie unterscheiden sich in der Schläue. Gemessen und verworfen: durch die Lücke
+// kommen und Helden umgehen (beides macht es leichter, _arbeit/haerte/HAERTE.md). Je Stufe in KP_STUFEN.klug:
+//   rudel   Reichweite-Faktor der Jäger; sie gehen gemeinsam auf den angeschlagensten Helden (unter KP_RUDEL_AB Leben), sonst jeder auf den nächsten
+//   rueck   angeschlagene Gegner (Lebensanteil unter rueck) laufen zum nächsten Heiler, bis sie wieder über KP_RUECK_SATT sind
+//   ruecken Schildschleimis: Schaden von hinten × ruecken · deckung: Schaden an Gegnern, die ein zugewandtes Schild deckt, × deckung
+//   boss    Schritte zwischen zwei Brocken eines Bosses auf den nächsten Helden; unter halbem Leben Wut: KP_BOSS_WUT mal so schnell, doppelt so oft
+//   mix     zusätzliche Arten in gewöhnlichen Wellen ab KP_DRUCK_AB (r Schildschleimi, d Trommler, w Hexer)
+const KP_BOSS_WUT=1.3,KP_BOSS_BROCKEN=0.3,KP_BOSS_BROCKEN_R=30,KP_BOSS_BROCKEN_WEIT=230,KP_RUDEL_AB=0.6,KP_RUECK_SATT=0.75,KP_RUECK_WEIT=170,KP_DECK_WEIT=34;
+const kpKlug=st=>(st.L.stufeDaten&&st.L.stufeDaten.klug)||null;
 // Heiler ab Hart in der Belagerung ab Welle KP_DRUCK_AB: Anteil KP_HEIL_GRUND + KP_HEIL_JE je Spieler über einem
 const KP_HEIL_GRUND=0.03,KP_HEIL_JE=0.01;
 // Stufe 4.4 (Zero 21.12., Z98: Druck ab Welle 8 über „Ranger und Ausweichen“): In der Belagerung kommen ab Welle 8 Spucker dazu und
@@ -198,13 +217,16 @@ const KP_SPUCK_R=20,KP_SPUCK_FLUG=40;
 //   Klein kurz, schwach, schnell · Panzerschale kurz, stark, langsam · Jäger mittel · Boss weit, stark, deutliches Ausholen.
 //   Die Reichweite kleiner Gegner bleibt unter dem Grundangriff der Helden (Schildträgerin 40 px): wer klug steht, trifft und wird nicht getroffen.
 const KP_HIEB={s1:{r:5,k:7,t:100},s2:{r:6,k:9,t:100},s3:{r:7,k:12,t:110},f:{r:4,k:5,t:70},p:{r:8,k:22,t:160},t:{r:6,k:10,t:110},
-  h:{r:9,k:12,t:120},j:{r:14,k:14,t:90},g:{r:10,k:12,t:120},b:{r:34,k:28,t:190},a:{r:6,k:9,t:100},r:{r:7,k:12,t:110}};
+  h:{r:9,k:12,t:120},j:{r:14,k:14,t:90},g:{r:10,k:12,t:120},b:{r:34,k:28,t:190},a:{r:6,k:9,t:100},r:{r:7,k:12,t:110},d:{r:5,k:7,t:120},w:{r:5,k:7,t:120},c:{r:20,k:0,t:75},u:{r:26,k:0,t:70},n:{r:0,k:0,t:80}};
 // Allein (Zero 16.12., Solo ohne Bot): eigene Stellschrauben für ein Kind allein, gemessen mit `_tests/koop_sim.js` (Team allein).
 //   KP_SKALA_SOLO Gegnerzahl der Lernkarten · KP_LEBEN_LK_SOLO Gegnerleben in Lernkarten und Wilder Wache · KP_WILD_SOLO Gegnerzahl
 //   der Wilden Wache · Belagerung: KP_LEBEN_SOLO × Stufe.solo (Unmöglich bleibt bei KP_LEBEN_SOLO, Z47 Meister allein).
 const KP_SKALA_SOLO=0.4,KP_LEBEN_LK_SOLO=0.58,KP_BOSS_LK_SOLO=0.25,KP_WILD_SOLO=0.45,KP_WILD_JAGD=0.15,KP_NORM_SOLO=0.225,KP_HART_SOLO=0.92,KP_LK_ZWEI=1.1;   // KP_LK_ZWEI (CP 1): Gegnerleben der Lernkarten zu zweit
 const kpSkala=n=>[KP_SKALA_SOLO,1,1.25,1.5][Math.max(1,Math.min(4,n))-1];   // Gegner je Welle nach Spielerzahl (ENTWURF §4)
 const KP_UNM_VIER=1.05;
+// Feste Karte (Zero 22.12., Z122): Die Belagerung ist für KP_WELT Spieler gebaut und für jede Spielerzahl gleich. st.nW trägt diese Zahl
+// (Tore, Gegnerleben, Bosse, Gegnermischung, Kassenpreis); st.nSp zählt die Spieler. Andere Level: st.nW = Spielerzahl wie bisher.
+const KP_WELT=4;
 const kpLebenSkala=(n,L)=>n>=4&&L&&L.stufeDaten&&L.stufeDaten.vier?KP_LEBEN_VIER*L.stufeDaten.vier:n<=1?(L&&L.belagerung?KP_LEBEN_SOLO*((L.stufeDaten&&L.stufeDaten.solo)||1):KP_LEBEN_LK_SOLO):
   [KP_LEBEN_SOLO,L&&!L.belagerung&&!L.wild?KP_LK_ZWEI:1,1.1,KP_LEBEN_VIER][Math.max(1,Math.min(4,n))-1];   // Phase 3: zu viert 1,2 → KP_LEBEN_VIER
 const kpBossSkala=n=>[KP_BOSS_SOLO,1,1.4,KP_BOSS_VIER][Math.max(1,Math.min(4,n))-1];   // Phase 3: zu viert 1,8 → KP_BOSS_VIER (Wand Welle 18)
@@ -219,8 +241,8 @@ function kpZufall(st){let t=st.saat=(st.saat+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,
 const kpTorPool=st=>st.L.torPool||KP_TORE.map((_,i)=>i);
 // Neue Lage für n Tore: n verschiedene Plätze aus dem Pool, zufällige Reihenfolge (Boss-Tor und Bot-Verteilung folgen ihr)
 // Reicht der Pool nicht für mehr als n Plätze (I-3 zu dritt: 4 Tore, 4 Plätze), würfelt die Lage aus allen acht, sonst stünde sie fest
-function kpToreWuerfeln(st,n){let pool=kpTorPool(st).slice();if(pool.length<=n)pool=KP_TORE.map((_,i)=>i);const aus=[];n=Math.max(0,Math.min(n,pool.length));
-  while(aus.length<n)aus.push(pool.splice(Math.floor(kpZufall(st)*pool.length),1)[0]);
+function kpToreWuerfeln(st,n){let pool=kpTorPool(st).slice();if(pool.length<=n)pool=KP_TORE.map((_,i)=>i);const aus=[],voll=pool.slice();n=Math.max(0,n);
+  while(aus.length<n){if(!pool.length)pool=voll.slice();aus.push(pool.splice(Math.floor(kpZufall(st)*pool.length),1)[0]);}   // mehr Tore als Plätze: ein Platz trägt mehrere (Z122)
   st.tore=aus;st.torNr=0;st.torLage=(st.torLage|0)+1;return aus;}
 const kpTorMin=n=>Math.max(1,Math.min(KP_TOR_MAX,n)); // Mindestzahl je Spielerzahl: ein Tor je Kind
 // Felsen [x,y,b,h] in px (auf das Gitter gerundet). Belagerung: vier Säulen um den Kristall, zwei Riegel am Rand.
@@ -245,9 +267,9 @@ const KP_BELAGERUNG={
 // Gestimmt per Simulation (`_tests/koop_belagerung_test.js`, Zielwerte im Level): Normal für Kind + Pieps,
 // Hart für vier gut spielende Kinder (etwa jede zweite Partie), Unmöglich nur mit bester Wahl (selten, > 0 %).
 const KP_STUFEN={
-  normal:    {name:'Normal',    hp:KP_NORM_HP,n:0.9, k:25,tempo:0.95,solo:KP_NORM_SOLO,schildVorn:0.5},
-  hart:      {name:'Hart',      w18:KP_W18_HP,hp:KP_HART_HP,n:1.0, k:KP_HART_K,tempo:1,solo:KP_HART_SOLO,schildVorn:0.25},
-  unmoeglich:{name:'Unmöglich', hp:KP_UNM_HP, n:1.05,k:15,tempo:1.08,schildVorn:0.25,vier:KP_UNM_VIER},
+  normal:    {name:'Normal',    nester:1,hp:KP_NORM_HP,n:0.9, k:25,tempo:0.95,solo:KP_NORM_SOLO,schildVorn:0.5,klug:{rudel:1.3,boss:170}},
+  hart:      {name:'Hart',      nester:2,w18:KP_W18_HP,hp:KP_HART_HP,n:1.0, k:KP_HART_K,tempo:1,solo:KP_HART_SOLO,schildVorn:0.25,klug:{rudel:1.6,boss:160,rueck:0.4,ruecken:1.5,deckung:0.6,mix:{r:.05,d:.03,w:.03}}},
+  unmoeglich:{name:'Unmöglich', nester:2,hp:KP_UNM_HP, n:1.05,k:15,tempo:1.08,schildVorn:0.25,vier:KP_UNM_VIER,klug:{rudel:2,boss:130,rueck:0.5,ruecken:1.5,deckung:0.5,mix:{r:.08,d:.05,w:.05}}},
 };
 // Wellen-Muster (Zero 21.12. „schlauere Gegnerwellen“, Plan CP 3): ab Welle 8, nie in Boss-Wellen. Die Stufen staffeln sich über die
 // Muster: Normal nur Zange und Sprint, Hart alle vier, Unmöglich zusätzlich in jeder Welle ab 8.
@@ -285,13 +307,11 @@ function kpBelagerung(stufe,ziel){
 //    und II sind entfernt (Zero 21.12.: „veraltet, tragen nicht mehr“); damit sind alle Helden von Anfang an frei.
 //    ziel: Zielwerte der Suiten (Siegquote als Anteil, Dauer-Median in s) · Solo = Kind-Modell + Pieps.
 const KP_LEVEL=[
-  // allein (Zero 16.12.): Normal für ein Kind allein schaffbar; Hart allein nur sehr gut gespielt (Omega allein etwa jede dritte Partie)
-  kpBelagerung('normal', {allein:[0.4,0.85],solo:[0.4,0.85],mittel2:[0.7,1],dauer:[900,1500]}),
-  kpBelagerung('hart',   {allein:[0,0.3],omega1:[0.2,0.6],solo:[0,0.3],stark:[0.3,0.5],mittel4:[0.35,0.75],dauer:[900,1500]}),     // stark = zu zweit gut gespielt (Z37: etwa 40 %)
-  // Unmöglich (Z37): Meister + Pieps (App-Solo: Du + Bot) 5–20 % mit Toren; derselbe auf Mindestzahl und ohne Punkte/Käufe/Aufwertungen 0 %
-  // O3 (Orchestrator 17.12., ohne Zero): Meister + Pieps 3–20 % statt 5–20 %; 5 % und „Mindestzahl 0 %“ sind bei 200 Läufen nicht
-  //   zugleich haltbar (Kalibrierung CP 1). Rückweg: meisterPieps:[0.05,0.2]
-  kpBelagerung('unmoeglich',{allein:[0,0.05],meisterPieps:[0.03,0.2],meisterMinPieps:[0,0],meisterFalschPieps:[0,0],mittel4:[0,0.3],dauer:[900,1500]}),
+  // Zielwerte (Zero 22.12., Z123): vier sehr starke Spieler (4 × Omega) gewinnen Normal um 50 %, Hart um 20 %, Unmöglich um 5 %.
+  //   Die Karte ist für vier gebaut und für jede Spielerzahl gleich (Z122): zu acht leichter, zu zweit oder allein die Kür.
+  kpBelagerung('normal',    {stark4:[0.38,0.62],dauer:[900,1500]}),
+  kpBelagerung('hart',      {stark4:[0.1,0.3],dauer:[900,1500]}),
+  kpBelagerung('unmoeglich',{stark4:[0.01,0.12],dauer:[900,1500]}),
   {id:'W',altIndex:-1,name:'Wilde Wache',kapitel:'Freies Spiel',farbe:'#1a1440',wild:1,helden:1,laden:1,hpF:0.2,pause:600,ohneSterne:1,
    ziel:{allein:[0.6,1],solo:[0.6,1],still:[0,0.10],dauer:[45,300]}},
   // Heldenprobe (CP 1): Schildschleimis nur hier, nicht in Belagerung und Kampagne (Härte unverändert). Alle Helden wählbar.

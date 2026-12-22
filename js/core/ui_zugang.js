@@ -32,9 +32,3 @@ function brettTastatur(bd,spalten,label,name){
     else if(e.key==='Enter'||e.key===' '){fs[i].click();e.preventDefault();}
   });
 }
-
-// iPad (Zero 21.12.: „Zoom wird ungewollt ausgelöst“, Kristallwacht, zwei Finger und schnelles Tippen): Safari auf dem iPad
-// übergeht user-scalable=no. Das Kneifen kommt als gesturestart/gesturechange (nur WebKit) und lässt sich dort abbrechen;
-// den Doppeltipp-Zoom verhindert touch-action im Spielbereich (g_koop.css). Probe: _tests/zoom_probe.py
-if(typeof document!=='undefined'&&typeof document.addEventListener==='function')
-  ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>{if(e.cancelable)e.preventDefault();},{passive:false}));

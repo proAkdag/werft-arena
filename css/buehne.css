@@ -243,10 +243,11 @@
   }
 
   /* ═══ KEIN MARKIEREN IM SPIEL (v16.98, Zero 21.12.) ═══ Langer Druck oder Wischen färbte Text und Feld blau und öffnete die Lupe.
-     Gilt für alle Spiele, Menü, Levelwahl und Ergebnis; Eingabefelder bleiben normal. Zoom: ui_zugang.js (Kneifen), base.css (Doppeltipp). */
+     Gilt für alle Spiele, Menü, Levelwahl und Ergebnis; Eingabefelder bleiben normal. Zoom: zoom.js, base.css. */
   :is(#s-play,#s-menu,#overlay,#lvwahl,#count,.botecke,.playhead),:is(#s-play,#s-menu,#overlay,#lvwahl,#count) *{
     -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   :is(#s-play,#s-menu,#overlay) :is(input,textarea){-webkit-user-select:text;user-select:text}
   /* Bühne: kein Rollen, kein Kneifen, kein Doppeltipp-Zoom, an keiner Stelle */
   #s-play.buehne:not([data-bn="form"]),#s-play.buehne:not([data-bn="form"]) *{touch-action:none!important}
+  html.gezoomt #s-play.buehne:not([data-bn="form"]),html.gezoomt #s-play.buehne:not([data-bn="form"]) *{touch-action:pinch-zoom!important}   /* vergrößert: nur Zusammenschieben, der Stick lenkt weiter */
   body:has(#s-play.buehne.active:not([data-bn="form"])){overflow:hidden;touch-action:none}

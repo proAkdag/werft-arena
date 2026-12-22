@@ -298,3 +298,65 @@
   #g-koop,#g-koop *{touch-action:none}
   #g-koop .kpwahl.laden,#g-koop .kpwahl.laden *{touch-action:pan-y}
   #g-koop .kplst-karten,#g-koop .kplst-karten *{touch-action:pan-x}
+  /* ═══ Kristallgrotte (Zero 22.12.2026, Stil A) ═══ Farben, Heldenwahl mit Bildern, Karten und Knöpfe. Maße der Bedienung unverändert.
+     Heldenbilder: --kph-<held> setzt gKoop.portraits (koop_klang.js), je Streifen vier Bilder. */
+  #g-koop{--kpf:#b493ff}
+  #g-koop[data-held=schmied],#g-koop [data-h=schmied]{--kpf:#ff9a3c}
+  #g-koop[data-held=eis],#g-koop [data-h=eis]{--kpf:#8fd8ff}
+  #g-koop[data-held=kette],#g-koop [data-h=kette]{--kpf:#ffe066}
+  #g-koop[data-held=schild],#g-koop [data-h=schild]{--kpf:#b8c4ff}
+  #g-koop[data-held=laterne],#g-koop [data-h=laterne]{--kpf:#ffa6e0}
+  #g-koop .kpcv{border-color:rgba(150,120,230,.4);background:#15102c}
+  #g-koop .kpwahl:not(.laden){background:radial-gradient(ellipse 60% 55% at 50% 46%,#3a2670 0,#1d1240 58%,#0e0824 100%)}
+  #g-koop .kpw-kopf{color:#f3e9ff;font-size:clamp(18px,2.8vw,26px)}
+  #g-koop .kpw-karte.kph{position:relative;background:linear-gradient(#38295f,#1e143d);border:2px solid color-mix(in srgb,var(--kpf) 55%,#2a1d52);box-shadow:0 5px 0 #0d0722,inset 0 1px 0 rgba(255,255,255,.14);overflow:hidden}
+  #g-koop .kpw-karte.kph::before{content:'';width:84px;height:84px;margin:0 auto -2px;background:radial-gradient(circle at 50% 62%,color-mix(in srgb,var(--kpf) 48%,transparent),transparent 66%)}
+  #g-koop .kpw-karte.kph::after{content:'';position:absolute;top:10px;left:50%;width:84px;height:84px;margin-left:-42px;background:var(--b) 0 0/400% 100% no-repeat;animation:kphatmen 2.4s steps(1) infinite}
+  #g-koop [data-h=schmied]{--b:var(--kph-schmied)}#g-koop [data-h=eis]{--b:var(--kph-eis)}#g-koop [data-h=kette]{--b:var(--kph-kette)}#g-koop [data-h=schild]{--b:var(--kph-schild)}#g-koop [data-h=laterne]{--b:var(--kph-laterne)}
+  @keyframes kphatmen{0%,100%{background-position:0 0}18%{background-position:33.33% 0}30%{background-position:0 0}70%{background-position:66.66% 0}75%{background-position:100% 0}84%{background-position:66.66% 0}90%{background-position:0 0}}
+  #g-koop .kpw-karte.kph:active{translate:0 3px;box-shadow:0 2px 0 #0d0722}
+  #g-koop .kpw-karte.kph .kpw-em{position:absolute;top:6px;left:7px;font-size:19px;color:var(--kpf)}
+  #g-koop .kpw-karte.kph small{color:#e4d9ff;opacity:.95}
+  #g-koop .kpw-karte.kph:hover,#g-koop .kpw-karte.kph:focus-visible{background:linear-gradient(#4a377c,#291b52);outline-color:var(--kpf)}
+  /* Karten am Kristall und beim Händler: Steinplatte mit Kristallkante */
+  #g-koop .kplst{background:linear-gradient(rgba(50,36,92,.97),rgba(22,14,46,.97));border:1px solid rgba(180,147,255,.6);box-shadow:0 10px 24px -8px rgba(4,0,16,.95),inset 0 1px 0 rgba(255,255,255,.14)}
+  #g-koop .kplst-k{background:linear-gradient(rgba(140,116,214,.34),rgba(76,56,140,.3));border-color:rgba(180,160,240,.38);box-shadow:0 2px 0 rgba(8,2,26,.7)}
+  #g-koop .kplst-k:not(.aus) .kplst-em{color:#ffe7a0}
+  #g-koop .kplst-k.hat{border-color:rgba(61,220,151,.8)}
+  #g-koop .kplst-k.arm{border-color:#ffd84a;background:rgba(255,216,74,.2)}
+  #g-koop .kplst-k:not(.aus):active{translate:0 2px;box-shadow:none}
+  #g-koop .kplst-tab.an{background:linear-gradient(#8a5fe0,#6640b8);border-color:#d3b9ff;color:#fff}
+  #g-koop .kplst-bereit{background:linear-gradient(#23805f,#186048);border-color:#7df0c0;color:#fff}
+  #g-koop .kpwahl.laden{background:linear-gradient(#2b1f52,#120a2a)}
+  #g-koop .kpk-welle{background:rgba(26,16,54,.82);border-color:rgba(180,147,255,.5);color:#dcc9ff}
+  #g-koop .kpk-gold{background:rgba(26,16,54,.82)}
+  #g-koop .kpk-laden{background:rgba(58,42,14,.85)}
+  #g-koop .kpfaeh .kpf{border-color:color-mix(in srgb,var(--kpf) 75%,transparent);background:conic-gradient(rgba(8,2,24,.74) calc(var(--cd,0)*360deg),transparent 0),radial-gradient(circle at 36% 28%,rgba(130,104,200,.8),rgba(44,28,88,.78) 70%)}
+  #g-koop .kpfaeh .kpf.lern{border-color:#ffd84a}
+  @media (max-height:760px),(max-width:869px){
+    #g-koop .kpw-karte.kph::before,#g-koop .kpw-karte.kph::after{width:62px;height:62px}
+    #g-koop .kpw-karte.kph::after{margin-left:-31px;top:8px}
+  }
+  @media (max-height:460px) and (orientation:landscape),(max-width:640px) and (orientation:portrait){
+    #g-koop .kpw-reihe{gap:5px;flex-wrap:nowrap;width:100%}
+    #g-koop .kpw-karte.kph{min-width:0;flex:1 1 0;padding:6px 2px;min-height:84px}
+    #g-koop .kpw-karte.kph b{font-size:clamp(9px,1.45vw,12.5px);letter-spacing:-.01em}#g-koop .kpw-karte.kph small{font-size:10.5px}
+    #g-koop .kpw-karte.kph .kpw-em{font-size:14px;top:3px;left:4px}
+  }
+  @media (min-width:870px) and (min-height:761px){   /* iPad: große Karten, das Bild trägt */
+    #g-koop .kpw-karte.kph{max-width:none;width:164px;padding:14px 10px 12px;gap:5px}
+    #g-koop .kpw-karte.kph::before,#g-koop .kpw-karte.kph::after{width:132px;height:132px}#g-koop .kpw-karte.kph::after{margin-left:-66px;top:14px}
+    #g-koop .kpw-karte.kph b{font-size:18px}#g-koop .kpw-karte.kph small{font-size:15px}#g-koop .kpw-karte.kph .kpw-em{font-size:24px;top:9px;left:10px}
+    #g-koop .kpw-reihe{gap:12px;flex-wrap:nowrap}
+  }
+  @media (max-width:640px) and (orientation:portrait){
+    #g-koop .kpw-reihe{flex-wrap:wrap}   /* hochkant: drei und zwei Karten, sonst passt „Funkenschmied“ nicht */
+    #g-koop .kpw-karte.kph{flex:0 0 31%;min-height:0;padding:3px 2px 4px;gap:0}
+    #g-koop .kpw-karte.kph b{font-size:12px}#g-koop .kpw-karte.kph small{font-size:10px;line-height:1.15}
+    #g-koop .kpw-kopf{font-size:16px}#g-koop .kpw-hinweis{font-size:12px}
+    #g-koop .kpwahl:not(.laden){padding:4px;gap:3px}
+    #g-koop .kpw-karte.kph::before,#g-koop .kpw-karte.kph::after{width:44px;height:44px}
+    #g-koop .kpw-karte.kph::after{margin-left:-22px;top:3px}
+  }
+  @media (max-width:379px) and (orientation:portrait){#g-koop .kpw-karte.kph::before,#g-koop .kpw-karte.kph::after{width:34px;height:34px}#g-koop .kpw-karte.kph::after{margin-left:-17px}}
+  @media (prefers-reduced-motion:reduce){#g-koop .kpw-karte.kph::after{animation:none}}

@@ -16,24 +16,36 @@ function kpBotHaendler(st,j,plan){const H=kpHaendler(st),p=st.w[j];if(!H||!p||!p
 // Stufe 4.3: Ein Bot geht zum Markt, wenn ein Rezept nur noch ein Teil braucht und das Gold reicht; nicht, wenn Gegner am Kristall sind
 function kpBotMarktWahl(st,j){const p=st.w[j];return KP_REZEPT_LISTE.find(id=>{const A=kpRezeptAngebot(st,j,id);return A&&p.gold>=A.preis;})||null;}
 // die nächste Sache der Kaufliste, wenn ein Platz frei ist und das Gold reicht (mit Markt kauft der Bot sie beim Händler)
-function kpBotSache(st,j){const p=st.w[j],id=KP_BOT_KAUF_MARKT.find(id=>!kpHatW(p,id)&&p.items.length<KP_PLAETZE);return id&&p.gold>=KP_ITEMS[id].preis?id:null;}
-function kpBotMarkt(st,j,plan){const M=kpMarkt(st),p=st.w[j];if(!M||!p||!p.held||p.tot>0||(plan&&plan.ohneHaendler)||!(kpBotMarktWahl(st,j)||kpBotSache(st,j)))return null;
+function kpBotSache(st,j){const p=st.w[j],id=kpBotWunsch(st,j);return id&&p.gold>=KP_ITEMS[id].preis?id:null;}
+function kpBotMarkt(st,j,plan){const M=kpMarkt(st),p=st.w[j];if(!M||!p||!p.held||p.tot>0||(plan&&plan.ohneHaendler)||!(kpBotMarktWahl(st,j)||kpBotSache(st,j)||kpBotWurf(st,j)))return null;
   if(st.pause<=0&&st.s.some(s=>s.hp>0&&Math.hypot(s.x-KP_W/2,s.y-KP_H/2)<100))return null;
   return [M.x,M.y];}
-function kpBotZiel(st,j,klug,plan){
+// Bots halten Abstand zu geschlossenen Nestern (sonst wecken sie die Wächter aus Versehen); der Nestjäger des Prüfstands nicht
+function kpBotZiel(st,j,klug,plan){const z=kpBotZielRoh(st,j,klug,plan);if(!z||(plan&&plan.nest===j))return z;
+  const n=st.s.find(s=>s.k==='n'&&!s.wach&&Math.hypot(z[0]-s.x,z[1]-s.y)<KP_NEST.nah+8);if(!n)return z;
+  let dx=z[0]-n.x,dy=z[1]-n.y,d=Math.hypot(dx,dy);if(d<1){dx=KP_W/2-n.x;dy=KP_H/2-n.y;d=Math.hypot(dx,dy)||1;}
+  return kpFreiPunkt(st,n.x+dx/d*(KP_NEST.nah+10),n.y+dy/d*(KP_NEST.nah+10));}
+function kpBotZielRoh(st,j,klug,plan){
   const ids=Object.keys(st.w),n=Math.max(1,ids.length),k=Math.max(0,ids.indexOf(j)),mx=KP_W/2,my=KP_H/2,p=st.w[j];
+  if(st.probe&&p&&p.held&&!(p.tot>0)){const fl=kpProbeFlucht(st,j,klug);if(fl)return fl;}
+  if(plan&&plan.nest===j&&p&&p.held&&!(p.tot>0)&&p.lp>kpLpMax(p)*0.4){const n=st.s.find(s=>s.k==='n'&&s.hp>0);   // nur Prüfstand: dieser Bot greift Nester an
+    if(n&&!st.s.some(s=>s.k!=='n'&&s.hp>0&&Math.hypot(s.x-p.x,s.y-p.y)<kpReichH(p))){const r=Math.min(KP_NEST.nah-6,kpReichH(p)*0.8),dx=p.x-n.x,dy=p.y-n.y,d=Math.hypot(dx,dy)||1;return [n.x+dx/d*Math.min(r,d),n.y+dy/d*Math.min(r,d)];}}
   if(st.L&&st.L.haendler){const hz=kpBotHaendler(st,j,plan);if(hz)return hz;}
   if(st.L&&st.L.markt){const mz=kpBotMarkt(st,j,plan);if(mz)return mz;}
   // Zero 16.12.: die Torlage ist verborgen, auch für Bots. Sie teilen sich das Feld in Sektoren um den Kristall und
   // sehen nur Gegner, die schon da sind (s.tor wird nicht gelesen).
   const dk=s=>Math.hypot(s.x-mx,s.y-my);
-  const leb=st.s.filter(s=>s.hp>0);
+  const leb=st.s.filter(s=>s.hp>0&&s.k!=='u'&&s.k!=='n'&&(s.k!=='c'||s.j===j));
   if(!leb.length){                                   // Wartepunkt: im eigenen Sektor nah am Kristall
     const a=(k+0.5)/n*Math.PI*2;return kpFreiPunkt(st,mx+Math.cos(a)*60,my+Math.sin(a)*60);}
   if(klug&&st.held&&p&&p.held&&p.tot<=0){let bed=null,bq=KP_BOT_WEICH;
     for(const s of leb){const q=kpSwingQ(s);if(q<=bq)continue;if(Math.hypot(p.x-s.x,p.y-s.y)<kpHiebWeite(s)+6){bed=s;bq=q;}}
     if(bed){const w=kpHiebWeite(bed)+12,dx=p.x-bed.x,dy=p.y-bed.y,d=Math.hypot(dx,dy)||1;
       const R=kpR(st);return kpFreiPunkt(st,Math.max(R[0]+KP_WR,Math.min(R[2]-KP_WR,bed.x+dx/d*w)),Math.max(R[1]+KP_WR,Math.min(R[3]-KP_WR,bed.y+dy/d*w)));}}
+  // Einschlägen ausweichen (Spucker, Bosse): steht er im Warnkreis, den kürzesten Weg hinaus
+  if(klug&&p&&p.held&&!(p.tot>0)){const z=st.zonen.find(z=>z[0]==='spuck'&&(z[6]==null||z[6]===j)&&Math.hypot(p.x-z[1],p.y-z[2])<z[3]+KP_WR+2);
+    if(z){const dx=p.x-z[1]||0.1,dy=p.y-z[2]||0.1,d=Math.hypot(dx,dy),w=z[3]+KP_WR+12,R=kpR(st);
+      return kpFreiPunkt(st,Math.max(R[0]+KP_WR,Math.min(R[2]-KP_WR,z[1]+dx/d*w)),Math.max(R[1]+KP_WR,Math.min(R[3]-KP_WR,z[2]+dy/d*w)));}}
   let pool=leb;
   if(klug){
     const jagt=leb.filter(s=>s.ziel===j);
@@ -74,7 +86,11 @@ function kpBotHeld(st,j){const da=Object.keys(st.w).filter(i=>i!==j).map(i=>st.w
   const vor=['schmied','eis','kette','schild','laterne'].filter(h=>st.frei.includes(h));return vor.find(h=>!da.includes(h))||vor[0];}
 const KP_BOT_KAUF=['trank','glut','sanduhr','mantel','ring','klinge','fernrohr'];
 // Stufe 4.4 (Zero: Bots zum Händler): mit Markt erst Ring und Laterne, damit der Händler das dritte Teil verbinden kann
-const KP_BOT_KAUF_MARKT=['trank','glut','ring','laterne2','sanduhr','mantel','fernrohr'];
+const KP_BOT_KAUF_MARKT=['trank','glut','ring','laterne2','sanduhr','klinge','amulett','mantel','fernrohr'];
+// was der Bot aus seinem heutigen Angebot will (wechselnde Angebote): das Erste seiner Liste, das ausliegt und noch fehlt.
+// Ohne Glutstein nur Trank und Angriffssachen; liegt nichts davon aus, würfelt er (kpBotWurf) oder steckt sein Gold in Kraft.
+const kpBotWunsch=(st,j)=>{const p=st.w[j],stark=kpHatW(p,'glut');return p.items.length<KP_PLAETZE?KP_BOT_KAUF_MARKT.find(id=>!kpHatW(p,id)&&(stark||id==='trank'||KP_ANGRIFF.includes(id))&&kpImAngebot(st,p,id)):undefined;};
+const kpBotWurf=(st,j)=>{const p=st.w[j];return st.L.markt&&p.wf>0&&p.items.length<KP_PLAETZE&&p.gold>=KP_ITEMS.glut.preis&&(!kpHatW(p,'glut')&&!kpImAngebot(st,p,'glut')||!kpBotWunsch(st,j));};
 const kpHatW=(p,id)=>kpHat(p,id)||(typeof KP_REZEPT_LISTE!=='undefined'&&KP_REZEPT_LISTE.some(r=>kpHat(p,r)&&KP_REZEPTE[r].aus.includes(id)));   // trägt die Wirkung (auch im Rezept)
 const KP_BOT_AUFW=['quelle','kaelte','blitz','haut','leben'];   // Z67: Heldenleben zuletzt (vorn kostete es die Kristall-Abwehr: B-hart 2 × Omega 35 → 2 %)   // wohin ein Bot einzahlt, wenn seine Plätze voll sind
 // Tor-Politik (Z37): 'min' bleibt bei der Mindestzahl; 'meister' öffnet ein Tor mehr, wenn die letzte Welle den Kristall
@@ -83,7 +99,7 @@ const KP_BOT_AUFW=['quelle','kaelte','blitz','haut','leben'];   // Z67: Heldenle
 const KP_MEISTER_STUFE=4,KP_MEISTER_VERLUST=0;   // Verlust: so viel Kristall darf die letzte Welle gekostet haben (16.12., verdeckte Tore)
 // Kaufpolitik des Meisters: die billigste offene Aufwertung (Haut, Kälte, Quelle, Kraft … abwechselnd statt eine nach der anderen)
 // Z67: der Meister lässt Heldenleben aus (schützt Helden, nicht den Kristall)
-function kpBilligsteAufw(st){let b=null,bp=1e9;KP_AUFW_LISTE.forEach(a=>{if(a==='leben')return;const n=st.aufw[a]|0;if(n>=kpAufwMax(a))return;const pr=kpAufwPreis(a,n,st.nSp)-(st.kasse[a]|0);if(pr<bp){bp=pr;b=a;}});return b;}
+function kpBilligsteAufw(st){let b=null,bp=1e9;KP_AUFW_LISTE.forEach(a=>{if(a==='leben')return;const n=st.aufw[a]|0;if(n>=kpAufwMax(a))return;const pr=kpAufwPreis(a,n,st.nW)-(st.kasse[a]|0);if(pr<bp){bp=pr;b=a;}});return b;}
 // Stärken (Stufe 4.1): die billigste nächste Stufe der eigenen Figur (bei gleichem Preis Kraft, Leben, Tempo, Reichweite)
 const KP_BOT_STAERKE=['kraft','leben','tempo','weite'];
 function kpBilligsteStaerke(p){let b=null,bp=1e9;KP_BOT_STAERKE.forEach(id=>{const pr=kpStaerkePreis(p,id);if(pr!=null&&pr<bp){bp=pr;b=id;}});return b;}
@@ -101,15 +117,15 @@ function kpBotAktionen(st,j,klug,stil,cap,plan){
   if(p.fp>0)for(const f of [0,2,1])if(kpLernbar(st,j,f)){out.push(['l',f]);break;}
   // Händler (Probespiel): kaufen, sobald der Bot dort steht und es geht (derselbe Kauf-Wunsch wie ein Kind: {t:'kk',g:ware})
   if(st.L.haendler&&!(plan&&plan.ohneHaendler)&&kpHaendlerKann(st,j))out.push(['k',st.L.haendler.ware]);
-  if(st.L.markt&&!(plan&&plan.ohneHaendler)&&kpMarktNah(st,p)){const r=kpBotMarktWahl(st,j);if(r)out.push(['m',r]);else{const id=kpBotSache(st,j);if(id)out.push(['k',id]);}}
+  if(st.L.markt&&!(plan&&plan.ohneHaendler)&&kpMarktNah(st,p)){const r=kpBotMarktWahl(st,j);if(r)out.push(['m',r]);else if(kpBotWurf(st,j))out.push(['w',1]);else{const id=kpBotSache(st,j);if(id)out.push(['k',id]);}}
   const tor=kpBotTor(st,j,stil,cap);if(tor>=0)out.push(['t',tor]);
   // Kaufen: im Laden der Pause; in Leveln mit Kauf im Lauf (Stufe 4.2) am Kristall, auch mitten in der Welle
   if(st.L.lauf?kpAmKristall(st,p):kpLadenOffen(st)){
-    const id=(st.L.markt?KP_BOT_KAUF_MARKT:KP_BOT_KAUF).find(id=>!kpHatW(p,id)&&p.items.length<KP_PLAETZE);
+    const id=st.L.markt?kpBotWunsch(st,j):KP_BOT_KAUF.find(id=>!kpHatW(p,id)&&p.items.length<KP_PLAETZE);
     if(id&&!st.L.markt&&p.gold>=KP_ITEMS[id].preis)out.push(['k',id]);   // mit Markt spart der Bot für die Sache und geht zum Händler
     else if(!id&&(st.L.lauf||kpAufwOffen(st))){const a=stil==='meister'?kpBilligsteAufw(st):KP_BOT_AUFW.find(a=>(st.aufw[a]|0)<kpAufwMax(a));
       // Sind die Plätze voll: zwei eigene Stärken je Stufe am Kristall, dann wieder die Kasse. Für eine Stärke spart der Bot, bis es reicht.
-      const sid=kpBilligsteStaerke(p),eigen=(p.sk||[]).reduce((x,y)=>x+y,0),kristall=Object.values(st.aufw).reduce((x,y)=>x+y,0);
+      const sid=st.L.markt&&!kpHatW(p,'glut')&&kpStaerke(p,'kraft')<2?'kraft':kpBilligsteStaerke(p),eigen=(p.sk||[]).reduce((x,y)=>x+y,0),kristall=Object.values(st.aufw).reduce((x,y)=>x+y,0);
       if(sid&&(!a||eigen<=2*kristall)){if(p.gold>=kpStaerkePreis(p,sid))out.push(['s',sid]);}
       else if(a&&p.gold>=1)out.push(['a',a]);}}
   if(kpLadenOffen(st)){
@@ -132,6 +148,6 @@ function kpBotAktionen(st,j,klug,stil,cap,plan){
 }
 function kpBotAnwenden(st,j,akt,ev,z){
   akt.forEach(([a,w])=>{if(a==='l')kpLernen(st,j,w);else if(a==='k')kpKauf(st,j,w,ev);else if(a==='b')kpBereit(st,j);
-    else if(a==='a')kpEinzahlen(st,j,w,ev);else if(a==='s')kpStaerkeKauf(st,j,w,ev);else if(a==='m')kpRezeptKauf(st,j,w,ev);else if(a==='t')kpTorOeffnen(st,j,w,ev);else if(a==='f')kpFaehigkeit(st,j,w,ev,z);});
+    else if(a==='a')kpEinzahlen(st,j,w,ev);else if(a==='s')kpStaerkeKauf(st,j,w,ev);else if(a==='m')kpRezeptKauf(st,j,w,ev);else if(a==='w')kpWuerfeln(st,j,ev);else if(a==='t')kpTorOeffnen(st,j,w,ev);else if(a==='f')kpFaehigkeit(st,j,w,ev,z);});
 }
 

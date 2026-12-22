@@ -13,8 +13,8 @@ function kpGegner(st,rnd,tor,i){
   }
   const d=L.wellen[w-1],r=rnd();let k='s1',acc=0,sum=0,mix=d.mix;
   if(d.muster==='phalanx')mix=(i|0)<2?{r:1}:{x:1};
-  if(L.belagerung&&w>=KP_DRUCK_AB&&!d.boss&&d.muster!=='phalanx'&&d.muster!=='sprint'){const n=Math.max(0,(st.nSp||1)-1);mix=Object.assign({},mix,{x:KP_SPUCK_GRUND+KP_SPUCK_JE*n,a:(mix.a||0)+KP_WEICH_JE*n});
-    if(L.stufe==='hart'||L.stufe==='unmoeglich')mix.y=KP_HEIL_GRUND+KP_HEIL_JE*n;}   // Heiler erst ab Hart (Plan Stufe 5)
+  if(L.belagerung&&w>=KP_DRUCK_AB&&!d.boss&&d.muster!=='phalanx'&&d.muster!=='sprint'){const n=Math.max(0,(st.nW||1)-1);mix=Object.assign({},mix,{x:KP_SPUCK_GRUND+KP_SPUCK_JE*n,a:(mix.a||0)+KP_WEICH_JE*n});
+    if(L.stufe==='hart'||L.stufe==='unmoeglich')mix.y=KP_HEIL_GRUND+KP_HEIL_JE*n;const K=kpKlug(st);if(K&&K.mix)Object.assign(mix,K.mix);}   // Heiler erst ab Hart (Plan Stufe 5)
   for(const m of KP_MIX_LISTE)sum+=mix[m]||0;
   for(const m of KP_MIX_LISTE){acc+=(mix[m]||0)/(sum||1);if(r<acc){k=m;break;}}
   const T=KP_HTYPEN[k],[tx,ty]=kpTorP(st,tor),ux=KP_W/2-tx,uy=KP_H/2-ty,ul=Math.hypot(ux,uy)||1;
@@ -24,7 +24,7 @@ function kpGegner(st,rnd,tor,i){
   return kpGegnerTyp(st,k,x,y,tor,v,d.hpW||1);
 }
 function kpGegnerTyp(st,k,x,y,tor,v,hpW){
-  const T=KP_HTYPEN[k],typ=k[0]==='s'?'s':k,hp=Math.max(1,Math.round(T.hp*(st.L.hpF||1)*(hpW||1)*kpLebenSkala(st.nSp,st.L)));
+  const T=KP_HTYPEN[k],typ=k[0]==='s'?'s':k,hp=Math.max(1,Math.round(T.hp*(st.L.hpF||1)*(hpW||1)*kpLebenSkala(st.nW,st.L)));
   const o={x,y,hp,max:hp,v,typ,k,tor,frost:0,eis:0,dps:T.dps*(T.jagd?Math.pow(hpW||1,KP_JAGD_WACHS):1),hw:hpW||1,sw:0,wcd:0};
   if(T.front){o.blick=Math.atan2(KP_H/2-y,KP_W/2-x);o.offen=0;}
   return o;
@@ -32,7 +32,7 @@ function kpGegnerTyp(st,k,x,y,tor,v,hpW){
 function kpBossNeu(st,d,hpW){
   const SD=st.L.stufeDaten,sf=(d.stufeF&&SD&&SD[d.stufeF])||1;   // Phase 3: Spaltermutter auf Hart × KP_W18_HP (Wand Welle 18 zu viert)
   // allein: Lernkarten eigene Stellschraube; Belagerung KP_BOSS_SOLO × Stufe.solo (Unmöglich ohne solo: Z47 Meister allein unverändert)
-  const bs=st.nSp<=1?(st.L.belagerung?KP_BOSS_SOLO*((SD&&SD.solo)||1):KP_BOSS_LK_SOLO):kpBossSkala(st.nSp);
+  const bs=st.nW<=1?(st.L.belagerung?KP_BOSS_SOLO*((SD&&SD.solo)||1):KP_BOSS_LK_SOLO):kpBossSkala(st.nW);
   const tor=st.tore.length?st.tore[(d.tor||0)%st.tore.length]:0,[tx,ty]=kpTorP(st,tor),f=bs*(st.L.hpF||1)*(hpW||1)*sf;
   const ux=KP_W/2-tx,uy=KP_H/2-ty,ul=Math.hypot(ux,uy)||1;
   if(d.glieder){const out=[];
@@ -61,10 +61,16 @@ const kpVorn=(s,p)=>{let a=Math.atan2(p.y-s.y,p.x-s.x)-s.blick;a=Math.atan2(Math
 const kpSchildZu=s=>s.blick!=null&&!(s.offen>0);
 const kpSchildVorn=st=>(st.L.stufeDaten&&st.L.stufeDaten.schildVorn)||0.5;
 function kpTreffer(st,j,s,d,ev,grund){
-  if(s.hp<=0)return;
+  if(s.hp<=0||s.k==='u')return;
+  if(s.k==='n'){kpNestTreffer(st,j,s,d,ev);return;}
+  if(s.k==='c'){if(j!==s.j)return;s.hp-=d;if(s.hp<=0)kpKroneGeben(st,j,ev);return;}   // Abbild am Altar: nur sein Held trifft es
   // CP 1: Rüstung hebt kleine Treffer (Sprünge, Nebentreffer unter 1) nicht mehr auf 1 an; ab 1 wie bisher
   if(grund&&s.k&&KP_HTYPEN[s.k]&&KP_HTYPEN[s.k].ruest)d=Math.max(Math.min(d,1),d-KP_HTYPEN[s.k].ruest);
   if(j!=null&&kpSchildZu(s)&&st.w[j]&&kpVorn(s,st.w[j]))d*=kpSchildVorn(st);
+  {const K=kpKlug(st);if(K&&j!=null&&st.w[j]){const p=st.w[j];
+    if(K.ruecken&&s.blick!=null&&Math.cos(Math.atan2(p.y-s.y,p.x-s.x)-s.blick)<-0.35)d*=K.ruecken;   // Schildschleimi von hinten
+    if(K.deckung&&s.typ!=='b'&&s.typ!=='g'&&s.blick==null)for(const o of st.s)   // ein zugewandtes Schild zwischen Held und Ziel deckt
+      if(o!==s&&o.hp>0&&kpSchildZu(o)&&Math.hypot(o.x-s.x,o.y-s.y)<KP_DECK_WEIT&&(o.x-s.x)*(p.x-s.x)+(o.y-s.y)*(p.y-s.y)>0&&kpVorn(o,p)){d*=K.deckung;break;}}}
   if(s.typ!=='h')for(const o of st.s)if(o!==s&&o.typ==='h'&&o.hp>0&&Math.hypot(o.x-s.x,o.y-s.y)<KP_HTYPEN.h.schutz){d*=0.5;break;}
   s.hp-=d;
   if(s.hp>0)return;
@@ -89,11 +95,12 @@ function kpErfahrung(st,j,xp,ev){const p=st.w[j];if(!p||!p.held)return;
   while(p.stufe<KP_STUFE_MAX&&p.xp>=kpXpFuer(p.stufe+1)){const alt=kpLpMax(p);p.stufe++;p.fp++;p.lp+=kpLpMax(p)-alt;kpKraftPruefen(p);ev.push(['stufe',j,p.stufe]);}}
 // ── Fähigkeiten (Z27: Knopf am Daumen). Ziel: nächster Gegner in KP_ZIEL px (gerichtete Fähigkeiten);
 //    ohne Gegner die Fingerrichtung `z`. Gleiche Regel für Host, Gast, Bot und Simulation.
-function kpNaechster(st,x,y,max){let b=null,bd=max;for(const s of st.s){if(s.hp<=0)continue;const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;b=s;}}return b;}
+function kpNaechster(st,x,y,max){let b=null,bd=max;for(const s of st.s){if(s.hp<=0||s.k==='c'||s.k==='n')continue;const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;b=s;}}return b;}
 // Zielwahl des Grundangriffs (CP 1, P9): ein geschlossenes Schild, das zum Helden zeigt, zählt doppelt so weit.
 //   So zieht ein naher Schildschleimi den Angriff nicht vom freien Gegner ab; steht nur er in Reichweite, trifft der Held ihn.
-function kpZielH(st,p,max){let b=null,bw=Infinity;for(const s of st.s){if(s.hp<=0)continue;const d=Math.hypot(s.x-p.x,s.y-p.y);if(d>=max)continue;
-  const w=kpSchildZu(s)&&kpVorn(s,p)?d*2:d;if(w<bw){bw=w;b=s;}}return b;}
+function kpZielH(st,p,max){let b=null,bw=Infinity;for(const s of st.s){if(s.hp<=0||s.k==='c'&&st.w[s.j]!==p||s.k==='n'&&!(s.wach&&kpNestNah(s,p)))continue;const d=Math.hypot(s.x-p.x,s.y-p.y);if(d>=max)continue;
+  const w=s.k==='n'?1000+d:kpSchildZu(s)&&kpVorn(s,p)?d*2:d;   // Nest nur, wenn sonst nichts in Reichweite ist
+  if(w<bw){bw=w;b=s;}}return b;}
 // Spott (CP 1): der Grundtreffer der Schildträgerin bindet einen Gegner höchstens KP_SPOTT Frames. Folgetreffer verlängern nicht.
 //   Danach ist der Gegner KP_SPOTT_FREI Frames frei, für alle Helden zusammen. Bosse und Glieder wenden sich nicht zu.
 function kpSpott(st,j,s,ev){if(s.hp<=0||s.boss||s.typ==='b'||s.typ==='g'||s.spT>0||s.spFrei>0)return;
@@ -169,7 +176,7 @@ function kpSchrittAlt(st,ein,dt,rnd){
   if(st.pause>0){st.pause-=dt;if(st.pause<=0)ev.push(['welle',st.welle]);return ev;}
   st.spawn-=dt;
   if(st.rest>0&&st.spawn<=0&&st.s.length<KP_MAXGEGNER){st.s.push(kpGegner(st,rnd));st.rest--;
-    st.spawn=Math.max(10,(62-9*Math.min(st.welle,5))/(0.5+0.25*st.nSp));}
+    st.spawn=Math.max(10,(62-9*Math.min(st.welle,5))/(0.5+0.25*st.nW));}
   const bleiben=[];
   for(const s of st.s){
     if(s.typ==null){s.typ='s';s.frost=s.frost||0;}   // von außen gesetzte Gegner (Prüfstand)
@@ -196,6 +203,12 @@ const kpHiebTyp=s=>KP_HTYPEN[s.typ==='b'?'b':s.typ==='g'?'g':s.k]||KP_HTYPEN.s1;
 const kpHiebWeite=s=>KP_WR+kpHiebTyp(s).r+kpHiebDaten(s).r;
 // Füllstand 0…1 (Host aus s.sw, Gast aus der Netzstufe s.swq)
 const kpSwingQ=s=>s.swq!=null?s.swq:s.sw>0?Math.min(1,s.sw/(kpHiebDaten(s).t*KP_HIEB_T)):0;
+// Rückzug (Z123): angeschlagen zum nächsten Heiler, bis es wieder reicht. Rückgabe true = läuft zurück
+function kpRueckzug(st,s,K,heiler,f,dt){
+  const q=s.hp/s.max;if(q>=(s.flieht?KP_RUECK_SATT:K.rueck)){s.flieht=0;return false;}
+  let z=null,bd=KP_RUECK_WEIT;for(const o of heiler){if(o===s||o.hp<=0)continue;const d=Math.hypot(o.x-s.x,o.y-s.y);if(d<bd){bd=d;z=o;}}
+  if(!z){s.flieht=0;return false;}
+  s.flieht=1;if(bd>KP_HTYPEN.y.heilR*0.6)kpBeweg(st,s,(z.x-s.x)/bd*s.v*f*dt,(z.y-s.y)/bd*s.v*f*dt,0);return true;}
 function kpHieb(st,s,T,f,dt,ev,lebt){
   const H=kpHiebDaten(s),weite=KP_WR+T.r+H.r,takt=H.t*KP_HIEB_T;let nah=false;
   for(const j in st.w){const p=st.w[j];if(!lebt(p))continue;const d=Math.hypot(p.x-s.x,p.y-s.y);
@@ -245,14 +258,17 @@ function kpSchrittHeld(st,ein,dt,rnd){
   // Heilquelle wirkt immer (auch in der Pause)
   const qw=kpAufwWert(st,'quelle');
   if(qw)for(const j in st.w){const p=st.w[j];if(lebt(p)&&kpNahK(p,KP_AUFW.quelle.r))p.lp=Math.min(kpLpMax(p),p.lp+qw/60*dt);}
+  if(st.probe){kpProbeSchritt(st,dt,ev,lebt);return ev;}
   if(st.pause>0){
     // Bereit-Gate: haben alle Kinder „bereit“ getippt, geht es nach 2 s weiter
     const ids=Object.keys(st.w);if(ids.length&&ids.every(j=>st.bereit[j]))st.pause=Math.min(st.pause,120);
     st.pause-=dt;if(st.pause<=0){st.bereit={};ev.push(['welle',st.welle]);
       kpWelleStart(st,st.welle);st.kVor=st.k;         // Tore, die in der Pause aufgingen, zählen schon · kVor: Kristall zu Wellenbeginn
+      kpAltarStart(st,ev);kpNesterStart(st,ev);
       const d=!L.wild&&L.wellen[st.welle-1];
       if(d&&d.boss){kpBossNeu(st,d.boss,d.hpW).forEach(b=>st.s.push(b));st.boss=1;ev.push(['boss',d.boss.name||'Boss']);}}
     return ev;}
+  kpAltarSchritt(st,dt,ev,lebt);
   // Nachschub in Trupps, Tor für Tor reihum (jedes Tor gleich viele)
   st.spawn-=dt;const cap=L.maxGegner||KP_MAXGEGNER;
   if(st.rest>0&&st.spawn<=0&&st.s.length<cap){
@@ -263,33 +279,40 @@ function kpSchrittHeld(st,ein,dt,rnd){
     st.rest-=n;
     // Belagerung: die Welle verteilt sich über L.spawnDauer Sekunden, unabhängig von der Spielerzahl
     st.spawn=L.spawnDauer?L.spawnDauer*60/Math.max(1,st.restStart||1)*Math.max(1,n):
-      L.wild||!L.takt?Math.max(10,(62-9*Math.min(st.welle,5))/(0.5+0.25*st.nSp)):L.takt*1.5/(1+0.25*st.nSp)*Math.max(1,n);
+      L.wild||!L.takt?Math.max(10,(62-9*Math.min(st.welle,5))/(0.5+0.25*st.nW)):L.takt*1.5/(1+0.25*st.nW)*Math.max(1,n);
   }
   // Zonen (Eisfeld, Bollwerk) altern
   // Spucker-Kleckse landen: wer noch im Kreis steht, verliert Leben (nicht in der Schonzeit)
   for(const z of st.zonen)if(z[0]==='spuck'&&z[4]-dt<=0)for(const j in st.w){const p=st.w[j];
-    if(lebt(p)&&!(p.unv>0)&&Math.hypot(p.x-z[1],p.y-z[2])<z[3]+KP_WR){const k=z[5]||10;p.lp-=k;p.unv=KP_UNV;ev.push(['hieb',j,z[1],z[2],k]);}}
+    if((z[6]==null||z[6]===j)&&lebt(p)&&!(p.unv>0)&&Math.hypot(p.x-z[1],p.y-z[2])<z[3]+KP_WR){const k=z[5]||10;p.lp-=k;p.unv=KP_UNV;ev.push(['hieb',j,z[1],z[2],k]);}}
   st.zonen=st.zonen.filter(z=>(z[4]-=dt)>0);
   st.neu=st.neu||[];             // Kinder von Teilern/Bossen (auch aus Fähigkeiten zwischen zwei Schritten)
   const kaR=kpAufwWert(st,'kaelte','r'),kaW=kpAufwWert(st,'kaelte');
   // Gegner: Läufer ziehen zum Kristall, Jäger zum nächsten Helden in Reichweite (Z43). Berührung kostet Helden Leben;
   // im Kristall kosten sie Kristall-Leben (nicht im Kristallschild).
-  const bleiben=[];
+  const bleiben=[],K=kpKlug(st),trommler=st.s.filter(s=>s.k==='d'&&s.hp>0&&!(s.eis>0)),heiler=K&&K.rueck?st.s.filter(s=>s.k==='y'&&s.hp>0):[];
+  let beute=null;   // Rudel: der angeschlagenste Held (Lebensanteil unter KP_RUDEL_AB), für alle Jäger derselbe
+  if(K&&K.rudel){let q=KP_RUDEL_AB;for(const j in st.w){const p=st.w[j];if(lebt(p)&&p.lp/kpLpMax(p)<q-1e-9){q=p.lp/kpLpMax(p);beute=j;}}}
   for(const s of st.s){
     if(s.hp<=0)continue;
+    if(s.k==='n'){kpNestSchritt(st,s,dt,ev,lebt);bleiben.push(s);continue;}
+    if(s.k==='c'){kpSpiegelSchritt(st,s,dt,ev);bleiben.push(s);continue;}
     let f=1;if(s.eis>0){s.eis-=dt;f=0;}else if(s.frost>0){s.frost-=dt;f=0.6;}
     for(const z of st.zonen)if(Math.hypot(s.x-z[1],s.y-z[2])<z[3]){if(z[0]==='halt'&&s.typ!=='b')f=0;else if(z[0]==='eis')f=Math.min(f,0.4);}
     if(kaW&&Math.hypot(s.x-KP_W/2,s.y-KP_H/2)<kaR)f*=1-kaW;
     const T=KP_HTYPEN[s.k]||KP_HTYPEN.s1;
+    if(trommler.length&&f>0&&!T.trommel&&s.typ!=='b'&&s.typ!=='g'&&trommler.some(o=>Math.hypot(o.x-s.x,o.y-s.y)<KP_HTYPEN.d.trommel))f*=KP_HTYPEN.d.takt;
+    if(K&&K.boss&&s.typ==='b'&&s.hp<s.max*0.5)f*=KP_BOSS_WUT;
     if(s.wcd>0)s.wcd-=dt;
     if(T.weich&&f>0)kpWeichen(st,s,ev,lebt);
     if(T.heilR&&f>0&&(s.hcd=(s.hcd==null?T.heilTakt*0.5:s.hcd)-dt*f)<=0){s.hcd=T.heilTakt;let n=0;   // Heiler: Nachbarn (und sich selbst) heilen, nicht Bosse
-      for(const o of st.s)if(o.hp>0&&o.hp<o.max&&o.typ!=='b'&&o.typ!=='g'&&(o===s||o.typ!=='y')&&Math.hypot(o.x-s.x,o.y-s.y)<T.heilR){o.hp=Math.min(o.max,o.hp+o.max*T.heilQ);n++;}
+      for(const o of st.s)if(o.hp>0&&o.hp<o.max&&o.typ!=='b'&&o.typ!=='g'&&o.k!=='n'&&(o===s||o.typ!=='y')&&Math.hypot(o.x-s.x,o.y-s.y)<T.heilR){o.hp=Math.min(o.max,o.hp+o.max*T.heilQ);n++;}
       if(n)ev.push(['gheil',Math.round(s.x),Math.round(s.y),T.heilR]);}
     if(s.spFrei>0)s.spFrei-=dt;
     if(s.spT>0){const q=st.w[s.spJ];s.spT-=dt;if(s.spT<=0||!q||!lebt(q)||Math.hypot(q.x-s.x,q.y-s.y)>KP_SPOTT_WEIT)kpSpottEnde(s);}
     let jz=null;
-    if(T.jagd&&!st.ohneJagd){let bd=KP_JAGD;for(const j in st.w){const p=st.w[j];if(!lebt(p))continue;const d=Math.hypot(p.x-s.x,p.y-s.y);if(d<bd){bd=d;jz=j;}}}
+    if(T.jagd&&!st.ohneJagd){let bd=KP_JAGD;for(const j in st.w){const p=st.w[j];if(!lebt(p))continue;const d=Math.hypot(p.x-s.x,p.y-s.y);if(d<bd){bd=d;jz=j;}}
+      if(beute&&lebt(st.w[beute])){const p=st.w[beute];if(Math.hypot(p.x-s.x,p.y-s.y)<KP_JAGD*K.rudel)jz=beute;}}
     if(s.spT>0)jz=s.spJ;
     s.ziel=jz;
     // Spucker (Zero 21.12.: „sollen auch die Spieler abschießen und sich schlau bewegen“): Steht ein Held in T.ziel, nimmt er
@@ -309,6 +332,7 @@ function kpSchrittHeld(st,ein,dt,rnd){
         else{const ex=KP_W/2+(s.x-KP_W/2)/(dK||1)*KP_KR,ey=KP_H/2+(s.y-KP_H/2)/(dK||1)*KP_KR;
           ev.push(['spuck',Math.round(s.x),Math.round(s.y),Math.round(ex),Math.round(ey)]);
           if(!(st.buff.kschild>0)){st.k-=1;ev.push(['kristall',ex,ey,1]);}else ev.push(['schild',ex,ey]);}}}
+    else if(!jz&&heiler.length&&s.k!=='y'&&s.typ!=='b'&&s.typ!=='g'&&kpRueckzug(st,s,K,heiler,f,dt)){}   // Lücke im Druck ist gewollt: er kommt geheilt wieder
     else if(jz){const p=st.w[jz];if(Math.hypot(p.x-s.x,p.y-s.y)>KP_WR+T.r-1){const offen=st.offen||kpSicht(st,s.x,s.y,p.x,p.y);kpZiehen(st,s,p.x,p.y,offen?null:kpHeldFluss(st,jz),s.v*f*dt,offen);}}
     else if(kpKriechen(st,s,s.v*f*dt)){
       const sch=s.klein?KP_TEILBOSS_K:T.k;     // Teilbosse (Spaltermutter, Schattenschleim) kosten weniger als der ganze Boss
@@ -316,6 +340,9 @@ function kpSchrittHeld(st,ein,dt,rnd){
       continue;}
     if(T.front)kpSchildDrehen(st,s,f,dt,lebt);
     kpHieb(st,s,s.typ==='b'||s.typ==='g'?kpHiebTyp(s):T,f,dt,ev,lebt);
+    if(K&&K.boss&&s.typ==='b'&&f>0){const wut=s.hp<s.max*0.5;   // klügere Bosse (Z123): Brocken auf den nächsten Helden, Wut ab der Hälfte
+      if((s.bT=(s.bT==null?K.boss*0.6:s.bT)-dt*(wut?2:1))<=0){let z=null,bd=KP_BOSS_BROCKEN_WEIT;for(const j in st.w){const p=st.w[j];if(!lebt(p))continue;const d=Math.hypot(p.x-s.x,p.y-s.y);if(d<bd){bd=d;z=p;}}
+        s.bT=K.boss*(s.klein?2:1);if(z){const x=Math.round(z.x),y=Math.round(z.y);st.zonen.push(['spuck',x,y,KP_BOSS_BROCKEN_R,55,Math.round(kpLpMax(z)*KP_BOSS_BROCKEN)]);ev.push(['spuck',Math.round(s.x),Math.round(s.y),x,y]);}}}
     if(s.wurf){s.wurfT-=dt;if(s.wurfT<=0){s.wurfT=s.wurf;
       for(let i=0;i<2;i++){const c=kpGegnerTyp(st,s.wurfTyp||'s1',s.x+(i?6:-6),s.y,s.tor,L.tempo+0.1,(L.wellen&&L.wellen[st.welle-1]&&L.wellen[st.welle-1].hpW)||1);st.neu.push(c);}ev.push(['wurf',s.x,s.y]);}}
     bleiben.push(s);}
@@ -339,7 +366,7 @@ function kpSchrittHeld(st,ein,dt,rnd){
     if(!ziel)continue;
     p.angr++;let d=kpSchadenH(st,p);if((kpHat(p,'ring')||kpHat(p,'donner')||kpHat(p,'phoenix'))&&p.angr%4===0)d*=2;   // Donnerklinge trägt Ring und Klinge in sich
     kpTreffer(st,j,ziel,d,ev,1);
-    if(Ga.lang||kpHat(p,'amulett')||kpHat(p,'phoenix'))ziel.frost=Math.max(ziel.frost||0,Ga.lang||60);
+    if(Ga.lang||kpHat(p,'amulett')||kpHat(p,'phoenix')||kpHat(p,'eiswind'))ziel.frost=Math.max(ziel.frost||0,Ga.lang||60);
     // zap mit Nummer n (CP 1): 0 = Hauptziel, 1, 2 … = Neben- und Sprungziele in Trefferfolge
     ev.push(['zap',j,Math.round(ziel.x),Math.round(ziel.y),0]);
     if(Ga.spott)kpSpott(st,j,ziel,ev);
@@ -348,12 +375,17 @@ function kpSchrittHeld(st,ein,dt,rnd){
     if(Ga.flaeche){const F=Ga.flaeche,dz=s=>Math.hypot(s.x-ziel.x,s.y-ziel.y),fr=F.r*kpStaerkeF(p,'weite');   // Reichweite weitet auch die Fläche
       st.s.filter(s=>s.hp>0&&!hit.has(s)&&dz(s)<fr).sort((a,b)=>dz(a)-dz(b)).slice(0,F.n).forEach(s=>{hit.add(s);kpTreffer(st,j,s,d*F.f,ev,1);ev.push(['zap',j,Math.round(s.x),Math.round(s.y),hit.size-1]);});}
     // Sprünge: Kettenkapitän eigene Folge (Sturmklinge macht sie stärker), andere Helden mit Sturmklinge ein Sprung mit halber Kraft
-    const kl=kpHat(p,'klinge')||kpHat(p,'donner'),spr=Ga.sprung?Ga.sprung.map(f=>kl?f+0.2:f):kl?[0.5]:[];let von=ziel;
+    if(kpHat(p,'eiswind')&&p.angr%KP_EISWIND.jede===0){for(const s of st.s)if(s.hp>0&&s!==ziel&&!kpGegnerBoss(s)&&Math.hypot(s.x-ziel.x,s.y-ziel.y)<KP_EISWIND.r){kpTreffer(st,j,s,d*KP_EISWIND.sch,ev,1);s.frost=Math.max(s.frost||0,KP_EISWIND.frost);}
+      ev.push(['eiswelle',Math.round(ziel.x),Math.round(ziel.y),KP_EISWIND.r]);}
+    const kl=kpHat(p,'klinge')||kpHat(p,'donner')||kpHat(p,'eiswind'),spr=Ga.sprung?Ga.sprung.map(f=>kl?f+0.2:f):kl?[0.5]:[];let von=ziel;
     for(const f of spr){let nb=null,nd=60;for(const s of st.s){if(s.hp<=0||hit.has(s))continue;const dd=Math.hypot(s.x-von.x,s.y-von.y);if(dd<nd){nd=dd;nb=s;}}
       if(!nb)break;hit.add(nb);kpTreffer(st,j,nb,d*f,ev,1);ev.push(['zap',j,Math.round(nb.x),Math.round(nb.y),hit.size-1]);von=nb;}
     if(Ga.heil&&(p.heilN=(p.heilN|0)+1)%Ga.heil.jede===0)kpHeilGrund(st,j,p,Ga.heil,ev);
-    p.acool=Ga.cd/(p.glueh>0?2:1);
+    p.acool=Ga.cd/(p.glueh>0?2:1)*(st.s.some(s=>s.k==='w'&&s.hp>0&&!(s.eis>0)&&Math.hypot(s.x-p.x,s.y-p.y)<KP_HTYPEN.w.fluch)?KP_HTYPEN.w.lahm:1);   // Hexer
   }
+  if((st.aufw.kaelte|0)>=KP_EISWELLE.ab&&(st.ewT=(st.ewT==null?KP_EISWELLE.takt:st.ewT)-dt)<=0){st.ewT=KP_EISWELLE.takt;const r=kaR+KP_EISWELLE.weit;
+    for(const s of st.s)if(s.hp>0&&s.k!=='c'&&s.k!=='n'&&Math.hypot(s.x-KP_W/2,s.y-KP_H/2)<r){if(kpGegnerBoss(s))s.frost=Math.max(s.frost||0,90);else s.eis=Math.max(s.eis||0,KP_EISWELLE.eis);}
+    ev.push(['eiswelle',KP_W/2,KP_H/2,r]);}
   // Kristallblitz (Aufwertung): trifft im Takt den nächsten Gegner im Wirkkreis; Schaden wächst mit den Wellen
   const bw=kpAufwWert(st,'blitz');
   if(bw&&(st.kbT-=dt)<=0){st.kbT=KP_AUFW.blitz.takt;const s=kpNaechster(st,KP_W/2,KP_H/2,KP_AUFW.blitz.r);
@@ -361,14 +393,16 @@ function kpSchrittHeld(st,ein,dt,rnd){
   st.s=st.s.filter(s=>s.hp>0).concat(st.neu);st.neu=[];
   st.boss=st.s.some(s=>s.boss)?1:0;
   if(st.k<=0){st.k=0;ev.push(['verloren']);return ev;}
-  if(st.rest<=0&&!st.s.length){
+  if(st.rest<=0&&(!st.s.length||kpNurNester(st))){st.s=[];
     if(st.welle>=N){st.welle++;ev.push(['gewonnen']);}
     else{const d=!L.wild&&L.wellen[st.welle-1];
       st.kVerlust=Math.max(0,(st.kVor==null?st.k:st.kVor)-st.k);
       if(L.torWahl&&KP_TOR_ZOLL)for(const j in st.w)if(st.w[j].held)st.w[j].gold+=KP_TOR_ZOLL*Math.max(0,kpTorZaehlt(st)-st.torMin)*st.welle;   // Torzoll (Versuch)
-      kpToreWuerfeln(st,kpTorZahl(st,st.welle+1));kpZangeLage(st,st.welle+1);   // neue Lage: steht die ganze Pause über fest (Ankündigung)
+      const minus=st.torMinus|0,soll=kpTorZahl(st,st.welle+1)+minus;st.torMinus=Math.min(st.torZu|0,Math.max(0,soll-KP_NEST.torMin));st.torZu=0;   // Nester: zerstörte schließen ein Tor der nächsten Welle
+      kpToreWuerfeln(st,soll-st.torMinus);kpZangeLage(st,st.welle+1);   // neue Lage: steht die ganze Pause über fest (Ankündigung)
       st.welle++;kpWelleStart(st,st.welle);st.pause=L.lauf?(d&&d.boss?KP_UEBERGANG_BOSS:KP_UEBERGANG):(d&&d.pause)||L.pause||KP_PAUSE;st.bereit={};
-      ev.push(['geschafft',st.welle-1]);
+      ev.push(['geschafft',st.welle-1]);st.al=null;for(const j in st.w)kpAngebotNeu(st,j);   // neue Angebote beim Händler
+      if(L.wachsen&&st.welle-1===KP_PROBE.nach)kpProbeStart(st,ev);
       if(L.haendler&&(st.welle===L.haendler.ab+1||st.welle===L.haendler.bis+1))ev.push(['haendler',st.welle===L.haendler.ab+1?1:0]);}   // Probespiel: Händler kommt oder geht
   }
   return ev;

@@ -1,21 +1,22 @@
 /* ═ Kristallwacht · Netz (Datei 6 von 8, Reihenfolge in build.py JS_ORDER). Packen und Entpacken der Gegner für den schnellen Kanal.
    Rein: kein DOM, kein Netz, kein Spielzustand außerhalb von st. Node-Proben lesen alle Teile über _tests/_koop_quelle.js. */
 // Netz-Kürzel: Gegnerart als Zahl
-const KP_ART=['s1','s2','s3','f','p','t','h','g','b','j','a'];
+const KP_ART=['s1','s2','s3','f','p','t','h','g','b','j','a','c','u','n'];   // c Abbild, u Riese, n Nest: reisen genau in sb wie Bosse
 // CP 1 (Fassungsschnitt v16.69): normale Gegner packen über eine eigene Artliste ohne Boss und Glied (die reisen genau in sb,
 //   über KP_ART). Mit 10 Arten: Höchstwert 64,9 Mio < 93^4 = 74,8 Mio (Test: _tests/koop_cp1_test.js P11).
 // Stufe 4.4: Spucker x als elfte Art. Höchstwert ((351·512+511)·33+32)·6+5)·2+1 = 71.368.703 < 93^4 = 74.805.201 (Codex, Zweitprüfung)
 // Stufe 5 (Zero 21.12.: Heiler und wachsende Karte): zwölfte Art y und Lage auf 2 px (Vorschlag Codex). Der Kristall bleibt bei
 // (240,160), die Welt wächst bis [-180,660] × [-120,440] (KP_RAND); mit 16 px Rand: x -196…676, y -136…456.
 // (295·436+435)·36+35 = 4.646.015 → ·6+5 → ·2+1 = 55.752.191 < 93^4 = 74.805.201
-const KP_ART_N=['s1','s2','s3','f','p','t','h','j','a','r','x','y'],KP_ART_PACK=KP_ART_N,KP_PACK_X=436,KP_PACK_Y=296,KP_PACK_DX=196,KP_PACK_DY=136;
+// Z123 (Format 9): Trommler d und Hexer w. (295·436+435)·42+41 → ·6+5 → ·2+1 = 65.044.223 < 93^4
+const KP_ART_N=['s1','s2','s3','f','p','t','h','j','a','r','x','y','d','w'],KP_ART_PACK=KP_ART_N,KP_PACK_X=436,KP_PACK_Y=296,KP_PACK_DX=196,KP_PACK_DY=136;
 const kpArt=s=>s.typ==='b'?'b':s.typ==='g'?'g':s.k||('s'+Math.min(3,s.max||1));
 // Gegner verdichtet (Antigravity T2, 16.12.): Der Zustand reist ungesichert über den schnellen Kanal; über ~1200 B zerlegt
 // SCTP ihn, und ein verlorenes Stück kostet den ganzen Schnappschuss. Je normalem Gegner 4 Zeichen aus einem JSON-sicheren
 // Alphabet (93 Zeichen, ohne " und \): Lage auf 1 px (−16 … 495 × −16 … 335), Art × Eis/Frost, Leben in 6 Stufen, Bit „Balken“
 // (Leben über 4 wie bisher). Bosse und Glieder reisen genau (wenige, großer Balken).
 const KP_Z93=(()=>{let s='';for(let c=32;c<127;c++)if(c!==34&&c!==92)s+=String.fromCharCode(c);return s;})();
-const kpGegnerBoss=s=>s.typ==='b'||s.typ==='g';
+const kpGegnerBoss=s=>s.typ==='b'||s.typ==='g'||s.typ==='c'||s.typ==='u'||s.typ==='n';
 function kpGegnerPacken(liste){let out='';
   for(const s of liste){if(kpGegnerBoss(s))continue;
     const x=Math.max(0,Math.min(KP_PACK_X-1,Math.round((s.x+KP_PACK_DX)/2))),y=Math.max(0,Math.min(KP_PACK_Y-1,Math.round((s.y+KP_PACK_DY)/2)));
@@ -47,4 +48,4 @@ function kpGegnerEntpacken(t){const out=[];
     out.push({x,y,hp:gross?hq:1,max:gross?5:1,k,typ:k[0]==='s'?'s':k,eis:z===2?1:0,frost:z===1?1:0,boss:false});}
   return out;}
 // flüchtige Ereignisse: reisen mit dem schnellen Zustand (Kommentar vor der Zeile: die Sim schneidet vor gKoop ab)
-const kpFlink=e=>e[0]==='zap'||e[0]==='hieb'||e[0]==='weicht'||e[0]==='heil'||e[0]==='spott'||e[0]==='spuck'||e[0]==='gheil';
+const kpFlink=e=>e[0]==='zap'||e[0]==='hieb'||e[0]==='weicht'||e[0]==='heil'||e[0]==='spott'||e[0]==='spuck'||e[0]==='gheil'||e[0]==='eiswelle';

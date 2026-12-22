@@ -1,8 +1,8 @@
 /* Werft-Arena · PWA-Hülle (Prototyp, Gewerk pwa, 15.12.2026)
    1. Service Worker registrieren, Update im Hintergrund prüfen, übernommen erst mit „Aktualisieren“ (Muster Kladde
       js/kern/update.mjs und ansichten/banner.mjs: „Neues Update verfügbar.“).
-   2. Vollständigkeit sichtbar prüfen: jede Datei der Soll-Liste muss im freigegebenen Cache liegen, und keine
-      Datei darf beim Laden fehlen. Sonst ein Hinweis oben, nie still grün (Prüfpunkt G1).
+   2. Vollständigkeit sichtbar prüfen: jede Datei der Soll-Liste muss im freigegebenen Cache liegen (Ladefehler beim
+      Start behandelt frueh.js). Sonst ein Hinweis, nie still grün (Prüfpunkt G1).
    Steht in einer eigenen Datei, damit arena_src unberührt bleibt. */
 (function () {
   const diag = (window.__pwa = { sw: null, cache: null, frei: null, neu: null, fehlt: [], ladefehler: [],
@@ -15,15 +15,8 @@
     return b;
   }
 
-  // Ladefehler einer Skript-, Stil- oder Bilddatei: erfasst ab dem ersten Skript (pwa/frueh.js), hier angezeigt
+  // Ladefehler beim Start: Erfassen, Neuladen und Hinweis macht frueh.js, hier nur für die Diagnose
   diag.ladefehler = window.__pwaLade || [];
-  window.__pwaLadeMelden = () => {
-    if (!diag.ladefehler.length) return;
-    hinweis('pwa-voll', '⚠ Die App ist nicht vollständig geladen: <b>' + diag.ladefehler.length +
-      '</b> Datei(en) fehlen (' + diag.ladefehler.map((x) => x.split('/').pop().split('?')[0]).join(', ') +
-      '). Mit Internet neu öffnen.', 'rot');
-  };
-  if (document.body) window.__pwaLadeMelden(); else document.addEventListener('DOMContentLoaded', window.__pwaLadeMelden);
 
   if (!('serviceWorker' in navigator)) { diag.sw = 'fehlt'; return; }
 

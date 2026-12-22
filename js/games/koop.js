@@ -18,7 +18,7 @@ const gKoop={
     const L=KP_LEVEL[this.lv];
     this.st=kpNeu(this.kinder(),L);   // alle Helden frei (Kapitel I und II entfernt, Zero 21.12.)this.ein={};
     if(!isHost&&!L.wild)this.st.tore=[];                // Gast: die Torlage kommt vom Host (erster Zustand), vorher keine eigene zeigen
-    this.mein={z:null,r:null};this.letzteR=null;if(this.stick)this.stick.reset();kpJp.ein('links');this.tasten.clear();this.ladenReiter='held';this.over=false;this.lauf=false;this.zaps=[];this.fx=[];
+    this.mein={z:null,r:null};this.letzteR=null;if(this.stick)this.stick.reset();kpJp.ein('links');this.tasten.clear();this.ladenReiter='held';this.over=false;this.lauf=false;this.nestGesagt=0;this.nestOrte=[];this.zaps=[];this.fx=[];
     this.wahlKey='';this.knopfKey='';this.standKey='';this.ladenZu=!L.torWahl;Saft.reset();
     // Stufe 4.2: Karten am Kristall, vor der ersten Welle offen (dort wählt das Team die Tore)
     this.leisteAuf=!!L.lauf;this.marktReiter='sachen';this.leisteReiter=L.torWahl?'tore':'staerken';this.leisteBau='';this.leisteKey='';this._kaufNah=false;this.bereitW=0;this.leisteT=0;this.leisteArm=null;this.leisteZeiger=null;
@@ -52,7 +52,8 @@ const gKoop={
     this.lastPub=performance.now();const st=this.st,w={};
     for(const j in st.w){const p=st.w[j];
       w[j]=[Math.round(p.x),Math.round(p.y),p.held?KP_HELDEN_LISTE.indexOf(p.held):-1,Math.ceil(p.lp),kpLpMax(p),p.stufe,Math.ceil(p.tot/60),p.pkt,
-        Math.floor(p.xp),p.fp,Math.floor(p.gold),p.rang.join(''),p.cd.map(c=>Math.ceil(c/6)).join(','),p.items.map(id=>String.fromCharCode(97+KP_ITEM_PACK.indexOf(id))).join(''),p.trank,p.kraft,p.glueh>0?1:0,p.schutzW===st.welle?1:0,(p.sk||[]).join('')];}
+        Math.floor(p.xp),p.fp,Math.floor(p.gold),p.rang.join(''),p.cd.map(c=>Math.ceil(c/6)).join(','),p.items.map(id=>String.fromCharCode(97+KP_ITEM_PACK.indexOf(id))).join(''),p.trank,p.kraft,p.glueh>0?1:0,p.schutzW===st.welle?1:0,(p.sk||[]).join(''),p.krone?1:undefined,
+        st.L.markt&&p.an?(p.wf|0)+p.an.map(id=>String.fromCharCode(97+KP_ITEM_PACK.indexOf(id))).join(''):undefined];}
     const b=st.buff;
     const fest=ev?ev.filter(e=>!kpFlink(e)):[],zaps=ev?ev.filter(kpFlink):[];
     // v16.44: Ereignisse zuverlässig (Treffer, Welle, gewonnen/verloren …), Zustand schnell. Beim Schluss
@@ -63,7 +64,8 @@ const gKoop={
       k:st.k,km:st.kMax,welle:st.welle,p:Math.ceil(st.pause/60),ph:st.phase==='held'?1:0,ber:Object.keys(st.bereit),
       z:st.zonen.map(z=>[z[0],Math.round(z[1]),Math.round(z[2]),z[3]]),bf:[b.kschild>0?1:0,b.gold>0?1:0,b.leucht>0?1:0],
       to:st.tore,au:st.aufw,ka:st.kasse,ev:zaps.length?zaps:undefined,
-      n:st.nSp,tn:st.torNeu||undefined});   // Stufe 4.2: Spielerzahl (Kassenpreis) und Tore aus dieser Welle; ältere Gäste lesen beides nicht
+      n:st.nSp,tn:st.torNeu||undefined,
+      al:st.al?[Math.round(st.al.x),Math.round(st.al.y),st.al.z,Math.ceil(st.al.t/60),st.al.j?Object.keys(st.w).indexOf(st.al.j):-1]:undefined,pr:st.probe?Math.max(1,Math.ceil(st.probe.t/60)):undefined});   // Stufe 4.2: Spielerzahl (Kassenpreis) und Tore aus dieser Welle; ältere Gäste lesen beides nicht
     if(schluss)rtSend({t:'ke',ev:fest});
   },
   // Ziel gerichteter Fähigkeiten (Sprung): hat der Daumen den Stick kurz vor dem Tippen losgelassen, gilt die
@@ -78,13 +80,13 @@ const gKoop={
       else if(art==='x')ok=kpVerkauf(st,myJid,wert);else if(art==='b')ok=kpBereit(st,myJid);
       else if(art==='t')ok=kpTorOeffnen(st,myJid,wert,ev);else if(art==='a')ok=kpEinzahlen(st,myJid,wert,ev);
       else if(art==='s')ok=kpStaerkeKauf(st,myJid,wert,ev);
-      else if(art==='m')ok=kpRezeptKauf(st,myJid,wert,ev);
+      else if(art==='m')ok=kpRezeptKauf(st,myJid,wert,ev);else if(art==='w')ok=kpWuerfeln(st,myJid,ev);
       else if(art==='g')ok=kpGeben(st,myJid,wert[0],wert[1],ev);
       if(ok){this.ereignisse(ev);this.senden(ev);this.stand();this.wahlZeigen();this.knoepfe();}
       else if(art==='k'||art==='a'||art==='s'||art==='g'||art==='t'||art==='m')toast('Das geht gerade nicht.');
       return;}
     rtSend(art==='h'?{t:'kh',h:wert}:art==='f'?{t:'kf',f:wert,z:kpZielAus(st.w[myJid],this.zielEin())}:art==='l'?{t:'kl',f:wert}:
-      art==='k'?{t:'kk',g:wert}:art==='x'?{t:'kx',i:wert}:art==='t'?{t:'kt',i:wert}:art==='a'?{t:'ka',a:wert}:art==='s'?{t:'kv',a:wert}:art==='m'?{t:'km',r:wert}:
+      art==='k'?{t:'kk',g:wert}:art==='x'?{t:'kx',i:wert}:art==='t'?{t:'kt',i:wert}:art==='a'?{t:'ka',a:wert}:art==='s'?{t:'kv',a:wert}:art==='m'?{t:'km',r:wert}:art==='w'?{t:'kw'}:
       art==='g'?{t:'kg',an:wert[0],m:wert[1]}:{t:'kb'});
   },
   onRt(from,d){
@@ -101,6 +103,7 @@ const gKoop={
       else if(d.t==='ka')ok=kpEinzahlen(st,from,String(d.a),ev);
       else if(d.t==='kv')ok=kpStaerkeKauf(st,from,String(d.a),ev);
       else if(d.t==='km')ok=kpRezeptKauf(st,from,String(d.r),ev);
+      else if(d.t==='kw')ok=kpWuerfeln(st,from,ev);
       else if(d.t==='kg')ok=kpGeben(st,from,String(d.an),d.m,ev);     // Geber ist immer der Absender (from)
       if(ok){this.ereignisse(ev);this.senden(ev);this.stand();this.wahlZeigen();}
       return;}
@@ -109,8 +112,8 @@ const gKoop={
       if(d.lv!=null&&d.lv!==this.lv&&KP_LEVEL[d.lv]){clog('koop: Level vom Host übernommen',this.lv,'→',d.lv);
         this.lv=d.lv;levelNr=d.lv;const alt=this.st;this.st=kpNeu(Object.keys(alt.w),KP_LEVEL[d.lv]);}
       const st=this.st;
-      for(const j in d.w){const q=st.w[j]||(st.w[j]=kpHeldNeu(st,0,0));const a=d.w[j];let h,r,cd,it,sk;
-        [q.zx,q.zy,h,q.lp,q.lpm,q.stufe,q.totS,q.pkt,q.xp,q.fp,q.gold,r,cd,it,q.trank,q.kraft,q.glueh,q.schutz,sk]=a;q.sk=String(sk||'').split('').map(Number);
+      for(const j in d.w){const q=st.w[j]||(st.w[j]=kpHeldNeu(st,0,0));const a=d.w[j];let h,r,cd,it,sk,kr,an;
+        [q.zx,q.zy,h,q.lp,q.lpm,q.stufe,q.totS,q.pkt,q.xp,q.fp,q.gold,r,cd,it,q.trank,q.kraft,q.glueh,q.schutz,sk,kr,an]=a;q.krone=kr?1:0;if(an){q.wf=+an[0];q.an=[...an.slice(1)].map(c=>KP_ITEM_PACK[c.charCodeAt(0)-97]);}q.sk=String(sk||'').split('').map(Number);
         q.held=h>=0?KP_HELDEN_LISTE[h]:null;q.rang=String(r).split('').map(Number);q.cd=String(cd).split(',').map(c=>(+c||0)*6);
         q.items=it?(String(it).includes(',')||String(it).length>KP_PLAETZE?String(it).split(','):String(it).split('').map(c=>KP_ITEM_PACK[c.charCodeAt(0)-97]).filter(Boolean)):[];q.tot=q.totS*60;if(q.x==null||!q.x){q.x=q.zx;q.y=q.zy;}}
       for(const j in st.w)if(!d.w[j])delete st.w[j];
@@ -119,9 +122,10 @@ const gKoop={
       if(typeof d.sn==='string'){const nor=kpGegnerEntpacken(d.sn);kpSwingEntpacken(nor,d.sw);kpSchildEntpacken(nor,d.rs);kpSpottEntpacken(Object.keys(d.w||{}),nor,d.sp);st.s=nor.concat((d.sb||[]).map(genau));}
       else if(typeof d.s==='string')st.s=(d.sb||[]).map(genau);else st.s=(d.s||[]).map(genau);
       st.k=d.k;st.kMax=d.km;st.welle=d.welle;kpRandPruefen(st);if(d.to)st.tore=d.to;st.aufw=d.au||{};st.kasse=d.ka||{};st.pause=d.p*60;st.phase=d.ph?'held':'spiel';
-      if(d.n>0)st.nSp=d.n|0;st.torNeu=d.tn|0;            // Stufe 4.2: der Gast rechnet Kassenpreis und Beute wie der Gastgeber
+      if(d.n>0){st.nSp=d.n|0;if(!st.L.belagerung)st.nW=st.nSp;}st.torNeu=d.tn|0;            // Stufe 4.2: der Gast rechnet Kassenpreis und Beute wie der Gastgeber
       st.bereit={};(d.ber||[]).forEach(j=>st.bereit[j]=1);
       st.zonen=(d.z||[]).map(z=>[z[0],z[1],z[2],z[3],1]);st.buff={kschild:d.bf[0],gold:d.bf[1],leucht:d.bf[2]};
+      st.al=d.al?{x:d.al[0],y:d.al[1],z:d.al[2],t:d.al[3]*60,j:Object.keys(d.w)[d.al[4]]||null}:null;st.probe=d.pr?{t:d.pr*60}:null;   // Prüfungen (koop_altar.js)
       this.wahlZeigen();
       if(d.ev)this.keEreignisse(d.ev);                   // heute nur Zaps; ältere Hosts schickten alles hier
       if(!this.lauf)this.lauf=true;
@@ -129,6 +133,8 @@ const gKoop={
     }
     if(d.t==='ke'&&this.st)this.keEreignisse(d.ev||[]);
   },
+  // Offene Nester merkt sich jedes Gerät am Ort (das Paket trägt nur Leben und Ring)
+  nestAuf(nx,ny){(this.nestOrte=this.nestOrte||[]).push([nx,ny,this.st&&this.st.welle]);},
   keEreignisse(ev){                                      // Gast: Ereignisse anwenden, Ende erkennen
     this.ereignisse(ev);
     if(ev.some(e=>e[0]==='gewonnen'||e[0]==='verloren'))this.ende(ev.some(e=>e[0]==='gewonnen'));
@@ -189,16 +195,16 @@ const gKoop={
         KP_STAERKEN_LISTE.map(id=>{const S=KP_STAERKEN[id],n=kpStaerke(ich,id),max=S.preis.length,preis=kpStaerkePreis(ich,id),fertig=preis==null,geht=!fertig&&gold>=preis;
           return '<button type="button" class="kpl-ware'+(geht?'':' aus')+'" data-s="'+id+'"'+(geht?'':' aria-disabled="true"')+'><span class="kpl-em">'+kpKw('staerke',id,S.em)+'</span><span class="kpl-txt"><b>'+S.name+': '+'●'.repeat(n)+'○'.repeat(max-n)+'</b><small>'+S.txt+'</small></span><span class="kpl-preis">'+(fertig?'✓':preis)+'</span></button>';}).join('')+'</div>';
       else if(R==='kristall')inhalt='<div class="kpw-unter">Alle zahlen in eine Kasse. Ein Tipp zahlt dein Gold ein, bis die Stufe bezahlt ist.</div><div class="kpl-gitter">'+
-        KP_AUFW_LISTE.map(id=>{const A=KP_AUFW[id],n=st.aufw[id]|0,max=kpAufwMax(id),fertig=n>=max,preis=fertig?0:kpAufwPreis(id,n,st.nSp),drin=st.kasse[id]|0;
+        KP_AUFW_LISTE.map(id=>{const A=KP_AUFW[id],n=st.aufw[id]|0,max=kpAufwMax(id),fertig=n>=max,preis=fertig?0:kpAufwPreis(id,n,st.nW),drin=st.kasse[id]|0;
           const geht=!fertig&&gold>0;
           return '<button type="button" class="kpl-ware'+(geht?'':' aus')+'" data-a="'+id+'"'+(geht?'':' aria-disabled="true"')+'><span class="kpl-em">'+kpKw('aufw',id,A.em)+'</span><span class="kpl-txt"><b>'+A.name+': '+(A.wieder?'Stufe '+n:'●'.repeat(n)+'○'.repeat(max-n))+'</b><small>'+A.txt+'</small></span><span class="kpl-preis">'+(fertig?'✓':drin+' / '+preis)+'</span></button>';}).join('')+'</div>';
-      else if(R==='tore'){const extra=Math.max(0,st.tore.length-st.torMin),geht=st.tore.length<KP_TOR_MAX;
+      else if(R==='tore'){const extra=Math.max(0,st.tore.length-st.torMin);
         // Zero 16.12.: die Spieler wählen die Anzahl, die Lage würfelt sich jede Welle neu (Karte zeigt die Lage dieser Welle)
         // Zero 16.12.: wo die Tore liegen, sieht niemand; gewählt wird nur die Anzahl
         inhalt='<div class="kpw-unter">Jedes Tor bringt gleich viele Gegner. Jedes Tor über '+st.torMin+' gibt allen +'+Math.round(KP_TOR_BONUS*100)+' % Gold und Erfahrung. Woher sie kommen, weiß niemand.</div>'+
-          '<div class="kpt-zahl" aria-label="offene Tore">'+'🚪'.repeat(st.tore.length)+'</div>'+
-          '<button type="button" class="kpt-mehr'+(geht?'':' aus')+'" data-t="1"'+(geht?'':' aria-disabled="true"')+'>🚪 Ein Tor mehr</button>'+
-          '<div class="kpw-unter">Offen: <b>'+st.tore.length+'</b> von '+KP_TOR_MAX+'. Beute +'+Math.round(KP_TOR_BONUS*100*extra)+' %</div>';}
+          '<div class="kpt-zahl" aria-label="offene Tore">'+(st.tore.length>8?'🚪 × '+st.tore.length:'🚪'.repeat(st.tore.length))+'</div>'+
+          '<button type="button" class="kpt-mehr" data-t="1">🚪 Ein Tor mehr</button>'+
+          '<div class="kpw-unter">Offen: <b>'+st.tore.length+'</b>. Beute +'+Math.round(KP_TOR_BONUS*100*extra)+' %</div>';}
       else if(R==='geben')inhalt='<div class="kpw-unter">Gold geben geht nur jetzt in der Pause</div><div class="kpg-liste">'+andere.map(j=>{const q=st.w[j],H=KP_HELDEN[q.held];
           return '<div class="kpg-zeile"><span class="cd" style="background:'+colorOf(j)+'"></span><b>'+kpKw('held',q.held,H.em)+' '+esc(nameOf(j))+'</b><span class="kpl-gold">🪙 '+Math.floor(q.gold)+'</span>'+
             [25,100].map(m=>'<button type="button" class="kpg-gib'+(gold>=m?'':' aus')+'" data-g="'+j+'" data-m="'+m+'"'+(gold>=m?'':' aria-disabled="true"')+'>+'+m+'</button>').join('')+'</div>';}).join('')+'</div>';
@@ -240,6 +246,20 @@ const gKoop={
         if(st&&st.L.belagerung){if(this.rekVor==null)this.rekVor=kampagneRekordLesen('welle_'+st.L.stufe,'koop');kampagneRekord('welle_'+st.L.stufe,e[1]+1);}
         clog('koop welle',e[1]+1,'von',st?kpWellenZahl(st.L):'?');
         Klang.punkt();if(soloMitBot())BotFig.reagiere('jubel',2000);toast('🌊 Welle '+e[1]+' geschafft!'+(st&&st.L.laden&&!st.L.lauf?' Der Laden ist offen.':''));this.ladenZu=false;neu=true;}
+      if(e[0]==='eiswelle')(this.eisWellen=this.eisWellen||[]).push({x:e[1],y:e[2],r:e[3],t:performance.now()});
+      if(e[0]==='wuerfel'&&e[1]===myJid)Klang.tipp();
+      if(e[0]==='nest'){if(e[1]===1){if(!this.nestGesagt){this.nestGesagt=1;toast('Vor einem Tor wächst ein Nest. Stell dich davor, wenn du dich traust!');}}
+        else if(e[1]===2){this.nestAuf(e[2],e[3]);Klang.countdown(true);Saft.schuettel(4);toast('Das Nest ist offen! Wächter kommen.');}
+        else{neu=true;Klang.probe('aufwertung')||Klang.punkt();Saft.funken(e[2],e[3],'#ff9a8a',24,2.6,24);toast('Nest zerstört! Dieses Tor ist zu. '+KP_NEST.gold+' Gold für alle.');}}
+      if(e[0]==='altar')toast('Ein goldener Altar leuchtet am Rand. Wer wagt sich hin?');
+      if(e[0]==='spiegel'){neu=true;const ich=e[1]===myJid,wer=esc(nameOf(e[1]));
+        if(e[2]==='da'){Klang.countdown(true);toast(ich?'Du kämpfst gegen dein eigenes Abbild!':wer+' kämpft am Altar.');}
+        else if(e[2]==='weg')toast(ich?'Dein Abbild verschwindet. Versuch es am nächsten Altar.':'Das Abbild am Altar ist fort.');}
+      if(e[0]==='krone'){neu=true;Klang.probe('aufwertung')||Klang.punkt();const p=st&&st.w[e[1]];if(p&&p.x!=null)Saft.funken(p.x,p.y,'#ffd84a',26,3,26);
+        toast(e[1]===myJid?'👑 Du hast dich selbst besiegt! Die Siegerkrone macht dich stärker.':'👑 '+esc(nameOf(e[1]))+' trägt jetzt die Siegerkrone!');}
+      if(e[0]==='probe'){neu=true;if(e[1]===1){Klang.countdown(true);Saft.schuettel(8);toast('Ein Riese! Ihr könnt ihn nicht besiegen. Lauft und haltet durch!');}
+        else{Klang.punkt();toast(e[1]===2?'Geschafft! '+e[2]+(e[2]===1?' Held steht':' Helden stehen')+' noch. Gold für alle!':'Der Riese zieht weiter. Es geht weiter!');}}
+      if(e[0]==='pfall'){neu=true;Saft.funken(e[2],e[3],'#ff8a8a',12,2,20);if(e[1]===myJid)toast('Du ruhst dich aus. Feuere die anderen an!');}
       if(e[0]==='boss'){Klang.countdown(true);Saft.schuettel(5);toast('👑 '+e[1]+' kommt!');}
       if(e[0]==='teilt')toast('💥 Er teilt sich!');
       if(e[0]==='tor'){neu=true;Klang.probe('tor_auf')||Klang.countdown(true);   // Ton Phase 4 (Medienwerkstatt)
@@ -255,7 +275,7 @@ const gKoop={
       if(e[0]==='haendler'){neu=true;const H=st&&st.L.haendler;if(H)Saft.funken(H.x,H.y,'#ffd84a',e[1]?16:8,2,18);if(e[1])Klang.punkt();
         toast(e[1]?'Ein Händler ist da.':'Der Händler zieht weiter.');}
       if(e[0]==='kauf'){neu=true;const p=st&&st.w[e[1]];if(p&&p.x!=null)Saft.funken(p.x,p.y,'#ffd84a',18,2.4,22);(this.kaeufe=this.kaeufe||[]).push({j:e[1],t:performance.now()});
-        const was=e[2]==='donner'?'die Donnerklinge':e[2]==='phoenix'?'den Phönixschutz':'den Donnerkern';
+        const was=e[2]==='donner'?'die Donnerklinge':e[2]==='phoenix'?'den Phönixschutz':e[2]==='eiswind'?'den Eiswind-Bogen':'den Donnerkern';
         if(e[1]===myJid){Klang.punkt();toast('Du hast '+was+'!');}else toast(esc(nameOf(e[1]))+' hat '+was+'.');}
       if(e[0]==='stufe'){neu=true;this.stufeAuf(e[1],e[2]);}   // CP 0: Lichtimpuls am Helden, eine Meldung je Bündel (stufeAuf)
       if(e[0]==='faellt'){neu=true;Saft.funken(e[2],e[3],'#ff8a8a',12,2,20);if(e[1]===myJid)toast('💫 Dein Held ist erschöpft. In 20 s ist er zurück am Kristall.');}
@@ -411,16 +431,19 @@ const gKoop={
       K=KP_STAERKEN_LISTE.map(id=>{const S=KP_STAERKEN[id],n=kpStaerke(ich,id),max=S.preis.length,preis=kpStaerkePreis(ich,id),fertig=preis==null;
         return ['s:'+id,kpKw('staerke',id,S.em),S.name,'●'.repeat(n)+'○'.repeat(max-n),fertig?'✓':String(preis),!fertig&&gold>=preis,fertig?ganz:arm0,'',S.txt];});}
     else if(R==='kristall'){info='Alle zahlen in eine Kasse. Ein Tipp zahlt dein Gold ein.';
-      K=KP_AUFW_LISTE.map(id=>{const A=KP_AUFW[id],n=st.aufw[id]|0,max=kpAufwMax(id),fertig=n>=max,preis=fertig?0:kpAufwPreis(id,n,st.nSp),drin=st.kasse[id]|0;
+      K=KP_AUFW_LISTE.map(id=>{const A=KP_AUFW[id],n=st.aufw[id]|0,max=kpAufwMax(id),fertig=n>=max,preis=fertig?0:kpAufwPreis(id,n,st.nW),drin=st.kasse[id]|0;
         return ['a:'+id,kpKw('aufw',id,A.em),A.name,A.wieder?'Stufe '+n:'●'.repeat(n)+'○'.repeat(max-n),fertig?'✓':drin+' / '+preis,!fertig&&gold>0,fertig?ganz:arm0,'',A.txt];});}
     else if(R==='sachen'){const voll=ich.items.length>=KP_PLAETZE;
       info=arm?KP_ITEMS[arm].name+': Noch einmal tippen verkauft für '+Math.floor(KP_ITEMS[arm].preis/2)+' Gold.':'Deine Plätze: '+ich.items.length+' von '+KP_PLAETZE+'.';
-      K=KP_ITEM_LISTE.map(id=>{const I=KP_ITEMS[id],hat=ich.items.includes(id),halb=Math.floor(I.preis/2);
+      // Belagerung: Trank, drei Angebote und Würfel stehen fest, dahinter die eigenen Sachen zum Verkaufen
+      const wb=!!(st.L.markt&&ich.an),fest=wb?['trank',...ich.an]:KP_ITEM_LISTE;
+      K=fest.concat(wb?ich.items.filter(id=>!fest.includes(id)&&!KP_ITEMS[id].rezept):[]).map(id=>{const I=KP_ITEMS[id],hat=ich.items.includes(id),halb=Math.floor(I.preis/2);
         return ['k:'+id,kpKw('laden',id,I.em),I.name,'',hat?(arm===id?'+'+halb+' ?':'✓'):String(I.preis),hat||(gold>=I.preis&&!voll),gold<I.preis?arm0:'Deine Plätze sind voll.',hat?(arm===id?' hat arm':' hat'):'',
-          I.txt+(hat?'. Zweimal tippen verkauft für '+halb+' Gold.':'')];});}
+          I.txt+(hat?'. Zweimal tippen verkauft für '+halb+' Gold.':'')];});
+      if(wb){if(!arm)info='Heute im Angebot. '+info;K.splice(fest.length,0,['w:1','🎲','Neu würfeln','',ich.wf>0?'1×':'–',ich.wf>0,'In der nächsten Welle kannst du wieder würfeln.','','Tauscht die drei Angebote aus, einmal je Welle.']);}}
     else if(R==='tore'){const extra=Math.max(0,kpTorZaehlt(st)-st.torMin),neu=st.torNeu|0;
-      info='Offen: '+st.tore.length+' von '+KP_TOR_MAX+'. Beute +'+Math.round(KP_TOR_BONUS*100*extra)+' %'+(neu?', ab der nächsten Welle +'+Math.round(KP_TOR_BONUS*100*(extra+neu))+' %.':'.');
-      K=[['t:1','🚪','Ein Tor mehr','','+'+Math.round(KP_TOR_BONUS*100)+' %',st.tore.length<KP_TOR_MAX,'Mehr Tore gibt es nicht.','',
+      info='Offen: '+st.tore.length+'. Beute +'+Math.round(KP_TOR_BONUS*100*extra)+' %'+(neu?', ab der nächsten Welle +'+Math.round(KP_TOR_BONUS*100*(extra+neu))+' %.':'.');
+      K=[['t:1','🚪','Ein Tor mehr','','+'+Math.round(KP_TOR_BONUS*100)+' %',true,'','',
         'Jedes Tor bringt gleich viele Gegner und allen +'+Math.round(KP_TOR_BONUS*100)+' % Gold und Erfahrung. Es zählt ab der nächsten Welle.']];}
     else if(R==='geben'){info='Gold an ein anderes Kind geben.';
       andere.forEach(j=>{const q=st.w[j],H=KP_HELDEN[q.held]||{};[25,100].forEach(m=>K.push(['g:'+m+':'+j,kpKw('held',q.held,H.em||''),nameOf(j),String(Math.floor(q.gold||0)),'+'+m,gold>=m,arm0,'',m+' Gold an '+nameOf(j)]));});}
@@ -451,7 +474,7 @@ const gKoop={
     if(art==='r'){if(this._marktNah&&!this.marktZu)this.marktReiter=id;else this.leisteReiter=id;this.leisteArm=null;Klang.tipp();this.leisteZeigen();return;}
     if(art==='z'){if(this._marktNah)this.marktZu=true;else this.leisteAuf=false;Klang.tipp();this.leisteZeigen();this.stand();return;}
     if(art==='b'){Klang.tipp();this.bereitW=st.welle;this.tu('b');this.leisteKey='';return;}
-    const ich=st.w[myJid];if(!ich||!(art==='m'?kpMarktNah(st,ich):art==='k'?kpSachenOffen(st,myJid):kpAmKristall(st,ich)))return;
+    const ich=st.w[myJid];if(!ich||!(art==='m'?kpMarktNah(st,ich):art==='k'||art==='w'?kpSachenOffen(st,myJid):kpAmKristall(st,ich)))return;
     if(art==='k'&&ich.items.includes(id)){const jetzt=performance.now();   // eigene Sache: erst der zweite Tipp verkauft
       if(jetzt-((this.leisteGekauft||{})[id]||-1e9)<1500)return;   // gerade gekauft: ein schneller Doppel- oder Dreifachtipp verkauft nicht
       if(this.leisteArm&&this.leisteArm.id===id&&jetzt<this.leisteArm.bis){this.leisteArm=null;Klang.tipp();this.tu('x',ich.items.indexOf(id));}
