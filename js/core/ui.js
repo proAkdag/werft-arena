@@ -2,6 +2,7 @@
    Nur verschoben, nicht geändert; Reihenfolge in build.py JS_ORDER. */
 // ── Menü / Spielsteuerung ────────────────────────────────────
 function enterMenu(){
+  if(typeof blickKameraAus==='function')blickKameraAus();   // ab hier spielt der Raum
   clearInterval(countT);countT=null;$('count').style.display='none';
   if(typeof aufEnde==='function')aufEnde();duell=null;   // v16.9
   if(typeof rtMenu==='function')rtMenu();
@@ -41,7 +42,7 @@ function startGame(g,fromRemote){
   $('overlay').classList.remove('active');
   Sym.text($('btn-rematch'),'🔁 Rückspiel!');
   Object.keys(GAMES).forEach(k=>$('g-'+k).style.display='none');   // v11: Registry statt Handliste — neue Spiele brauchen diese Stelle nicht mehr
-  $('g-'+g).style.display='flex';buehneSetzen(G.buehne);Klang.fachSetzen(g);Regung.leeren();Saft.messen();
+  $('g-'+g).style.display='flex';buehneSetzen(G.buehne);if(typeof buehneDrehHinweis==='function')buehneDrehHinweis(g);Klang.fachSetzen(g);Regung.leeren();Saft.messen();
   $('ph-mid').textContent=G.title;
   renderChips('play-chips');
   show('play');
@@ -191,6 +192,7 @@ function soloSiegAusErgebnis(title,erg){
   ovGebucht=key;soloSieg(gameId,true);return true;
 }
 function showOverlay(title,sub,btn,erg){
+  if(typeof HAELFTE!=='undefined'&&HAELFTE&&GETEILT[gameId]!=='split')title=String(title).replace(/Du gewinnst/,myName+' gewinnt');   // beide sehen dasselbe Bild
   const ov=$('overlay'),cl=ov&&ov.classList;if(!(cl&&typeof cl.contains==='function'&&cl.contains('active')))ovZaehler++;
   const e=ergebnisNorm(title,erg);
   if(e.art==='sieg'||e.art==='bestmarke'||/Rekord|geschafft/i.test(title)){Klang.sieg();if(gameId!=='koop'&&(e.art!=='sieg'||!e.gewinner.length||e.gewinner.includes(myJid)))Regung.konfetti();}else Klang.ende();   // v16.2: Endmoment hörbar (weich, nie beschämend)

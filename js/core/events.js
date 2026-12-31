@@ -164,6 +164,9 @@ $('set-glossary').onchange=function(){onServerPick(this.value);};
 $('home-glossary').onchange=function(){onServerPick(this.value);};
 $('set-boost').onchange=function(){saveCfg({...loadCfg(),boost:this.checked});};
 // ── Solo-Handler (v12.6 · v13.2: Liga/Tafel rendern + Geist) ─
+$('btn-weitergeben').onclick=()=>{const u=arenaLink();zeichneQR('weiter-qr',u,360);$('weiter-link').textContent=u;show('weitergeben');};
+$('btn-weiter-back').onclick=()=>show('login');
+$('btn-weiter-teilen').onclick=()=>teilenOderKopieren({title:'Werft-Arena',text:'Spiel mit mir in der Werft-Arena:',url:arenaLink()},'Link kopiert! Per Nachricht schicken.');
 $('btn-solo').onclick=()=>{renderSolo();show('solo');};
 $('btn-solo-back').onclick=()=>show('login');
 document.querySelectorAll('[data-solo]').forEach(b=>b.onclick=()=>soloStart(parseInt(b.dataset.solo)));

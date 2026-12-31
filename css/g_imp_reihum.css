@@ -1,0 +1,88 @@
+  /* ═══ Imposter reihum · ein Gerät für alle (js/games/imp_reihum.js) ═══
+     Alles hängt an #imp-reihum. Ebene 61: über #overlay (60), unter #regung (62, Funken und Konfetti) und der Sperre (9000). */
+  #imp-reihum{position:fixed;inset:0;z-index:61;overflow:hidden auto;overscroll-behavior:contain;display:flex;isolation:isolate;background:#12122a;color:var(--text);
+    padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--fig:52px}
+  #imp-reihum input{-webkit-user-select:text;user-select:text}
+  #imp-reihum .ir-raum{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+  #imp-reihum .ir-inhalt{margin:auto;padding-top:48px;width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+  #imp-reihum h2{font-size:30px;line-height:1.2;font-weight:900;outline:none;max-width:100%;overflow-wrap:anywhere}
+  #imp-reihum em{font-style:normal;color:var(--gold)}
+  #imp-reihum p{font-size:18px;line-height:1.4;color:#c6cbe4;max-width:34em;overflow-wrap:anywhere}
+  #imp-reihum :is(h2,p){text-wrap:balance}
+  #imp-reihum .btn{max-width:340px;min-height:56px;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #imp-reihum .btn:disabled{opacity:1;background:rgba(10,10,28,.7);border:2px dashed rgba(150,160,220,.4);color:#aab0cf}   /* sagt, was noch fehlt: muss lesbar bleiben */
+  #imp-reihum .btn-ghost{background:rgba(10,10,28,.7);border-color:rgba(150,160,220,.4)}
+  #imp-reihum .ir-aus{position:absolute;z-index:1;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-height:44px;padding:0 16px;border-radius:12px;
+    border:1px solid rgba(150,160,220,.4);background:rgba(10,10,28,.7);color:#c6cbe4;font:700 16px/1 system-ui,-apple-system,sans-serif;cursor:pointer}
+  #imp-reihum .ir-aus.frage{border-color:var(--gold);color:var(--gold)}
+  #imp-reihum .ir-aus[hidden]{display:none}
+  #imp-reihum .ir-knoepfe{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
+  #imp-reihum .ir-knoepfe .btn{flex:1 1 200px}
+  #imp-reihum .impfig{width:var(--fig);height:calc(var(--fig)*1.25)}
+  /* 1 · Wer spielt mit? */
+  #imp-reihum .ir-zahl{display:flex;gap:8px}
+  #imp-reihum .ir-zahl button,#imp-reihum .ir-arten button,#imp-reihum .ir-namen button{border:2px solid rgba(150,160,220,.35);background:rgba(10,10,28,.82);color:var(--text);border-radius:10px;font-family:inherit;cursor:pointer}
+  #imp-reihum .ir-zahl button{width:48px;height:48px;font-size:21px;font-weight:800}
+  #imp-reihum button[aria-pressed=true]{border-color:var(--gold);background:rgba(74,52,18,.9)}
+  #imp-reihum .ir-felder{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;width:100%;--fig:30px}
+  #imp-reihum .ir-felder label{display:flex;align-items:center;gap:8px;margin:0;min-width:0}
+  #imp-reihum .ir-felder input{min-width:0;min-height:48px;font-size:17px;padding:8px 10px}
+  #imp-reihum .ir-arten{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+  #imp-reihum .ir-arten button{padding:10px;min-height:64px;text-align:center}
+  #imp-reihum .ir-arten b{display:block;font-size:18px}
+  #imp-reihum .ir-arten span{display:block;font-size:14px;line-height:1.35;color:#c6cbe4;margin-top:2px}
+  #imp-reihum .ir-arten button:disabled{opacity:.45;cursor:default}
+  /* 2 · Herumreichen. Die Karte ist immer gleich groß, egal was darauf steht */
+  #imp-reihum .ir-gross{--fig:112px;filter:drop-shadow(0 0 26px rgba(255,214,140,.35))}
+  #imp-reihum .ir-karte{width:100%;height:min(420px,54vh);flex:none;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;border:3px solid var(--gold);cursor:pointer;
+    background:linear-gradient(160deg,#fbf2dc,#f0dfb8 70%,#dcc692);box-shadow:0 14px 34px rgba(0,0,0,.6);outline-offset:4px}
+  #imp-reihum .ir-karte,#imp-reihum .ir-karte *{touch-action:none}
+  #imp-reihum .ir-karte.zu{background:repeating-linear-gradient(45deg,#2a1c46 0 14px,#35245a 14px 28px)}
+  #imp-reihum .ir-text{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 14px}
+  #imp-reihum .impword{font-size:min(32px,8.1vw);line-height:1.15;margin:0;letter-spacing:0;color:#1f2740!important;text-shadow:none;max-width:100%}
+  #imp-reihum .impklein{font-size:16px;line-height:1.35;margin:0;color:#5c4d31}
+  #imp-reihum .zu .impword{font-size:96px;line-height:1;color:var(--gold)!important}
+  #imp-reihum .ir-finger{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;background:rgba(20,12,36,.82);color:#efe9ff;font-weight:700;font-size:16px}
+  #imp-reihum .ir-finger i{width:64px;height:64px;border-radius:50%;border:4px solid var(--gold);box-shadow:inset 0 0 0 8px rgba(20,12,36,1),inset 0 0 0 40px rgba(255,209,102,.4)}
+  #imp-reihum .ir-msg{min-height:1.4em}
+  #imp-reihum[data-phase=karte] h2,#imp-reihum .ir-msg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* einzeilig: Die Karte liegt bei jedem Kind an derselben Stelle */
+  #imp-reihum .ir-karte .impklein{max-width:26em}
+  #imp-reihum .zu .impklein{color:#d9d2f0}
+  /* 3 bis 5 · Figurenreihe, Namen, Auflösung */
+  #imp-reihum .ir-reihe{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:10px 6px;max-width:100%}
+  #imp-reihum .ir-kind{display:flex;flex-direction:column;align-items:center;gap:3px;width:82px;transition:opacity .2s}
+  #imp-reihum .ir-kind b{max-width:100%;padding:2px 8px;border-radius:999px;background:rgba(6,6,18,.72);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #imp-reihum .ir-kind.war{opacity:.5}
+  #imp-reihum .ir-kind.dran .impfig,#imp-reihum .ir-kind.licht .impfig{filter:drop-shadow(0 0 14px rgba(255,214,140,.9))}
+  #imp-reihum .ir-kind.dran b{background:var(--gold);color:#1a1206}
+  #imp-reihum[data-phase=suchen] .ir-kind:not(.licht){opacity:.45}
+  #imp-reihum .ir-namen{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;--fig:32px}
+  #imp-reihum .ir-namen button{display:flex;align-items:center;gap:10px;min-height:58px;padding:4px 12px;font-size:18px;font-weight:700;min-width:0}
+  #imp-reihum .ir-namen span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #imp-reihum[data-phase=rat] .ir-inhalt{margin-top:0}   /* oben, darunter kommt die Bildschirmtastatur */
+  #imp-reihum .ir-rat{display:flex;gap:8px;width:100%;max-width:460px}
+  #imp-reihum .ir-rat input{flex:1;min-width:0;font-size:20px;font-weight:700;background:#fbf2dc;color:#1f2740;-webkit-text-fill-color:#1f2740;border-color:transparent}
+  #imp-reihum .ir-rat input::placeholder{color:#77673f;-webkit-text-fill-color:#77673f}
+  #imp-reihum .ir-rat .btn{width:auto;padding:0 22px;flex:none}
+  #imp-reihum .ir-urteil{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 16px;max-width:100%;padding:12px 22px;border-radius:8px;background:linear-gradient(160deg,#fbf2dc,#ecd9ac);color:#1f2740;font-size:26px}
+  #imp-reihum .ir-urteil span{font-size:17px;color:#5c4d31}
+  #imp-reihum .ir-urteil b{min-width:0;overflow-wrap:anywhere}
+  #imp-reihum .ir-urteil i{font-style:normal;font-weight:900;font-size:.7em;padding:3px 12px;border:3px solid currentColor;border-radius:8px;color:#8c2f1d;rotate:-5deg}
+  #imp-reihum .ir-urteil.gut i{color:#1f6b45}
+  #imp-reihum .ir-wort b{color:var(--text);font-size:1.15em}
+  /* iPad und größer */
+  @media (min-width:700px) and (min-height:620px){
+    #imp-reihum{--fig:78px}#imp-reihum .ir-inhalt{max-width:760px;gap:22px}#imp-reihum h2{font-size:46px}#imp-reihum p{font-size:23px}
+    #imp-reihum .btn{min-height:64px;font-size:22px;max-width:380px}#imp-reihum .ir-zahl button{width:64px;height:60px;font-size:26px}
+    #imp-reihum .ir-felder{--fig:40px}#imp-reihum .ir-felder input{min-height:54px;font-size:21px}#imp-reihum .ir-arten b{font-size:22px}#imp-reihum .ir-arten span{font-size:17px}
+    #imp-reihum .ir-gross{--fig:190px}#imp-reihum .ir-karte{width:620px;height:430px}#imp-reihum .impword{font-size:56px}#imp-reihum .impklein{font-size:22px}#imp-reihum .zu .impword{font-size:150px}#imp-reihum .ir-finger{font-size:20px}
+    #imp-reihum .ir-kind{width:150px}#imp-reihum .ir-kind b{font-size:19px}#imp-reihum .ir-reihe{gap:16px 10px}
+    #imp-reihum .ir-namen{--fig:48px;gap:12px}#imp-reihum .ir-namen button{min-height:76px;font-size:23px}#imp-reihum .ir-rat{max-width:600px}#imp-reihum .ir-rat input{font-size:26px}#imp-reihum .ir-urteil{font-size:38px}}
+  /* Handy quer: niedrig. Die Karte liegt quer, der Finger rechts neben dem Wort */
+  @media (orientation:landscape) and (max-height:500px){
+    #imp-reihum{--fig:38px}#imp-reihum .ir-inhalt{max-width:780px;gap:9px;padding-top:0}#imp-reihum h2{font-size:23px;padding:0 120px}#imp-reihum p{font-size:16px}
+    #imp-reihum .btn{min-height:46px;padding:10px;font-size:17px}#imp-reihum .ir-zahl button{height:44px}
+    #imp-reihum .ir-felder,#imp-reihum .ir-namen{grid-template-columns:repeat(4,1fr)}#imp-reihum .ir-felder input{min-height:44px;font-size:16px}#imp-reihum .ir-arten button{min-height:52px;padding:6px 10px}
+    #imp-reihum .ir-gross{--fig:78px}#imp-reihum .ir-karte{flex-direction:row;width:600px;height:min(216px,52vh)}#imp-reihum .impword{font-size:34px}#imp-reihum .ir-finger{width:150px}
+    #imp-reihum .ir-kind{width:84px}#imp-reihum .ir-kind b{font-size:14px}#imp-reihum .ir-namen button{min-height:50px;font-size:16px}#imp-reihum .ir-urteil{padding:6px 18px;font-size:22px}}

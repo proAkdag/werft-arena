@@ -501,7 +501,7 @@ const gPong={
       if(s.sh+s.sj===0){
         if(this.alt)this.schrift(ctx,'Gleich geht es los!',W/2,50,22,'#eef2fa');
         else this.schrift(ctx,String(Math.max(1,Math.min(3,Math.ceil(s.serve/50)))),W/2,82,Math.round(64*auf(f.zahlT,300,1.5)),'#ffd166');
-        if(da)this.schrift(ctx,'Du',L?38:W-38,(L?yA:yB)+PH/2+8,24,L?FA:FB,L?'left':'right');   // welcher Schläger ist meiner?
+        if(da)this.schrift(ctx,typeof HAELFTE!=='undefined'&&HAELFTE?myName:'Du',L?38:W-38,(L?yA:yB)+PH/2+8,24,L?FA:FB,L?'left':'right');   // welcher Schläger ist meiner?
       }else{
         const w=f.wer;
         if(w>=0)this.schrift(ctx,da&&ids[w]===myJid?'Dein Punkt!':'Punkt für '+pongText(nameOf(ids[w])),W/2,50,Math.round(24*auf(f.neu,320,0.5)),w?FB:FA);
@@ -515,7 +515,7 @@ const gPong={
     if(s.serve>0){
       if(this.anfang()){
         this.schrift(ctx,String(Math.max(1,Math.min(3,Math.ceil(s.serve/50)))),W/2,82,Math.round(64*auf(f.zahlT,300,1.5)),'#ffd166');
-        if(this.spielt())this.schrift(ctx,'Du',L?38:W-38,(L?yA:yB)+PH/2+8,24,L?duellFarbe(0):duellFarbe(1),L?'left':'right');
+        if(this.spielt())this.schrift(ctx,typeof HAELFTE!=='undefined'&&HAELFTE?myName:'Du',L?38:W-38,(L?yA:yB)+PH/2+8,24,L?duellFarbe(0):duellFarbe(1),L?'left':'right');
       }else this.schrift(ctx,s.le===1?'Das letzte Herz!':'Noch '+s.le+' Herzen',W/2,50,Math.round(24*auf(f.neu,320,0.5)),s.le===1?'#ffd166':'#dfe8ff');
     }else if(f.rekordT&&jetzt-f.rekordT<1500)this.schrift(ctx,'Neuer Rekord!',W/2,44,Math.round(26*auf(f.rekordT,320,0.4)),'#ffd166');
     else if(f.stufeT&&jetzt-f.stufeT<1100)this.schrift(ctx,'Schneller!',W/2,44,Math.round(24*auf(f.stufeT,300,0.5)),'#ffd166');

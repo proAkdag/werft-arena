@@ -33,7 +33,7 @@ const gKoop={
   // Hinweiszeile; Tasten nur, wenn eine Tastatur da ist (Z42: feiner Zeiger oder schon eine Taste gedrückt)
   hinweis(){const L=KP_LEVEL[this.lv],el=$('kp-hint');if(!el||!L)return;
     const rek=L.belagerung&&kampagneRekordLesen('welle_'+L.stufe,'koop');
-    const lauf=this.tastatur?'WASD oder Pfeile: laufen. 1 2 3 oder Q E R: Fähigkeiten. Leertaste: bereit. B: Laden.':kpJp.an()?'Links lenkst du deinen Helden, rechts zündest du die Fähigkeiten.':'Tippe und halte, wohin dein Held läuft.';
+    const lauf=typeof HAELFTE!=='undefined'&&HAELFTE&&this.tastatur?'':this.tastatur?'WASD oder Pfeile: laufen. 1 2 3 oder Q E R: Fähigkeiten. Leertaste: bereit. B: Laden.':kpJp.an()?'Links lenkst du deinen Helden, rechts zündest du die Fähigkeiten.':'Tippe und halte, wohin dein Held läuft.';
     el.textContent=L.belagerung?(L.stufeDaten.name+', 24 Wellen.'+(rek?' Deine Bestmarke auf diesem Gerät: '+(rek>24?'alle 24 Wellen.':'Welle '+rek+' von 24.'):'')+' '+lauf):
       ((L.lehre||'Gegner kommen von überall.')+' '+lauf);},
   schritt(dt){
@@ -111,7 +111,7 @@ const gKoop={
       // Gast: das Level kommt vom Host (G2: weicht die eigene Levelnummer ab, gilt die des Hosts)
       if(d.lv!=null&&d.lv!==this.lv&&KP_LEVEL[d.lv]){clog('koop: Level vom Host übernommen',this.lv,'→',d.lv);
         this.lv=d.lv;levelNr=d.lv;const alt=this.st;this.st=kpNeu(Object.keys(alt.w),KP_LEVEL[d.lv]);}
-      const st=this.st;
+      const st=this.st,gegnerAlt=st.s,jetztG=performance.now();
       for(const j in d.w){const q=st.w[j]||(st.w[j]=kpHeldNeu(st,0,0));const a=d.w[j];let h,r,cd,it,sk,kr,an;
         [q.zx,q.zy,h,q.lp,q.lpm,q.stufe,q.totS,q.pkt,q.xp,q.fp,q.gold,r,cd,it,q.trank,q.kraft,q.glueh,q.schutz,sk,kr,an]=a;q.krone=kr?1:0;if(an){q.wf=+an[0];q.an=[...an.slice(1)].map(c=>KP_ITEM_PACK[c.charCodeAt(0)-97]);}q.sk=String(sk||'').split('').map(Number);
         q.held=h>=0?KP_HELDEN_LISTE[h]:null;q.rang=String(r).split('').map(Number);q.cd=String(cd).split(',').map(c=>(+c||0)*6);
@@ -121,6 +121,8 @@ const gKoop={
       // CP 1 (Fassungsschnitt v16.69): neue Packung in sn. Ein Host vor v16.69 schickt die alte Packung in s: nicht lesbar, dann nur Bosse.
       if(typeof d.sn==='string'){const nor=kpGegnerEntpacken(d.sn);kpSwingEntpacken(nor,d.sw);kpSchildEntpacken(nor,d.rs);kpSpottEntpacken(Object.keys(d.w||{}),nor,d.sp);st.s=nor.concat((d.sb||[]).map(genau));}
       else if(typeof d.s==='string')st.s=(d.sb||[]).map(genau);else st.s=(d.s||[]).map(genau);
+      if(Array.isArray(gegnerAlt))kpGleiten(gegnerAlt,st.s);
+      {const a=jetztG-(this.gleitT||0);this.gleitD=a<400?Math.max(35,Math.min(160,(this.gleitD||62)*0.8+a*0.2)):62;this.gleitT=jetztG;}   // Dauer = mittlerer Abstand der Pakete
       st.k=d.k;st.kMax=d.km;st.welle=d.welle;kpRandPruefen(st);if(d.to)st.tore=d.to;st.aufw=d.au||{};st.kasse=d.ka||{};st.pause=d.p*60;st.phase=d.ph?'held':'spiel';
       if(d.n>0){st.nSp=d.n|0;if(!st.L.belagerung)st.nW=st.nSp;}st.torNeu=d.tn|0;            // Stufe 4.2: der Gast rechnet Kassenpreis und Beute wie der Gastgeber
       st.bereit={};(d.ber||[]).forEach(j=>st.bereit[j]=1);
@@ -160,7 +162,7 @@ const gKoop={
       b.setAttribute('aria-label',F.name+(lern?' lernen':'')+', Rang '+r+' von 3');b.title=F.name+': '+F.txt;   // C2: Name am PC
       b.innerHTML='<span class="kpf-em">'+kpKw('faehigkeit',F.id,F.em)+'</span><span class="kpf-rang">'+'●'.repeat(r)+'○'.repeat(3-r)+'</span>'+
         (lern?'<span class="kpf-plus">＋</span>':rest>0?'<span class="kpf-zeit">'+Math.ceil(p.cd[f]/60)+'</span>':'')+
-        (this.tastatur?'<span class="kpf-taste">'+(f+1)+'</span>':'')+
+        (this.tastatur?'<span class="kpf-taste">'+((typeof HAELFTE!=='undefined'&&HAELFTE==='b')?'IOP'[f]:f+1)+'</span>':'')+
         (lern?'<span class="kpf-name">'+F.name+'</span>':'');});   // C2: beim Lernen steht der Name daneben
   },
   // Wahl-Ebene über dem Spielfeld (#kp-wahl): Heldenwahl vor der ersten Welle, Laden in der Pause
@@ -211,7 +213,7 @@ const gKoop={
       html='<div class="kpw-kopf">🛒 Laden: <span class="kpl-gold">🪙 '+gold+'</span></div>'+
         '<div class="kpl-reiter">'+reiter.map(([id,t])=>'<button type="button" class="kpl-tab'+(id===R?' an':'')+'" data-r="'+id+'">'+t+'</button>').join('')+'</div>'+
         '<div class="kpw-unter">Welle '+Math.min(st.welle,N)+' kommt in <span class="kpl-zeit">'+Math.ceil(st.pause/60)+'</span> s</div>'+inhalt+
-        '<button type="button" class="kpl-bereit">▶ Bereit'+(this.tastatur?' <small>(Leertaste)</small>':'')+'</button>';
+        '<button type="button" class="kpl-bereit">▶ Bereit'+(this.tastatur?' <small>('+((typeof HAELFTE!=='undefined'&&HAELFTE==='b')?'Enter':'Leertaste')+')</small>':'')+'</button>';
     }
     if(key===this.wahlKey)return;this.wahlKey=key;
     if(key&&el.hidden&&this.stick)this.stick.reset();   // CP 0: geht die Wahl auf, ruht der Stick (Finger darunter lenkt nicht weiter)

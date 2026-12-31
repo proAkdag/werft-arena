@@ -312,7 +312,7 @@ const Sperre=(()=>{
 
   // Ein Fehler hier darf Sperre nicht uninitialisiert lassen: init.js wartet über Sperre.warteFrei() und stünde sonst
   // still (Hinweis verbindung). Scheitert das Sperren, startet die Arena offen und meldet es im Log.
-  if(ARENA_SPERRE&&ARENA_GEHEIM)try{
+  if(ARENA_SPERRE&&ARENA_GEHEIM&&!(typeof HAELFTE!=='undefined'&&HAELFTE))try{   // Hälften (geteilt.js): Die Seite darum wacht
     if(!frei()){
       // init.js tritt über blickLinkStart() sofort einem #raum=-Link bei. Gesperrt wird er beiseitegelegt
       // und erst nach dem Freischalten angenommen.

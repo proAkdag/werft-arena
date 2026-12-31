@@ -47,5 +47,15 @@ function kpGegnerEntpacken(t){const out=[];
     const x=(v%KP_PACK_X)*2-KP_PACK_DX,y=Math.floor(v/KP_PACK_X)*2-KP_PACK_DY,k=KP_ART_PACK[Math.floor(az/3)]||'s1',z=az%3;
     out.push({x,y,hp:gross?hq:1,max:gross?5:1,k,typ:k[0]==='s'?'s':k,eis:z===2?1:0,frost:z===1?1:0,boss:false});}
   return out;}
+// Gast: Gegner gleiten vom gezeigten Ort zum neuen, statt etwa 16-mal je Sekunde zu springen (31.12., Zeros Familientest; Z38 Stufe 2).
+// Die Pakete tragen keine Kennung: gleiche Art, nächster alter Ort. Weiter als KP_GLEIT_R ist es ein anderer oder ein Sprung: hart setzen.
+const KP_GLEIT_R=34;
+function kpGleiten(alt,neu){const frei=alt.slice();
+  for(const s of neu){let b=-1,bd=KP_GLEIT_R*KP_GLEIT_R;
+    for(let i=0;i<frei.length;i++){const q=frei[i];if(!q||q.k!==s.k)continue;const dx=q.x-s.x,dy=q.y-s.y,d=dx*dx+dy*dy;if(d<bd){bd=d;b=i;}}
+    s.zx=s.x;s.zy=s.y;
+    if(b>=0){s.vonX=s.x=frei[b].x;s.vonY=s.y=frei[b].y;frei[b]=null;}else{s.vonX=s.x;s.vonY=s.y;}}
+  return neu;}
+function kpGleitSchritt(liste,q){for(const s of liste){if(s.zx==null)continue;s.x=s.vonX+(s.zx-s.vonX)*q;s.y=s.vonY+(s.zy-s.vonY)*q;}}
 // flüchtige Ereignisse: reisen mit dem schnellen Zustand (Kommentar vor der Zeile: die Sim schneidet vor gKoop ab)
 const kpFlink=e=>e[0]==='zap'||e[0]==='hieb'||e[0]==='weicht'||e[0]==='heil'||e[0]==='spott'||e[0]==='spuck'||e[0]==='gheil'||e[0]==='eiswelle';

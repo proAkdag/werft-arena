@@ -119,7 +119,7 @@ async function scanQR(onResult,praefixe){
   }catch(e){
     stopScan();
     if(kameraVerboten(e))kameraHilfe();
-    else toast('Kamera nicht verfügbar — nutze 📋 Kopieren + Einfügen (z. B. per AirDrop).');
+    else toast('Hier geht die Kamera nicht. Scanne den Raum-Code mit der Kamera-App deines Geräts.',7000);
     nlog('Scanner: Kamera',kameraVerboten(e)?'abgelehnt':'nicht verfügbar',e.name||e.message);return;   // v16.57
   }
   let det=null;

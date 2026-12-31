@@ -136,7 +136,9 @@ function blickZeigen(){
   const code=blickRaumCode();
   if(!code){$('room-qr').style.display='none';$('blick-voll').style.display='block';return;}
   $('blick-voll').style.display='none';
-  zeichneQR('room-qr',code,520);
+  // Ein Link statt des rohen Codes (31.12., Zeros Familientest): Die Kamera-App jedes Geräts öffnet ihn, der Gast braucht in der
+  // Arena keine Kamerafreigabe mehr. „Beitreten“ in der Arena liest beides (scanQR, seit v16.45).
+  zeichneQR('room-qr',blickLinkBasis()?blickLink(code):code,520,'L');   // L: gröbere Kästchen, vom Bildschirm leichter zu lesen
   blickNaechsterKnopf();
 }
 // Dauer-Scan; Standard ist die Rückkamera (Zero 17.12.), „Kamera wechseln“ merkt sich die Wahl je Gerät
@@ -151,7 +153,7 @@ async function blickKamera(run){
     if(kameraVerboten(e))kameraHilfe();
     else toast('Kamera nicht verfügbar — Antwort-Codes können nicht gelesen werden.');return;
   }
-  if(!blick||blick.run!==run){cam.getTracks().forEach(t=>t.stop());return;}   // Raum inzwischen neu/zu
+  if(!blick||blick.run!==run||started){cam.getTracks().forEach(t=>t.stop());return;}   // Raum inzwischen neu/zu oder schon im Spiel
   blick.cam=cam;const lauf=blick.camLauf=(blick.camLauf||0)+1;v.srcObject=cam;kameraGenutzt=true;   // v16.58: Kamera gibt die echte IP frei
   $('room-cam-wrap').style.display='flex';blickKameraText();   // v16.38: ERST sichtbar, dann abspielen
   knopf.style.display='none';
@@ -209,6 +211,14 @@ async function qrLesen(video,cv,ctx,det){
     if(c)return c.data;
   }
   return null;
+}
+// Im Spiel liest niemand mehr Antwort-Codes. Bis v16.102 lief die Kamera weiter: Die QR-Suche hielt das Gerät des Gastgebers
+// alle 250 ms an, und weil es für alle rechnet, stotterte das Spiel bei jedem (Probe: _tests/kamera_aus_probe.py).
+function blickKameraAus(){
+  if(!blick||!blick.cam)return;
+  try{blick.cam.getTracks().forEach(t=>t.stop());}catch(e){}
+  blick.cam=null;blick.camLauf=(blick.camLauf||0)+1;
+  const v=$('room-cam');if(v)v.srcObject=null;
 }
 function blickStop(){
   if(blick){

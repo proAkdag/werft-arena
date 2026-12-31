@@ -63,7 +63,7 @@ async function blickRaumGescannt(txt){
   blickJoin.antwort=antwort;                           // v16.45: für „Antwort teilen“
   nlog('Blick-Beitritt: Platz',S.k,'· Antwort',antwort.length,'Zeichen · Host-Adressen',S.cands.map(c=>/\.local$/i.test(c.a)?'.local':'ip').join('+'));
   $('blick-host').textContent=R.host||'dem Host';
-  setStatus('blick-status','Halte dein iPad mit dem Bildschirm vor die Kamera von '+esc(R.host||'dem Host')+'.','info');
+  setStatus('blick-status','Halte dein Gerät mit dem Bildschirm vor die Kamera von '+esc(R.host||'dem Host')+'.','info');
   show('blick');zeichneQR('blick-qr',antwort,440);
   // v16.56: früh und klar (≤ 10 s ab dem Antwort-Code). Das Kind sieht nicht, wann der Host scannt;
   // darum bleibt der Antwort-Code stehen und der Hinweis sagt nur, welcher Weg sicher trägt.
@@ -149,6 +149,8 @@ function blickWartRaumBetreten(){                       // aus afterLogin()
 const ARENA_PWA='https://proakdag.github.io/werft-arena/';
 function linkPruef(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
   return (h>>>0).toString(36).slice(-4).padStart(4,'0');}   // FNV-1a, 4 Zeichen: Tippfehler und abgeschnittene Links
+// Adresse der Arena ohne Raum und ohne Schule: zum Weitergeben (Startbild)
+function arenaLink(){return location.protocol==='https:'&&window.top===window&&!/logineonrw-lms\.de$/.test(location.hostname)?location.origin+location.pathname.replace(/index\.html$/,''):ARENA_PWA;}
 function blickLinkBasis(){
   let oben=false;try{oben=window.top===window;}catch(e){}
   const nr=schulNr();
@@ -224,10 +226,10 @@ function startName(){
   $('start-name').value=n;saveCfg({...loadCfg(),gname:n});
   return safeName(n);
 }
-function zeichneQR(id,text,px){
+function zeichneQR(id,text,px,stufe){
   const cv=$(id);
   try{
-    const qr=qrcode(0,'M');qr.addData(text);qr.make();
+    const qr=qrcode(0,stufe||'M');qr.addData(text);qr.make();
     const n=qr.getModuleCount();
     const S=Math.max(3,Math.floor(px/n)),pad=4*S;
     cv.width=cv.height=n*S+2*pad;

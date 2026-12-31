@@ -9,6 +9,8 @@ let cfg={base:'',token:''};         // nur Token-Auth (Session-AJAX kann die Glo
 let myUserId=null,myFullname='',myName='';
 let roomCode='',isHost=false,myJid='0';
 let glId=0,glList=[];const glIds={};
+// Zu zweit an einem Gerät (geteilt.js): 'a' oder 'b' in einer Hälfte, sonst ''. Gilt nur, wenn die umgebende Seite die Hälften selbst geöffnet hat.
+const HAELFTE=(()=>{try{const m=/[?&]haelfte=([ab])\b/.exec(location.search);return m&&window.parent!==window&&window.parent.__geteilt?m[1]:'';}catch(e){return '';}})();
 let started=false;                  // Host hat „Los!" gedrückt
 let guestMode=false,guestRole='',guestPend=null,scanStream=null,scanBusy=0;
 let roomTp='p2p';                   // Raum-Badge: 'p2p' nur wenn ALLE per DC

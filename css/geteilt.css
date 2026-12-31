@@ -1,0 +1,32 @@
+  /* Zu zweit an einem Gerät (js/core/geteilt.js) */
+  #geteilt{position:fixed;inset:0;z-index:900;background:#05070d;touch-action:none;overscroll-behavior:none}
+  #gt-dreh{position:absolute;left:0;top:0;transform-origin:0 0}
+  #geteilt iframe{position:absolute;border:0;background:#05070d;transform-origin:0 0}
+  /* am PC: Tasten je Kind, unten in seiner Hälfte */
+  .gt-hilfe{position:absolute;z-index:5;bottom:10px;left:25%;transform:translate(-50%,16px);max-width:46vw;padding:8px 16px;border-radius:14px;background:rgba(8,12,22,.94);
+    border:2px solid #4da3ff;color:#fff;font:700 17px system-ui,sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  #gt-hb{left:75%;border-color:#ff8a5f}
+  .gt-hilfe.oben{top:54px;bottom:auto!important;font-size:15px;padding:5px 12px}#geteilt.hoch #gt-hb.oben{top:calc(50% + 54px)}
+  .gt-hilfe.an{opacity:1;transform:translate(-50%,0)}
+  /* am PC nennt die Seite die Tasten je Kind; der Hinweis des Spiels nennt beide Tastensätze */
+  html.haelfte-pc :is(#g-hockey,#g-pong,#g-panzer,#g-tron,#g-schlange,#g-bojen) .bn-text{display:none!important}
+  #geteilt.hoch .gt-hilfe{left:50%;max-width:90vw}#geteilt.hoch #gt-ha{bottom:calc(50% + 10px)}
+  #gt-finger{position:absolute;z-index:3;display:none;touch-action:none}
+  #gt-wer{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);padding:16px 30px;border-radius:20px;background:rgba(8,12,22,.92);
+    border:3px solid #4da3ff;color:#fff;font:800 30px system-ui,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+  #gt-wer.b{border-color:#ff8a5f}
+  #gt-wer.an{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  html.haelfte #btn-gear,html.haelfte #btn-voll{display:none!important}
+  html.haelfte-b #btn-exit,html.haelfte-b #btn-ton{visibility:hidden!important}   /* Platz bleibt, beide Hälften sehen gleich aus */
+  html.haelfte-b #btn-ov-leave,html.haelfte-b #btn-menu-leave{display:none!important}
+  @media (orientation:landscape) and (max-height:500px){   /* Handy quer: beide Seiten ganz im Bild, Startbild mit zwei grünen Knöpfen nebeneinander */
+    #s-login #btn-solo{grid-column:auto!important}
+    :is(#s-geraet,#s-weitergeben){justify-content:flex-start;padding-top:10px;gap:8px}
+    :is(#s-geraet,#s-weitergeben)>.logo{display:none}:is(#s-geraet,#s-weitergeben) .title{font-size:26px}
+    #s-geraet>.card{display:grid!important;grid-template-columns:1fr 1fr;gap:10px 14px;max-width:620px;padding:14px 18px}#s-geraet>.card>.divider{display:none}
+    #s-weitergeben>.card{display:grid!important;grid-template-columns:auto minmax(220px,300px);gap:8px 22px;align-items:center;max-width:660px;padding:12px 18px}
+    #s-weitergeben>.card>*{grid-column:2}#s-weitergeben>.card>#weiter-qr{grid-column:1;grid-row:1/span 3;width:calc(100dvh - 150px)}
+  }
+  html.haelfte .tile.locked{display:none!important}
+  /* Zahnrad und Vollbild fehlen in den Hälften: Ton und Beenden rücken an den Rand */
+  html.haelfte #s-play.buehne>.playhead{right:max(6px,env(safe-area-inset-right))}

@@ -5,6 +5,7 @@
       Start behandelt frueh.js). Sonst ein Hinweis, nie still grün (Prüfpunkt G1).
    Steht in einer eigenen Datei, damit arena_src unberührt bleibt. */
 (function () {
+  if (/[?&]haelfte=[ab]\b/.test(location.search) && window.parent !== window) return;   // Hälfte (geteilt.js): Die Seite darum prüft und meldet
   const diag = (window.__pwa = { sw: null, cache: null, frei: null, neu: null, fehlt: [], ladefehler: [],
     standalone: !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true });
 

@@ -296,7 +296,7 @@ const gHockey={
   punkte(neu){
     const d=duellIds(),s=this.s,z=(i,n)=>'<b class="hkz'+(neu===i?' hkneu':'')+'" style="color:'+colorOf(d[i])+'">'+n+'</b>',
       lampen=(i,n)=>'<span class="hkl'+(n===HK_ZIEL-1?' hkfast':'')+'" style="color:'+colorOf(d[i])+'" aria-hidden="true">'+Array.from({length:HK_ZIEL},(_,k)=>'<i'+(k<n?' class="an"':'')+'></i>').join('')+'</span>',
-      w=(i,n)=>'<span class="hkn"><span class="nmk" style="color:'+colorOf(d[i])+'">'+esc(d[i]===myJid?'Du':nameOf(d[i]))+'</span>'+lampen(i,n)+'</span>',
+      w=(i,n)=>'<span class="hkn"><span class="nmk" style="color:'+colorOf(d[i])+'">'+esc(d[i]===myJid&&!(typeof HAELFTE!=='undefined'&&HAELFTE)?'Du':nameOf(d[i]))+'</span>'+lampen(i,n)+'</span>',
       sp=this.spiegel(),l=sp?1:0,r=sp?0:1,n=[s.sa,s.sb];   // wie auf dem Feld: ich stehe links
     $('hk-stand').innerHTML=w(l,n[l])+z(l,n[l])+'<i>:</i>'+z(r,n[r])+w(r,n[r]);
   },

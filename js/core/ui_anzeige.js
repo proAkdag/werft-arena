@@ -61,7 +61,8 @@ function refreshTiles(){
     const min=parseInt(el.dataset.min||'2');             // v10.4
     const needRt=el.classList.contains('rt');
     let lock='';
-    if(soloMode&&soloGeist&&el.dataset.g!=='run')lock='Geist-Rennen: nur Blitzrechnen.';   // v13.2
+    if(typeof HAELFTE!=='undefined'&&HAELFTE)lock=geteiltSperre(el.dataset.g);   // zu zweit an einem Gerät
+    if(lock);else if(soloMode&&soloGeist&&el.dataset.g!=='run')lock='Geist-Rennen: nur Blitzrechnen.';   // v13.2
     else if((typeof soloAllein!=='undefined'&&soloAllein)){if(!ALLEIN_KANN[el.dataset.g])lock='Nur mit Bot oder Mitspielern.';}   // v16.55: allein ohne Bot (solo.js)
     else if(soloMode&&!BOT_KANN[el.dataset.g])lock='Nur mit Mitspielern.';   // v12.6: Imposter lebt vom Gespräch
     else if(n<min)lock='Ab '+min+' Spielern.';

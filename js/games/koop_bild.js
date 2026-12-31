@@ -19,8 +19,11 @@ Object.assign(gKoop,{
   zeichne(){
     const cv=$('kp-cv'),x=cv.getContext('2d'),st=this.st;if(!st)return;
     this.schaerfe(cv,x);
-    if(!isHost)for(const j in st.w){const q=st.w[j];if(q.zx!=null){q.x+=(q.zx-q.x)*0.4;q.y+=(q.zy-q.y)*0.4;}}
     const jetzt=performance.now();
+    if(!isHost){const g=1-Math.pow(0.6,Math.min(4,(jetzt-(this.bildT||jetzt-16.7))/16.67));   // gleich schnell bei 60 und 120 Bildern
+      for(const j in st.w){const q=st.w[j];if(q.zx!=null){q.x+=(q.zx-q.x)*g;q.y+=(q.zy-q.y)*g;}}
+      kpGleitSchritt(st.s,Math.min(1,(jetzt-(this.gleitT||0))/(this.gleitD||62)));}
+    this.bildT=jetzt;
     if(st.pause>0||st.phase==='held')Kf.vorwaermen();
     x.save();Saft.ruckAnwenden(x);
     this.zeichneFeld(x,jetzt);

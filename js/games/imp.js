@@ -99,8 +99,24 @@ function impPasst(rat,wort){
   return impAbstand(r,w)<=impToleranz(w.length);
 }
 
+// Regeln ohne Raum und Netz: Auch imp_reihum.js (ein Gerät für alle) spielt damit
+function impRollen(seed,ord,fw){const imp=ord[impHash(seed)%ord.length],rest=ord.filter(j=>j!==imp);return {imp,fal:fw&&rest.length?rest[impHash(seed+13)%rest.length]:''};}
+function impAnfang(seed,n){return impHash(seed+7)%n;}   // wer beginnt: gelost, hat nichts mit der Rolle zu tun
+function impZiehen(benutzt){                           // Nummer eines Worts; keins zweimal, bis die Liste leer ist (benutzt wird fortgeschrieben)
+  if(benutzt.length>=IMP_WORDS.length)benutzt.length=0;
+  const frei=IMP_WORDS.map((w,i)=>i).filter(i=>!benutzt.includes(i)),wi=frei[Math.floor(Math.random()*frei.length)];
+  benutzt.push(wi);return wi;
+}
+function impKarte(imp,wort,fw){
+  if(fw&&!imp)return '<div class="impklein">Dein Wort</div><div class="impword">'+wort+'</div><div class="impklein">Einer von euch ist der Imposter. Ein anderes Kind hat ein falsches Wort. Vielleicht du?</div>';
+  return imp
+    ?'<div class="impklein">Psst …</div><div class="impword" style="color:var(--b)">Du bist der Imposter!</div><div class="impklein">Du kennst das Wort nicht. Rede mit, als wüsstest du es.</div>'
+    :'<div class="impklein">Das Geheimwort</div><div class="impword">'+wort+'</div><div class="impklein">Einer von euch kennt es nicht.</div>';
+}
+
 // Figur mit Hut in der Farbe des Kindes
-function impFig(j){return '<svg class="impfig" viewBox="0 0 48 60" aria-hidden="true" style="color:'+colorOf(j)+'"><ellipse cx="24" cy="57" rx="21" ry="3" fill="#000" opacity=".45"/>'
+function impFig(j){return impFigur(colorOf(j));}
+function impFigur(farbe){return '<svg class="impfig" viewBox="0 0 48 60" aria-hidden="true" style="color:'+farbe+'"><ellipse cx="24" cy="57" rx="21" ry="3" fill="#000" opacity=".45"/>'
   +'<path fill="currentColor" d="M5 57c0-15 5-23 12-25l7 7 7-7c7 2 12 10 12 25z"/><path fill="#000" opacity=".28" d="M24 39l7-7c7 2 12 10 12 25H27z"/>'
   +'<path fill="#f0c9a0" d="M15 15h18c0 9-3 15-9 15s-9-6-9-15z"/><path fill="#000" opacity=".3" d="M15 15h18l-.4 5H15.4z"/>'
   +'<path fill="currentColor" d="M15 13c.5-6 3-10 9-10s8.5 4 9 10h6c2.5 0 2.5 4 0 4H9c-2.5 0-2.5-4 0-4z"/><path fill="#000" opacity=".4" d="M15 10h18l.2 3H14.8z"/></svg>';}
@@ -118,10 +134,7 @@ const gImp={
       if(this.gehtNicht())return;
       this.gen++;
       const seed=1+Math.floor(Math.random()*1e9);
-      // kein Wort zweimal, solange der Raum spielt
-      if(this.benutzt.length>=IMP_WORDS.length)this.benutzt=[];
-      const frei=IMP_WORDS.map((w,i)=>i).filter(i=>!this.benutzt.includes(i)),wi=frei[Math.floor(Math.random()*frei.length)];
-      this.benutzt.push(wi);
+      const wi=impZiehen(this.benutzt);                // kein Wort zweimal, solange der Raum spielt
       publishG({id:'imp',gen:this.gen,ph:'reveal',seed,wi,ord:orderIds().slice(),...(levelNr===1?{fw:1}:{})});
     }else{this.gen=-1;publishG({id:'imp',gen:this.gen});}
     ['imp-card','imp-peek','imp-resolve','imp-wahl'].forEach(id=>{$(id).style.display='none';});
@@ -149,8 +162,7 @@ const gImp={
   setup(){
     const h=this.hg();if(!h||!h.seed||!h.ord||!h.ord.length)return false;
     this.order=h.ord;                                  // Reihenfolge des HOSTS, nie die eigene
-    this.impJid=this.order[impHash(h.seed)%this.order.length];
-    const rest=this.order.filter(j=>j!==this.impJid);this.falJid=h.fw&&rest.length?rest[impHash(h.seed+13)%rest.length]:'';
+    const R=impRollen(h.seed,this.order,h.fw);this.impJid=R.imp;this.falJid=R.fal;
     this.word=this.amImp()?null:myJid===this.falJid?IMP_FALSCH[IMP_WORDS[h.wi]]:IMP_WORDS[h.wi];       // v16.84: das Gerät des Imposters setzt das Wort nie
     roster.forEach(([j,n])=>{if(this.order.includes(j))this._namen[j]=n;});   // v16.87 (Befund 9): der Name bleibt, wenn das Kind geht
     return true;
@@ -160,12 +172,7 @@ const gImp={
   // Die Partie-Nummer zählt hier nicht: Ein Gast, der gerade erst übernimmt, meldet gen -1 oder die alte.
   dabei(){return this.order.filter(j=>roster.some(r=>r[0]===j)&&this.imSpiel(j));},
   imSpiel(j){const g=j===myJid?myG:players[j];return !!(g&&g.id==='imp');},
-  cardHTML(){
-    if(this.falJid&&!this.amImp())return '<div class="impklein">Dein Wort</div><div class="impword">'+this.word+'</div><div class="impklein">Einer von euch ist der Imposter. Ein anderes Kind hat ein falsches Wort. Vielleicht du?</div>';
-    return this.amImp()
-      ?'<div class="impklein">Psst …</div><div class="impword" style="color:var(--b)">Du bist der Imposter!</div><div class="impklein">Du kennst das Wort nicht. Rede mit, als wüsstest du es.</div>'
-      :'<div class="impklein">Das Geheimwort</div><div class="impword">'+this.word+'</div><div class="impklein">Einer von euch kennt es nicht.</div>';
-  },
+  cardHTML(){return impKarte(this.amImp(),this.word,!!this.falJid);},
   rdyCount(){return this.dabei().filter(jid=>{const g=this.gOf(jid);return g&&g.rdy===this.gen;}).length;},   // v16.87: nur wer in der Partie ist
   ok(){
     if(this.myOk)return;this.myOk=true;
@@ -180,7 +187,7 @@ const gImp={
   },
   // ── Reden: einer nach dem anderen ──
   // Reihenfolge wie die Spielerliste, der Anfang ist gelost (auf allen Geräten gleich, hat nichts mit der Rolle zu tun)
-  reihe(){const h=this.hg(),n=this.order.length,a=h?impHash(h.seed+7)%n:0;return this.order.slice(a).concat(this.order.slice(0,a));},
+  reihe(){const h=this.hg(),n=this.order.length,a=h?impAnfang(h.seed,n):0;return this.order.slice(a).concat(this.order.slice(0,a));},
   naechster(){                                         // Host: weiter zum nächsten Kind, das im Spiel ist
     const h=this.hg();if(!isHost||!h||h.ph!=='reveal')return;
     const q=this.reihe(),d=this.dabei();if(!d.length)return;
@@ -436,8 +443,8 @@ const gImp={
     this.spaeter(750,()=>{this.ton('stempel',{sonst:()=>Klang.treffer()});Regung.unruhe(w.querySelector('.impurteil'),5);});this.spaeter(1700,zeig);
   },
   // Raum: einmal gemalt. Ziegelwand, Mondlicht durch eine Jalousie von links oben, Dielenboden
-  raum(){
-    const c=$('imp-raum');if(!Regung.geht(c)||c.dataset.da)return;c.dataset.da='1';const W=c.width=720,H=c.height=540,x=c.getContext('2d');let s=11;const z=()=>(s=(s*16807)%2147483647)/2147483647;
+  raum(c){
+    c=c||$('imp-raum');if(!Regung.geht(c)||c.dataset.da)return;c.dataset.da='1';const W=c.width=720,H=c.height=540,x=c.getContext('2d');let s=11;const z=()=>(s=(s*16807)%2147483647)/2147483647;
     let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1c1d3a');g.addColorStop(1,'#12122a');x.fillStyle=g;x.fillRect(0,0,W,H);
     for(let r=0;r<19;r++)for(let k=-1;k<13;k++){x.fillStyle=z()<0.5?'rgba(120,120,190,'+z()*0.07+')':'rgba(4,4,14,'+z()*0.22+')';x.fillRect(k*60+(r%2)*30+1.5,r*24+1.5,57,21);}
     x.save();x.transform(1,0.16,-0.28,1,150,20);for(let i=0;i<9;i++){x.fillStyle='rgba(150,180,255,'+(0.11-i*0.006)+')';x.fillRect(20,i*27,205,14);}x.fillStyle='rgba(18,18,42,.75)';x.fillRect(118,-6,7,250);x.restore();

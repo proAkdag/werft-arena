@@ -2,6 +2,7 @@
 (async()=>{
   if(DEBUG)$('dbglog').style.display='block';
   clog('Version',APP_VERSION);
+  if(HAELFTE){halbStart();return;}                     // geteilt.js: kein Login, keine Sperre, kein Link
   Scorm.start();                                       // v16.6: im SCORM-Player Stand aus dem LMS holen (vor loadCfg)
   schuleAusLink();schuleKlasse();                      // v16.57: ?schule=<Nummer> merken, Zusatz aus der Adresszeile
   const s=loadCfg();
