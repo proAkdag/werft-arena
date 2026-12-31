@@ -203,6 +203,7 @@ const gVier={
     if(!me){info.innerHTML=(this.los?esc(nameOf(this.jidVon(this.v.turn)))+' ist dran …':'Gleich geht es los …');return;}
     const stein='<span class="vmini '+me+'"></span>';
     if(!this.los)info.innerHTML=this.myRdy?'Warte auf '+esc(opp)+' …':'Du spielst '+stein+'. Bereit?';
+    else if(typeof HAELFTE!=='undefined'&&HAELFTE)info.innerHTML=esc(nameOf(this.jidVon(this.v.turn)))+' <span class="vmini '+this.v.turn+'"></span> ist dran. '+(this.v.seq<2?'Tippe auf eine Spalte!':'');   // ein Brett für beide: Name statt „Du“
     else if(this.myTurn())info.innerHTML='Du '+stein+' bist dran. '+(this.v.seq<2?'Tippe auf eine Spalte!':'');
     else info.innerHTML=esc(opp)+' überlegt …';
   },

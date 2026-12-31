@@ -266,7 +266,10 @@ const gSchach={
   startMarke(){return (typeof paarAktiv==='function'&&paarAktiv())?(paarGenAkt||0):(typeof spielStartSeq==='number'?spielStartSeq:0);},
   amW(){return myJid===this.whiteJid;},
   spieler(){return myJid===this.whiteJid||myJid===this.bj;},
-  flip(i){return (this.amW()||!this.spieler())?i:63-i;},   // Schwarz sieht das Brett gedreht, Zuschauer von Weiß aus                   // Schwarz sieht das Brett gedreht
+  // Schwarz sieht das Brett gedreht, Zuschauer von Weiß aus. An einem Gerät liegt es fest: Blaus Figuren unten, wer auch dran ist (Zero 31.12.: „Das verwirrt eher“), außer der Schalter „Drehen“ ist an
+  vonWeiss(){return this.einBrett()&&!window.parent.Geteilt.drehen?this.whiteJid==='0':this.amW()||!this.spieler();},
+  einBrett(){return typeof HAELFTE!=='undefined'&&!!HAELFTE;},
+  flip(i){return this.vonWeiss()?i:63-i;},
   gOf(jid){const g=jid===myJid?myG:players[jid];
     return (g&&g.id==='schach'&&g.gen===this.gen)?g:null;},
   // Stufe P: Im Paarbetrieb (und im Übungsspiel gegen den Bot) leitet der Chef des Paars, sonst wie bisher der Host
@@ -313,7 +316,7 @@ const gSchach={
     const lbl=SCH_MODES.find(x=>x[0]===this.mode);
     const sp=duellIds().includes(myJid);                // v16.9: Zuschauer werden nicht bereit
     $('sch-ready').style.display=sp?'block':'none';
-    $('sch-msg').textContent=(lbl?lbl[1].replace(/^\S+ /,''):'')+(sp?'. Du spielst '+(this.amW()?'Weiß und beginnst.':'Schwarz. '+nameOf(this.whiteJid)+' beginnt.'):', gleich geht es los …');
+    $('sch-msg').textContent=(lbl?lbl[1].replace(/^\S+ /,''):'')+(this.einBrett()?'. '+nameOf(this.whiteJid)+' spielt Weiß und beginnt.':sp?'. Du spielst '+(this.amW()?'Weiß und beginnst.':'Schwarz. '+nameOf(this.whiteJid)+' beginnt.'):', gleich geht es los …');
     this.render();
   },
   ready(){
@@ -526,7 +529,7 @@ const gSchach={
   text(){
     const st=this.st;if(!st)return;
     const chk=!st.res&&schAtt(st.bd,schKing(st.bd,st.w),!st.w),n=nameOf(st.w?this.whiteJid:this.bj);
-    $('sch-msg').textContent=st.res?'':this.dran()?(chk?'Schach! Rette deinen König.':'Du bist am Zug')
+    $('sch-msg').textContent=st.res?'':this.einBrett()?n+' ist am Zug.'+(chk?' Schach!':''):this.dran()?(chk?'Schach! Rette deinen König.':'Du bist am Zug')
       :(this.spieler()?n+' denkt nach …':n+' ist am Zug')+(chk?' Schach!':'');
   },
   // ── Bewegung und Ton. Reine Anzeige: Die Stellung steht schon, jede Regung läuft nebenher und sperrt nichts. ──
@@ -600,11 +603,11 @@ const gSchach={
   // Karten der beiden Spieler (oben der Gegner, unten ich) und die Zugliste
   karten(){
     const st=this.st;if(!st)return;
-    const v=schVerlust(st.bd),unten=this.amW()||!this.spieler();
+    const v=schVerlust(st.bd),unten=this.vonWeiss();
     [['w',this.whiteJid,'b',v.plus],['b',this.bj,'w',-v.plus]].forEach(([s,j,beute,plus])=>{
       const k=$('sch-clk'+s),an=!st.res&&(st.w===(s==='w'));
       k.classList.toggle('clk-on',an);k.classList.toggle('unten',(s==='w')===unten);
-      const n=$('sch-name'+s),t=j===myJid?'Du':nameOf(j);if(n._t!==t){n._t=t;n.textContent=t;if(typeof botMini==='function')botMini(n);}
+      const n=$('sch-name'+s),t=j===myJid&&!this.einBrett()?'Du':nameOf(j);if(n._t!==t){n._t=t;n.textContent=t;if(typeof botMini==='function')botMini(n);}
       const w=$('sch-weg'+s),x=v[beute]+'|'+(plus>0?'+'+plus:'');
       if(w._t!==x){w._t=x;w.innerHTML=[...v[beute]].map(schFigur).join('')+(plus>0?'<b>+'+plus+'</b>':'');w.setAttribute&&w.setAttribute('aria-label','Geschlagene Figuren');}});
     const L=$('sch-liste'),z=st.zl?st.zl.split(' '):[];

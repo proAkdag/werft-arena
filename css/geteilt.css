@@ -1,5 +1,13 @@
   /* Zu zweit an einem Gerät (js/core/geteilt.js) */
   #geteilt{position:fixed;inset:0;z-index:900;background:#05070d;touch-action:none;overscroll-behavior:none}
+  #geteilt.laedt{visibility:hidden;opacity:0;pointer-events:none}
+  #geteilt{transition:opacity .22s ease-out}
+  #geteilt.laedt.wartet{visibility:visible;opacity:1;pointer-events:auto;transition:none}   /* sofort: Danach rechnet das Gerät */
+  #gt-vorhang{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#05070d;color:#fff;
+    font:800 clamp(30px,7vmin,54px)/1.15 system-ui,sans-serif;text-align:center;visibility:hidden;opacity:0;transition:opacity .22s ease-out,visibility 0s .22s}
+  #geteilt.wartet #gt-vorhang{visibility:visible;opacity:1;transition:none}
+  #gt-vorhang b:first-child{color:#6db6ff}#gt-vorhang b:last-child{color:#ff9d78}#gt-vorhang span{font-size:.45em;font-weight:700;color:#cfd8e8}
+  @media (prefers-reduced-motion:reduce){#geteilt,#gt-vorhang{transition:none}}
   #gt-dreh{position:absolute;left:0;top:0;transform-origin:0 0}
   #geteilt iframe{position:absolute;border:0;background:#05070d;transform-origin:0 0}
   /* am PC: Tasten je Kind, unten in seiner Hälfte */
@@ -22,7 +30,18 @@
   @media (hover:hover) and (pointer:fine){#gt-sitz{display:none}}
   #gt-wer.an{opacity:1;transform:translate(-50%,-50%) scale(1)}
   html.haelfte #btn-gear,html.haelfte #btn-voll{display:none!important}
-  html.haelfte-b #btn-exit,html.haelfte-b #btn-ton{visibility:hidden!important}   /* Platz bleibt, beide Hälften sehen gleich aus */
+  html.haelfte-b:not(.haelfte-brett) :is(#btn-exit,#btn-ton){visibility:hidden!important}   /* Platz bleibt, beide Hälften sehen gleich aus */
+  /* Schalter „Drehen“ in der Kopfzeile, nur bei einem gemeinsamen Brett */
+  #btn-dreh{display:none}
+  html.haelfte-drehbar #btn-dreh{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;font:700 15px/1 system-ui,sans-serif;white-space:nowrap}
+  #btn-dreh .sym{width:22px;height:22px;flex:none}
+  html.haelfte-drehbar .toast{top:calc(max(4px,env(safe-area-inset-top)) + 54px)}   /* unter der Kopfzeile: sonst verdeckt sie den Schalter, den man gerade tippt */
+  .dr-schalter{flex:none;width:34px;height:20px;border-radius:99px;background:rgba(234,240,251,.16);border:1px solid var(--border2);position:relative;transition:background .18s}
+  .dr-schalter::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#cfd8e8;transition:transform .18s}
+  #btn-dreh[aria-checked=true]{border-color:var(--gold);color:var(--text)}
+  #btn-dreh[aria-checked=true] .dr-schalter{background:var(--gold);border-color:var(--gold)}
+  #btn-dreh[aria-checked=true] .dr-schalter::after{transform:translateX(14px);background:#1a1405}
+  @media (max-width:639px){html.haelfte-drehbar #btn-dreh{padding:0 9px;gap:6px}#btn-dreh .dr-text{display:none}}
   html.haelfte-b #btn-ov-leave,html.haelfte-b #btn-menu-leave{display:none!important}
   @media (orientation:landscape) and (max-height:500px){   /* Handy quer: beide Seiten ganz im Bild, Startbild mit zwei grünen Knöpfen nebeneinander */
     #s-login #btn-solo{grid-column:auto!important}

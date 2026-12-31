@@ -15,7 +15,7 @@ function renderChips(elId){
     if(ohneBot&&jid==='bot')return;
     const d=document.createElement('div');d.className='chip';
     d.innerHTML='<span class="cd" style="background:'+colorOf(jid)+'"></span>'
-      +(jid===myJid?'<b>'+esc(name)+(name==='Du'?'':' (du)')+'</b>':esc(name));   // v16.60 (Liste U9): nicht „Du (du)“
+      +(jid===myJid?'<b>'+esc(name)+(name==='Du'||(typeof HAELFTE!=='undefined'&&HAELFTE&&GETEILT[gameId]!=='split')?'':' (du)')+'</b>':esc(name));   // v16.60 (Liste U9): nicht „Du (du)“
     el.appendChild(d);
   });
 }

@@ -290,6 +290,7 @@ const gMu={
     if(!this.role()){info.textContent=this.mu.win?'':(this.startedMu?nameOf(this.jidVon(this.mu.turn))+' ist dran …':'Gleich geht es los …');}   // v16.9 Zuschauer
     else if(this.mu.win)info.textContent='';
     else if(!this.startedMu)info.textContent=this.myRdy?'Warte auf '+oppName2+' …':'Du spielst '+sym+'. Bereit?';
+    else if(typeof HAELFTE!=='undefined'&&HAELFTE)info.textContent=nameOf(this.jidVon(this.mu.turn))+' ('+(this.mu.turn==='H'?'✕':'◯')+') ist dran: '+(this.mu.placed[this.mu.turn]<3?'Leg':'Schieb')+' einen Stein!';   // ein Brett für beide: Name statt „Du“
     else if(this.myTurn())info.textContent=this.phase()==='place'
       ?'Du ('+sym+') bist dran: Leg einen Stein!':'Du ('+sym+') bist dran: Schieb einen Stein!';
     else info.textContent=oppName2+' ist dran. Du spielst '+sym;
