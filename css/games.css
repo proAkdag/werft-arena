@@ -239,7 +239,7 @@
   .zuschauband{align-items:center;flex-wrap:wrap}
   @media (orientation:landscape) and (max-height:500px){
     /* Ergebnis zweispaltig (chrome.css M10): Übersicht und Wahl stehen rechts bei den Knöpfen und rollen dort */
-    #overlay .ovcard>#ov-paar{grid-column:2;max-height:calc(100vh - 150px);gap:6px}
+    #ov-paar{gap:6px}
     #ov-paar .pz-satz{display:none}
     #ov-paar .pz-paar{padding:5px 8px;font-size:13px}
   }

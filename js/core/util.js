@@ -7,7 +7,7 @@ const _log=[];
 function clog(){const a=[].slice.call(arguments);console.log('[WA2]',...a);
   if(DEBUG){try{_log.push(a.map(x=>(x&&typeof x==='object')?JSON.stringify(x):String(x)).join(' '));
     while(_log.length>10)_log.shift();$('dbglog').textContent=_log.join('\n');}catch(e){}}}
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+function show(id){if(typeof wegMerken==='function')wegMerken(id);document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $('s-'+id).classList.add('active');}
 function setStatus(el,msg,cls){const e=$(el);if(!e)return;
   e.className='status '+(cls||'info');

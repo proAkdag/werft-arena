@@ -95,7 +95,7 @@ const gPanzer={
         kampagneErgebnis(pzSterne(L,this.bil,myJid,1));}
       else kpgRunde=null;                              // Mehrspieler gegeneinander: keine Sterne (Entwurf §2)
       showOverlay(w===myJid?'🏆 Du gewinnst!':'✨ '+nameOf(w)+' gewinnt!',
-        orderIds().map(j=>(j===myJid?'Du':nameOf(j))+': '+(this.siege[j]||0)).join(', '));
+        orderIds().map(j=>(j===myJid?'Du':nameOf(j))+': '+(this.siege[j]||0)).join(', '),null,{stand:orderIds().map(j=>({j,p:this.siege[j]||0})).sort((a,b)=>b.p-a.p)});
       return;
     }
     kampagneErgebnis(w==='s'?(sterne|0):0);

@@ -69,7 +69,7 @@ function kampagneErgebnis(sterne){
   const vorher=kampagneSterne(g,i),warFrei=kampagneFrei(g,i+1);
   if(s>vorher&&!(kpgLevel(g,i)||{}).ohneSterne)kpgSetze(g,i,s);   // Level ohne Sterne speichern keine (Prüfer v16.78 Befund 9)
   const G=GAMES[g];
-  if(!warFrei&&i+1<G.level.length&&kampagneFrei(g,i+1))toast('🔓 Neues Level: '+G.level[i+1].name);
+  if(!warFrei&&i+1<G.level.length&&kampagneFrei(g,i+1))kpgRunde.neu=true;   // sagt der Hauptknopf am Spielende („Neu: …“)
   return kpgRunde;
 }
 const kpgSternHtml=(s,max)=>'<span class="voll">'+'★'.repeat(s)+'</span><span class="leer">'+'☆'.repeat(Math.max(0,(max||3)-s))+'</span>';   // leer gedämpft (Sichtbefund 15.12.: Gold auf Gold unlesbar)
@@ -99,7 +99,7 @@ function kampagneWahl(g){
     const frei=kampagneFrei(g,i),s=soloMode?kampagneSterne(g,i):0;
     const b=document.createElement('button');
     b.className='lv-btn'+(frei?'':' zu');b.dataset.i=i;
-    b.innerHTML='<span class="lv-nr">'+(frei?(L.vorn?'Neu':i+1):'🔒')+'</span><span class="lv-nm">'+(L.sym&&typeof Sym!=='undefined'?Sym.html(L.sym)+' ':'')+esc(L.name)+(L.text?'<small class="lv-text">'+esc(L.text)+'</small>':'')+'</span>'+
+    b.innerHTML='<span class="lv-nr">'+(frei?(L.vorn?'Neu':i+1):'🔒')+'</span><span class="lv-nm">'+(L.sym&&typeof Sym!=='undefined'?Sym.html(L.sym)+' ':'')+esc(L.name)+(L.text||L.aufgabe?'<small class="lv-text">'+esc(L.text||L.aufgabe)+'</small>':'')+'</span>'+
       (soloMode&&!L.ohneSterne?'<span class="lv-st" aria-label="'+s+' von '+kpgMax(g,i)+' Sternen">'+kpgSternHtml(s,kpgMax(g,i))+'</span>':'')+   // v16.39: L.ohneSterne (z. B. freies Spiel)
       // v16.42 (Bestellung kristall K2): Bestmarke in der Kachel, wenn das Level einen Rekord-Schlüssel nennt
       (soloMode&&L.rekord&&kampagneRekordLesen(L.rekord,g)?'<span class="lv-st">🏁 '+esc(typeof L.rekordText==='function'?L.rekordText(kampagneRekordLesen(L.rekord,g)):String(kampagneRekordLesen(L.rekord,g)))+'</span>':'');
@@ -113,6 +113,7 @@ function kampagneWahl(g){
     box.appendChild(b);
   });
   $('lvwahl').style.display='flex';
+  if(typeof wahlAuftritt==='function'&&typeof box.querySelectorAll==='function')wahlAuftritt(g,box);   // ende.js: große Karten mit Bild
 }
 // Overlay: Sterne der Runde und „Nächstes Level“ (Host/Solo, wenn frei)
 function kampagneOverlay(){
@@ -124,7 +125,7 @@ function kampagneOverlay(){
   if(!(L&&L.ohneSterne)){const mx=kpgMax(gameId,r.i);st.innerHTML=kpgSternHtml(r.s,mx);st.setAttribute('aria-label',r.s+' von '+mx+' Sternen');st.style.display='block';}
   const n=kpgNaechstes(gameId,r.i);
   if(isHost&&n<GAMES[gameId].level.length&&kampagneFrei(gameId,n)){
-    w.textContent='▶ Nächstes Level: '+GAMES[gameId].level[n].name;w.style.display='block';
+    w.textContent=(r.neu?'▶ Neu: ':'▶ Nächstes Level: ')+GAMES[gameId].level[n].name;w.style.display='block';
     // Runde ohne Stern: „Noch mal“ steht oben, das (schon früher freigespielte) nächste Level darunter. Die Kristallwacht bleibt, wie sie ist.
     const re=$('btn-rematch'),ohne=r.s===0&&!(L&&L.ohneSterne)&&gameId!=='koop';
     w.className='btn '+(ohne?'btn-ghost':'btn-a');if(re.parentNode)re.parentNode.insertBefore(ohne?re:w,ohne?w:re);

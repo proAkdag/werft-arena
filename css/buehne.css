@@ -51,6 +51,9 @@
     #s-play.buehne>.playhead .mid{display:none}
     #s-play.buehne .bn-hud{top:calc(max(4px,env(safe-area-inset-top)) + 50px);height:40px;font-size:18px}
   }
+  /* Lichtspur und Schlange hochkant: links unten neben dem Steuerkreuz, unter der Uhr */
+  @media (orientation:portrait){body:has(#s-play.buehne.active>:is(#g-schlange,#g-tron):not([style*="display:none"]):not([style*="display: none"])) .botecke{left:max(24px,env(safe-area-inset-left));transform:none;bottom:max(10px,env(safe-area-inset-bottom))}
+    body:has(#s-play.buehne.active>:is(#g-schlange,#g-tron):not([style*="display:none"]):not([style*="display: none"])) .botecke .botfig{width:48px;height:48px}}
   /* Handy quer: Knöpfe etwas kleiner, Hinweis schmal */
   @media (orientation:landscape) and (max-height:500px){
     #s-play.buehne{--bn-oben:50px;--bn-knopf:78px}
@@ -101,14 +104,25 @@
   #s-play.buehne #pz-feuer{position:fixed;z-index:30;right:max(18px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:96px;height:96px;padding:0;
     border-radius:50%;font-size:15px;opacity:.82;display:flex;flex-direction:column;align-items:center;justify-content:center}
   html:not(.jp-an) #s-play.buehne #pz-feuer{display:none}
+  @media (orientation:portrait) and (min-width:600px){#s-play.buehne{--krab:82px}}   /* Tablet: Kopf und Namen in einer Zeile */
   /* Schlange und Lichtspur: Steuerkreuz neben dem Feld, das Feld lässt ihm quer eine Spalte */
-  #s-play.buehne .snpad{position:fixed;z-index:5;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}
+  /* --kr Knopfmaß, --krs Spalte des Kreuzes. Auf großen Schirmen rückt es zum Daumen hoch statt ganz in die Ecke */
+  #s-play.buehne{--kr:64px;--krs:calc(3*var(--kr) + 28px + env(safe-area-inset-right))}
+  #s-play.buehne .snpad{position:fixed;z-index:5;right:calc(14px + env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom),calc((100vh - 500px)*.22))}
   html:not(.jp-touch) #s-play.buehne .snpad{display:none}
-  @media (orientation:landscape){html.jp-touch:not(.jp-tasten) #s-play.buehne>#g-schlange{--bn-rand:176px}
-    html.jp-touch:not(.jp-tasten) #s-play.buehne #sn-cv{left:calc((100vw - 168px)/2)}}
+  @media (orientation:landscape){html.jp-touch:not(.jp-tasten) #s-play.buehne>:is(#g-schlange,#g-tron){--bn-rand:calc(var(--krs) + 8px)}
+    html.jp-touch:not(.jp-tasten) #s-play.buehne :is(#sn-cv,#tron-cv){left:min(50vw,calc(100vw - var(--krs) - var(--fb)/2))}}
+  /* Schlange auf Tablets quer: Das breite Feld geht vor, das Kreuz passt genau in die Spalte daneben */
+  @media (orientation:landscape) and (max-aspect-ratio:7/4){
+    #s-play.buehne:has(>#g-schlange:not([style*="display:none"]):not([style*="display: none"])){--kr:56px;--krs:calc(3*var(--kr) + 6px + env(safe-area-inset-right))}
+    #s-play.buehne>#g-schlange{--bn-rand:176px}#s-play.buehne #sn-pad{right:calc(3px + env(safe-area-inset-right))}}
   @media (orientation:portrait){
     #s-play.buehne:has(>:is(#g-panzer,#g-schlange,#g-tron):not([style*="display:none"]):not([style*="display: none"])){--bn-unten:176px}
-    #s-play.buehne[data-bn="feld"] .bn-kurz{bottom:190px}}
+    #s-play.buehne[data-bn="feld"] .bn-kurz{bottom:190px}
+    /* so groß, wie das quadratische Feld der Lichtspur es zulässt */
+    html.jp-touch:not(.jp-tasten) #s-play.buehne:has(>:is(#g-schlange,#g-tron):not([style*="display:none"]):not([style*="display: none"])){--kr:clamp(56px,calc((100vh - 100vw - var(--krab,130px))/3),72px);--bn-unten:calc(3*var(--kr) + 28px)}
+    #s-play.buehne .snpad{right:calc(24px + env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}
+    html.jp-touch:not(.jp-tasten) #s-play.buehne[data-bn="feld"] :is(#g-schlange,#g-tron) .bn-kurz{bottom:calc(var(--bn-unten) + 10px)}}
 
   /* ─── Art brett: Brett mittig, quer steht der Text in der rechten Spalte, hochkant darunter ─── */
   #s-play.buehne[data-bn="brett"]{--bn-unten:8px}

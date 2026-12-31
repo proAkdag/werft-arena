@@ -66,13 +66,13 @@ const PZ_SC_MEHR=[[60,120],[200,110],[280,110],[400,60],[440,240],[160,250],[330
    ziel = Zielwerte der Balancing-Suite (Anteil geschafft je Sim-Profil, Dauer-Median in s). */
 const PZ_AB=16101;                                     // ab dieser Fassung kennt ein Gerät Kapitel II
 const PZ_LEVEL=[
-  {id:'L1',name:'Erste Fahrt',kapitel:'I: Übungshalle mit Kommandant Pieps',art:'scheiben',
+  {id:'L1',name:'Erste Fahrt',text:'Triff alle Scheiben',kapitel:'I: Übungshalle mit Kommandant Pieps',art:'scheiben',
    sc:[[160,40],[320,100],[420,160],[240,210],[80,200],[300,290],[440,100],[70,280]].concat(PZ_SC_MEHR),sc0:8,
    sterne:{zeit:60,schuss:14},ziel:{geschafft:{schwach:0.95},dauer:[30,90]}},
-  {id:'L2',name:'Um die Ecke',kapitel:'I: Übungshalle mit Kommandant Pieps',art:'scheiben',
+  {id:'L2',name:'Um die Ecke',text:'Triff alle Scheiben',kapitel:'I: Übungshalle mit Kommandant Pieps',art:'scheiben',
    sc:[[240,18],[240,302],[122,165],[358,155],[300,190],[180,190],[460,300]].concat(PZ_SC_MEHR),sc0:7,
    sterne:{zeit:75,schuss:15},ziel:{geschafft:{schwach:0.90},dauer:[40,105]}},
-  {id:'L3',weiter:'L4',name:'Pieps’ Panzer',kapitel:'I: Übungshalle mit Kommandant Pieps',art:'duell',
+  {id:'L3',weiter:'L4',name:'Pieps’ Panzer',text:'Duell gegen Pieps',kapitel:'I: Übungshalle mit Kommandant Pieps',art:'duell',
    gegner:[{profil:'pieps',s:3,mit:1,start:[PZ_W-40,PZ_H-40,3.75]}],sterne:{verl:1},
    ziel:{geschafft:{schwach:0.85,stark:0.99},dauer:[45,120]}},
   {id:'A1',name:'Halle',text:'Gegeneinander',kapitel:'I: Übungshalle mit Kommandant Pieps',art:'arena',frei:true,bl:PZ_HALLE,ziel:{dauer:[30,90]}},

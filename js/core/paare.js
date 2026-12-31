@@ -349,6 +349,7 @@ function paarOverlay(){
   $('btn-rematch').style.display='none';
   $('ov-wait').style.display='none';
   $('btn-tomenu').style.display='none';
+  ['btn-ov-modus','btn-ov-gegner'].forEach(id=>{const b=$(id);if(b&&b.style)b.style.display='none';});
   $('btn-ov-weiter').style.display='none';   // „Nächstes Level“ sendete einen Raum-Befehl (Prüfer H4)
   $('ov-sterne').style.display='none';       // v16.87 (Antigravity): ein Paarduell vergibt keine Sterne, leere wirkten wie „0 von 3“
   o.style.display='flex';paarRenderHash='';paarRender();

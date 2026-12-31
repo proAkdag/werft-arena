@@ -6,19 +6,23 @@
      oder null. Der Mittelpunkt springt dorthin, wo der Daumen aufsetzt. Gesendet wird nur bei Start, Stopp
      oder Richtungswechsel über 0,05 rad (Netz schonen).
    · Joypad.kreuz(el,{onDir}): Steuerkreuz 3 × 3 mit 0=↑ 1=→ 2=↓ 3=←. Tippen feuert sofort, Durchziehen
-     wechselt die Richtung, ohne den Daumen zu heben.
+     wechselt die Richtung, ohne den Daumen zu heben. Die Trefferfläche reicht über das Kreuz hinaus (joypad.css), und nahe der
+     Diagonale bleibt die alte Richtung (KREUZ_KLAR): Ein zitternder Daumen lenkt nicht im Zickzack (31.12.).
+     Jeder Druck antwortet: Der Arm leuchtet über den Daumen hinaus (mindestens KREUZ_LICHT ms), klickt leise und vibriert, wo das Gerät es kann.
    · Geräte-Weiche über Klassen an <html>: jp-touch (Berührung gesehen oder grober Zeiger), jp-tasten (eine
      Spieltaste gedrückt, blendet aus; die nächste Berührung blendet wieder ein), jp-links (ein Spiel mit Stick
      links läuft), jp-an = alles zusammen. Am PC mit Maus und Tastatur bleibt alles wie bisher.
    Die Rechenteile (vek, sektor, geaendert, knauf) sind rein und laufen in den Node-Suiten. */
 const Joypad={
-  DEAD:8,MAXR:42,KREUZ_DEAD:14,WINKEL:0.05,
+  DEAD:8,MAXR:42,KREUZ_DEAD:14,KREUZ_KLAR:1.25,KREUZ_LICHT:160,WINKEL:0.05,
   // Daumen-Versatz → Richtungsvektor oder null (in der Ruhezone)
   vek(dx,dy,dead){const d=Math.hypot(dx,dy);if(!(d>=(dead==null?Joypad.DEAD:dead)))return null;
     return [Math.round(dx/d*1000)/1000,Math.round(dy/d*1000)/1000];},
   // Versatz → Sektor 0..3 (Kreuz) oder null in der Mitte
   sektor(dx,dy,dead){if(!(Math.hypot(dx,dy)>=(dead==null?Joypad.KREUZ_DEAD:dead)))return null;
     return Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);},
+  // Durchziehen: Die neue Richtung muss die andere Achse klar überwiegen
+  klar(dx,dy){const a=Math.abs(dx),b=Math.abs(dy);return Math.max(a,b)>=Joypad.KREUZ_KLAR*Math.min(a,b);},
   // lohnt sich ein neues Paket? Start, Stopp oder Drehung über WINKEL
   geaendert(alt,neu){if(!alt||!neu)return !alt!==!neu;
     let w=Math.atan2(neu[1],neu[0])-Math.atan2(alt[1],alt[0]);
@@ -112,15 +116,20 @@ const Joypad={
     el.innerHTML=k(0,'hoch','▲','hoch')+k(3,'links','◀','links')+'<span class="jpmitte" aria-hidden="true"></span>'
       +k(1,'rechts','▶','rechts')+k(2,'runter','▼','runter');
     let pid=null,alt=null,mx=0,my=0,akt=null;           // alt: der verdrängte erste Daumen; zieht er weiter, gilt er wieder
-    const setz=d=>{if(d==null||d===akt)return;akt=d;o.onDir(d);};
+    let lichtT=0,seit=0;
+    const licht=()=>{if(!el.dataset)return;clearTimeout(lichtT);seit=Date.now();el.dataset.akt=akt;
+      if(typeof Klang!=='undefined')Klang.tipp();try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){}};
+    const dunkel=()=>{if(!el.dataset)return;clearTimeout(lichtT);lichtT=setTimeout(()=>{delete el.dataset.akt;},Math.max(0,Joypad.KREUZ_LICHT-(Date.now()-seit)));};
+    const setz=d=>{if(d==null||d===akt)return;akt=d;licht();o.onDir(d);};
     // v16.70: Jeder Druck gilt, auch desselben Zeigers nach einem verschluckten Loslassen (absolute Richtung, folgenlos).
     el.addEventListener('pointerdown',e=>{e.preventDefault();if(pid!=null&&pid!==e.pointerId)alt=pid;if(alt===e.pointerId)alt=null;
       pid=e.pointerId;try{el.setPointerCapture(pid);}catch(_){}
       const b=el.getBoundingClientRect();mx=b.left+b.width/2;my=b.top+b.height/2;akt=null;
       const k=e.target.closest&&e.target.closest('[data-d]');setz(k?+k.dataset.d:Joypad.sektor(e.clientX-mx,e.clientY-my));});
     el.addEventListener('pointermove',e=>{if(pid==null&&alt!=null&&e.pointerId===alt){pid=alt;alt=null;akt=null;}
-      if(e.pointerId!==pid)return;e.preventDefault();setz(Joypad.sektor(e.clientX-mx,e.clientY-my));});
-    ['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,e=>{if(e.pointerId===alt)alt=null;if(e.pointerId===pid){pid=null;akt=null;}}));
+      if(e.pointerId!==pid)return;e.preventDefault();
+      const dx=e.clientX-mx,dy=e.clientY-my;if(akt==null||Joypad.klar(dx,dy))setz(Joypad.sektor(dx,dy));});
+    ['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,e=>{if(e.pointerId===alt)alt=null;if(e.pointerId===pid){pid=null;akt=null;dunkel();}}));
     return {el};
   },
   // Wischen auf dem Feld ohne Abheben: nach jeder erkannten Richtung wandert der Anker mit (Schlange, Lichtspur)

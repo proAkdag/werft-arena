@@ -11,7 +11,7 @@ const VIER_C=7;let VIER_R=6;                            // Reihen des laufenden 
    Im Stand v: kb=1 Kippbrett · k={H,J} Kipps übrig · z={d,s} letzter Kipp mit Richtung und Zugnummer · beide=1 beide haben vier.
    Messung der Regel: _tests/vier_balance.js. */
 const VIER_KIPP_AB=16101;                              // ab dieser Fassung (Haupt*1000+Neben) kennt ein Gerät das Kippbrett
-const VIER_LEVEL=[{id:'V1',name:'Klassisch',kapitel:'Bretter',ohneSterne:true},{id:'V2',name:'Kippbrett',ab:VIER_KIPP_AB,text:'Einmal das ganze Brett kippen',kapitel:'Bretter',ohneSterne:true}];
+const VIER_LEVEL=[{id:'V1',name:'Klassisch',text:'Vier Steine in eine Reihe',kapitel:'Bretter',ohneSterne:true},{id:'V2',name:'Kippbrett',ab:VIER_KIPP_AB,text:'Einmal das ganze Brett kippen',kapitel:'Bretter',ohneSterne:true}];
 // Vierteldrehung, d=1 rechts herum, d=-1 links herum. steine: [{x Farbe, c Spalte, von Reihe nach der Drehung, bis Reihe nach dem Rutschen}]
 function vierKippen(b,d){
   const N=VIER_C,dreh=Array(N*N).fill(''),neu=Array(N*N).fill(''),steine=[];

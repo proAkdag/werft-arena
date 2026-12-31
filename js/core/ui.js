@@ -11,7 +11,7 @@ function enterMenu(){
   if(game&&game.destroy)game.destroy();game=null;gameId='';
   players={};if(isHost){for(const j in peers)delete players[j];snapDirty=true;}
   refreshBadge();renderChips('menu-chips');
-  show('menu');
+  show('menu');if(typeof Regung!=='undefined'&&typeof document.querySelectorAll==='function')Regung.reihe([...document.querySelectorAll('#s-menu .tile')].filter(t=>t.offsetParent),'einflug',16,{dauer:300});
 }
 function runCountdown(done){
   const el=$('count');let k=3;
@@ -45,7 +45,7 @@ function startGame(g,fromRemote){
   $('g-'+g).style.display='flex';buehneSetzen(G.buehne);if(typeof buehneDrehHinweis==='function')buehneDrehHinweis(g);Klang.fachSetzen(g);Regung.leeren();Saft.messen();
   $('ph-mid').textContent=G.title;
   renderChips('play-chips');
-  show('play');
+  show('play');if(typeof vorhang==='function')vorhang(g);
   kpgRunde=null;$('lvwahl').style.display='none';     // v16.36
   G.init();
   zuschauerBand();                                     // v16.9
@@ -119,9 +119,9 @@ function ergebnisRang(st,du,andere,sub,runde){
   if(top.length!==1){
     const n=top.map(j=>j===myJid?'Du':nameOf(j));
     const liste=n.length>1?n.slice(0,-1).join(', ')+' und '+n[n.length-1]:(n[0]||'');
-    showOverlay('🤝 Gleichstand'+(st.length>top.length?' an der Spitze':'')+': '+liste+'!',sub,null,{art:'gleich',gewinner:top,runde});return 'gleich';}
+    showOverlay('🤝 Gleichstand'+(st.length>top.length?' an der Spitze':'')+': '+liste+'!',sub,null,{art:'gleich',gewinner:top,runde,stand:st});return 'gleich';}
   const w=top[0];
-  showOverlay(w===myJid?'🏆 '+du:'✨ '+andere(nameOf(w)),sub,null,{art:w===myJid?'sieg':'andere',gewinner:[w],runde});
+  showOverlay(w===myJid?'🏆 '+du:'✨ '+andere(nameOf(w)),sub,null,{art:w===myJid?'sieg':'andere',gewinner:[w],runde,stand:st.slice().sort((a,b)=>b.p-a.p)});
   return w;
 }
 // v16.63 (Z66, Zero „Kleine Bot-Figur“): In Sprechblase, Toast und Ergebnis steht vor dem Bot-Namen die kleine
@@ -193,7 +193,7 @@ function soloSiegAusErgebnis(title,erg){
 }
 function showOverlay(title,sub,btn,erg){
   if(typeof HAELFTE!=='undefined'&&HAELFTE&&GETEILT[gameId]!=='split')title=String(title).replace(/Du gewinnst/,myName+' gewinnt');   // beide sehen dasselbe Bild
-  const ov=$('overlay'),cl=ov&&ov.classList;if(!(cl&&typeof cl.contains==='function'&&cl.contains('active')))ovZaehler++;
+  const ov=$('overlay'),cl=ov&&ov.classList,neu=!(cl&&typeof cl.contains==='function'&&cl.contains('active'));if(neu)ovZaehler++;
   const e=ergebnisNorm(title,erg);
   if(e.art==='sieg'||e.art==='bestmarke'||/Rekord|geschafft/i.test(title)){Klang.sieg();if(gameId!=='koop'&&(e.art!=='sieg'||!e.gewinner.length||e.gewinner.includes(myJid)))Regung.konfetti();}else Klang.ende();   // v16.2: Endmoment hörbar (weich, nie beschämend)
   Scorm.abschluss();                                   // v16.6: ein zu Ende gespieltes Spiel = „abgeschlossen“ im LMS
@@ -212,6 +212,7 @@ function showOverlay(title,sub,btn,erg){
   $('btn-ov-leave').style.display=host?'none':'block';
   $('ov-back').style.display='none';                   // v12.7: frisches Overlay beendet einen Peek
   kampagneOverlay();                                   // v16.36: Sterne der Runde, „Nächstes Level“
+  if(typeof endeAuftritt==='function')endeAuftritt(ov,e,sub,erg,neu);   // ende.js: Stand, sinnvolle Knöpfe, Auftritt
   $('overlay').classList.add('active');
   if(typeof paarOverlay==='function')paarOverlay();    // Stufe P: Übersicht und Wahl statt „… entscheidet“
 }

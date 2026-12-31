@@ -26,7 +26,7 @@ function boAufgabe(n){                                  // nächste Aufgabe aus 
 // Leicht 1 Punkt, schwer 3, in Sicherheit +10. Die Werte sind so gewählt, dass keine Wahl immer die bessere ist (_tests/bombe_sim.js wahl).
 // Netz: L.auf ist die leichte, L.auf2 die schwere Aufgabe; Antworten tragen dahinter w (1 = schwer).
 const BO_WAHL_P=[1,3],BO_WAHL_SICHER=10,BO_SCHWER_MAL=2.7;   // SCHWER_MAL: so viel länger rechnen Bots und Modellkinder an der schweren
-const BOMBE_LEVEL=[{id:'B1',name:'Klassisch',kapitel:'Spielart',ohneSterne:true},
+const BOMBE_LEVEL=[{id:'B1',name:'Klassisch',text:'Rechnen und schnell weitergeben',kapitel:'Spielart',ohneSterne:true},
   {id:'B2',name:'Leicht oder schwer?',ab:16101,text:'Leicht 1 Punkt, schwer 3 Punkte',kapitel:'Spielart',ohneSterne:true}];
 function boPaar(n){                                     // [leicht, schwer] aus derselben Kettenzahl, mit verschiedenen Ergebnissen
   const w=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),mach=(op,b)=>({n,op,b,erg:op==='+'?n+b:op==='−'?n-b:op==='·'?n*b:n/b}),aus=O=>O[Math.floor(Math.random()*O.length)];

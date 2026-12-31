@@ -39,10 +39,8 @@
     50%{text-shadow:0 0 80px var(--glow-gold),0 4px 30px rgba(0,0,0,.7)}}
 
   #overlay{position:fixed;inset:0;background:rgba(7,10,16,.82);display:none;
-    align-items:center;justify-content:center;z-index:60;padding:20px;
-    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+    align-items:center;justify-content:center;z-index:60;padding:20px}
   #overlay.active{display:flex}
-  #overlay.active .ovcard{animation:popIn .32s cubic-bezier(.2,.9,.3,1.15) both}
   @keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
   .ovback{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:58;
     background:var(--surface);border:1.5px solid var(--gold);color:var(--gold);
@@ -60,7 +58,7 @@
   /* v16.36 KAMPAGNE: Sterne der Runde + Levelwahl (Sterne Gold, nie Rot) */
   .ovsterne{font-size:34px;letter-spacing:6px;color:var(--gold);text-shadow:0 0 18px var(--glow-gold)}
   #lvwahl{position:fixed;inset:0;background:rgba(7,10,16,.86);display:none;align-items:center;
-    justify-content:center;z-index:61;padding:16px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+    justify-content:center;z-index:61;padding:16px}
   .lv-karte{max-width:720px;max-height:92vh;padding:18px 18px 20px;gap:10px;text-align:left}
   .lv-kopf{display:flex;align-items:center;gap:12px}
   .lv-kopf .btn{width:auto;min-height:44px;padding:8px 14px}
@@ -138,12 +136,6 @@
   #settings .ovcard>*{flex-shrink:0}
   #btn-set-close{position:sticky;bottom:0;z-index:2;background:var(--surface);box-shadow:0 -12px 14px var(--surface),0 30px 0 var(--surface)}   /* B15: deckt auch das untere Polster der Karte */
   @media (orientation:landscape) and (max-height:500px){
-    /* M10: Ergebnis im flachen Querformat zweispaltig — links Figur, Titel, Sterne, Spruch; rechts die Knöpfe */
-    #overlay .ovcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,250px);grid-auto-flow:row dense;column-gap:22px;row-gap:8px;
-      align-items:center;align-content:center;max-width:680px;padding:18px 20px}
-    #overlay .ovcard>*{grid-column:1}
-    #overlay .ovcard>:is(.btn,#ov-wait){grid-column:2}
-    #overlay .ovtitle{font-size:26px}
     /* Einstieg im flachen Querformat (Orchestrator 16.12.: „Alleine üben“ endete bei 844 × 390 bei y 469): Schriftzug aus, Titel kleiner,
        Karte zweispaltig — Knöpfe paarweise nebeneinander, Eingaben und Hinweise über die ganze Breite */
     :is(#s-login,#s-home,#s-solo,#s-guest){justify-content:flex-start;padding-top:10px;gap:6px}
@@ -208,8 +200,8 @@
   }
   /* Ergebnis-Karte: höher als der Bildschirm → scrollen statt abschneiden (Handy quer: 1 Knopf unerreichbar) */
   @media (max-width:639px),(orientation:landscape) and (max-height:500px){
-    #overlay.active{overflow-y:auto;align-items:flex-start}
-    #overlay .ovcard,.kamhilfe-box{margin:auto}
+    #overlay.active{overflow-y:auto}
+    .kamhilfe-box{margin:auto}
     .kamhilfe{overflow-y:auto;align-items:flex-start}
   }
   @media (orientation:landscape) and (max-height:500px){

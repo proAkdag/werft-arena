@@ -305,7 +305,7 @@ const gRun={
       showOverlay(!alt||ms<alt?'🎉 Neue Bestzeit!':'🏁 Im Ziel!',RUN_GOAL+' Aufgaben in '+s(ms)+'. '+(!alt?'Dein Geist läuft ab jetzt mit dieser Zeit.':ms<alt?'Vorher: '+s(alt)+'.':'Deine Bestzeit: '+s(alt)+'.'));
       return;}
     const w=rank[0].jid;
-    showOverlay(w===myJid?'🏆 Du gewinnst!':'✨ '+nameOf(w)+' gewinnt!',lines,null,{art:w===myJid?'sieg':'andere',gewinner:[w]});
+    showOverlay(w===myJid?'🏆 Du gewinnst!':'✨ '+nameOf(w)+' gewinnt!',lines,null,{art:w===myJid?'sieg':'andere',gewinner:[w],stand:rank.map(x=>({j:x.jid,t:imZiel(x.g)?this.sekunden(x.g.ms):(x.g.c||0)+' von '+RUN_GOAL}))});
   },
   onLeave(){this.checkRdy();this.renderBars();this.check();},
   destroy(){if(this.raf)cancelAnimationFrame(this.raf);this.raf=0;$('run-ready').style.display='none';$('run-spurt').style.display='none';}

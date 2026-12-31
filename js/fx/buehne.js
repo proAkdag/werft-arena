@@ -28,7 +28,7 @@ function buehneScharf(cv,lw,lh){
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
   x.setTransform(w/lw,0,0,h/lh,0,0);return x;}
 // Handy hochkant: Breite Felder sind quer etwa doppelt so groß. Einmal je Besuch sagen, nie sperren (Sperrbild verworfen, 15.12.)
-const BUEHNE_BREIT={hockey:1,pong:1,panzer:1,schlange:1,bojen:1,waage:1,koop:1};let buehneGesagt=false;
+const BUEHNE_BREIT={hockey:1,pong:1,panzer:1,bojen:1,waage:1,koop:1};let buehneGesagt=false;
 function buehneDrehHinweis(g){
   if(buehneGesagt||!BUEHNE_BREIT[g]||(typeof HAELFTE!=='undefined'&&HAELFTE)||typeof innerWidth!=='number'||innerWidth>=600||innerHeight<=innerWidth)return;
   buehneGesagt=true;toast('Dreh dein Handy quer. Dann wird das Feld größer.',4500);}

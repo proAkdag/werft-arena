@@ -143,13 +143,13 @@ const gTron={
       const h=g.querySelector('.hint');if(h&&h.parentNode===g)g.insertBefore(pad,h);else g.appendChild(pad);
     }
     const h=g.querySelector('.hint');if(!h)return;
-    h.textContent=(trJp.an()?'Wische auf dem Feld oder lenke mit dem Steuerkreuz.':'Pfeiltasten oder W A S D lenken.')
+    h.textContent=(trJp.an()?'Lenke mit dem Steuerkreuz oder wische auf dem Feld.':'Pfeiltasten oder W A S D lenken.')
       +' '+TR_BAHN[this.bahn].text;
   },
   knopfLicht(d){
     const b=document.querySelector&&document.querySelector('#tron-pad [data-d="'+d+'"]');
     if(!b||!b.animate)return;
-    b.animate([{background:'rgba(255,209,102,.55)',borderColor:'#ffd166'},{background:'#0b101c'}],{duration:SAFT_RUHIG?120:260,easing:'ease-out'});
+    b.animate([{background:'rgba(255,209,102,.55)',borderColor:'#ffd166'}],{duration:SAFT_RUHIG?120:260,easing:'ease-out'});
   },
   tick(){
     const t=performance.now(),luecke=this.lastFrame?t-this.lastFrame:16.67,ms=Math.min(120,luecke);this.lastFrame=t;
@@ -330,7 +330,7 @@ const gTron={
       this.ended=true;
       const iWin=w===myJid;
       setTimeout(()=>{if(game===gTron&&this.ended)showOverlay(iWin?'🏆 Du gewinnst!':'✨ '+nameOf(w)+' gewinnt!',
-        this.spieler().map(j=>(j===myJid?'Du':nameOf(j))+': '+(this.wins[j]||0)).join(', '),null,{art:iWin?'sieg':'andere',gewinner:[w],runde:null});},900);
+        this.spieler().map(j=>(j===myJid?'Du':nameOf(j))+': '+(this.wins[j]||0)).join(', '),null,{art:iWin?'sieg':'andere',gewinner:[w],runde:null,stand:this.spieler().map(j=>({j,p:this.wins[j]||0})).sort((a,b)=>b.p-a.p)});},900);
     }else this.neuT=setTimeout(()=>{if(game===gTron)this.resetRound(!!d.k);},1100);
   },
   score(neu){                                             // drei Lichter je Spieler: Wer alle anhat, gewinnt

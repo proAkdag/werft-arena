@@ -41,7 +41,7 @@ function wjbWerten(L,zw,ids){
 /* Verdeckte Sterne: Unter jedem vierten Feld liegt einer, er zählt WJB_STERN Felder. Erst bei der Auflösung sieht man, wo. Grund: Ohne sie
    gewinnt im Modell ein schwächeres Kind 1 % gegen ein mittleres, im klassischen Spiel 19 %, mit Sternen 13 %. WJB_STERN=1 schaltet sie ab. */
 const WJB_STERN=3,WJB_VIELE=5,WJB_SP_VIELE=8;          // ab fünf Kindern acht Buchstaben, sonst ist das Brett nach 45 s voll
-const WJ_LEVEL=[{id:'W1',name:'Klassisch',kapitel:'Spielart',ohneSterne:true},
+const WJ_LEVEL=[{id:'W1',name:'Klassisch',text:'Ein Buchstabe, viele Kategorien',kapitel:'Spielart',ohneSterne:true},
   {id:'W2',name:'Felder erobern',ab:WJB_AB,text:'Tippe auf ein Feld, schreib ein Wort, und es gehört dir.',kapitel:'Spielart',ohneSterne:true}];
 function wjbPruefZeit(L){return Math.max(25000,1500*L.f.filter(x=>x&&x.w).length);}
 Object.assign(gWort,{

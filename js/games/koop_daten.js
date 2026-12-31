@@ -299,7 +299,7 @@ function kpBelagerungWellen(stufe){
 }
 function kpBelagerung(stufe,ziel){
   const S=KP_STUFEN[stufe];
-  return {id:'B-'+stufe,altIndex:-1,rekord:'welle_'+stufe,rekordText:n=>n>24?'geschafft':'Welle '+n+' von 24',name:'Belagerung: '+S.name,kapitel:'Die große Belagerung',farbe:'#3a1f5c',helden:1,laden:1,
+  return {id:'B-'+stufe,altIndex:-1,rekord:'welle_'+stufe,rekordText:n=>n>24?'geschafft':'Welle '+n+' von 24',name:'Belagerung: '+S.name,text:{normal:'24 Wellen und vier Bosse',hart:'24 Wellen, stärkere Gegner',unmoeglich:'Das schafft fast niemand'}[stufe],kapitel:'Die große Belagerung',farbe:'#3a1f5c',helden:1,laden:1,
     belagerung:1,stufe,stufeDaten:S,kristall:S.k,tempo:0.42*S.tempo,hpF:S.hp,nF:S.n,takt:30,trupp:3,spawnDauer:36,pause:1200,maxGegner:KP_MAXGEGNER_B,
     torWahl:1,jeTor:1,lauf:1,markt:KP_MARKT,fels:KP_FELS_BELAGERUNG,wachsen:1,wellen:kpBelagerungWellen(stufe),ohneSterne:1,ziel};
 }
@@ -312,11 +312,11 @@ const KP_LEVEL=[
   kpBelagerung('normal',    {stark4:[0.38,0.62],dauer:[900,1500]}),
   kpBelagerung('hart',      {stark4:[0.1,0.3],dauer:[900,1500]}),
   kpBelagerung('unmoeglich',{stark4:[0.01,0.12],dauer:[900,1500]}),
-  {id:'W',altIndex:-1,name:'Wilde Wache',kapitel:'Freies Spiel',farbe:'#1a1440',wild:1,helden:1,laden:1,hpF:0.2,pause:600,ohneSterne:1,
+  {id:'W',altIndex:-1,name:'Wilde Wache',text:'Fünf Wellen zum Warmwerden',kapitel:'Freies Spiel',farbe:'#1a1440',wild:1,helden:1,laden:1,hpF:0.2,pause:600,ohneSterne:1,
    ziel:{allein:[0.6,1],solo:[0.6,1],still:[0,0.10],dauer:[45,300]}},
   // Heldenprobe (CP 1): Schildschleimis nur hier, nicht in Belagerung und Kampagne (Härte unverändert). Alle Helden wählbar.
   // Letzter Eintrag (Orchestrator 17.12. 03:50): alle älteren Level behalten ihren Index, alte Fassungen laden kein falsches Level.
-  {id:'P',altIndex:-1,name:'Heldenprobe',kapitel:'Heldenprobe',farbe:'#2b3a4f',probe:1,alleHelden:1,helden:1,laden:1,ohneSterne:1,tempo:0.4,takt:60,trupp:2,spawnDauer:20,hpF:1.3,kristall:15,pause:600,
+  {id:'P',altIndex:-1,name:'Heldenprobe',text:'Drei Wellen mit Schildschleimis',kapitel:'Heldenprobe',farbe:'#2b3a4f',probe:1,alleHelden:1,helden:1,laden:1,ohneSterne:1,tempo:0.4,takt:60,trupp:2,spawnDauer:20,hpF:1.3,kristall:15,pause:600,
    lehre:'Schildschleimis tragen vorn ein Schild. Triff sie von der Seite oder gleich nach ihrem Hieb.',
    tore:[[0],[4]],
    // feste Gruppe: Welle 1 und 2 nur Schildschleimis, Welle 3 mit Schleimis und Jägern (Spott ausprobieren)
@@ -326,7 +326,7 @@ const KP_LEVEL=[
   //   start: Sachen, die jeder Held mitbringt (zwei Teile des Rezepts) · haendler: steht nach Welle ab bis zum Ende von Welle bis bei (x,y),
   //   verkauft ware für preis; wer rezept.aus hat, bekommt rezept.wird · Wellen: zange = zwei gegenüberliegende Tore, die zugleich schicken,
   //   rueck = wer draußen steht, muss zurück · toreN = Torzahl ab dieser Welle · lehre = ein Satz je Welle für die Bühne.
-  {id:'PS',altIndex:-1,name:'Probespiel',kapitel:'Probespiel',farbe:'#3d2b14',probe:1,probespiel:1,alleHelden:1,helden:1,ohneSterne:1,tempo:0.45,takt:50,trupp:2,spawnDauer:22,hpF:1.0,skala:[0.4,0.85,1.5,2.6],kristall:15,pause:420,
+  {id:'PS',altIndex:-1,name:'Probespiel',text:'Sechs Wellen, ein Händler kommt',kapitel:'Probespiel',farbe:'#3d2b14',probe:1,probespiel:1,alleHelden:1,helden:1,ohneSterne:1,tempo:0.45,takt:50,trupp:2,spawnDauer:22,hpF:1.0,skala:[0.4,0.85,1.5,2.6],kristall:15,pause:420,
    lehre:'Sechs Wellen. Nach der dritten wartet ein Händler am Rand.',
    tore:[[0],[4]],start:['ring','klinge'],
    haendler:{x:452,y:160,ab:3,bis:5,ware:'kern',preis:40,rezept:{aus:['ring','klinge'],wird:'donner'},

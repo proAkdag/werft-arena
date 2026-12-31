@@ -68,6 +68,7 @@ $('btn-room-cancel').onclick=()=>leaveToHome();
 $('btn-menu-leave').onclick=()=>leaveToHome();
 document.querySelectorAll('.tile').forEach(t=>{
   t.onclick=()=>{
+    if(typeof HAELFTE!=='undefined'&&HAELFTE&&t.dataset.g==='imp'){Klang.tipp();window.parent.Geteilt.imposter();return;}   // ein Gerät geht reihum
     if(!isHost){toast(nameOf('0')+' wählt das Spiel.');return;}
     startGame(t.dataset.g,false);
   };
@@ -82,6 +83,8 @@ $('btn-ov-leave').onclick=()=>leaveToHome('Du hast den Raum verlassen.');
 // v12.7 (Zero-Fund Schachmatt): Overlay beiseite, Stellung in Ruhe ansehen, zurückholen.
 $('btn-ov-peek').onclick=()=>{$('overlay').classList.remove('active');$('ov-back').style.display='block';};
 $('ov-back').onclick=()=>{$('ov-back').style.display='none';$('overlay').classList.add('active');};
+$('btn-ov-modus').onclick=()=>{if(isHost&&gameId)kampagneWahl(gameId);};   // ende.js
+$('btn-ov-gegner').onclick=()=>endeGegenStart();
 $('btn-tomenu').onclick=()=>{if(isHost){publishCtrl({c:'menu'});}};
 // v10.8: Exit aus der laufenden Runde — Zweitklick-Sicherung (Muster Schach-Aufgeben):
 // erster Tap zeigt Klartext, was passieren würde; zweiter Tap binnen 3 s führt aus.
@@ -228,7 +231,7 @@ $('room-cam-wechsel').onclick=()=>blickKameraWechseln().catch(()=>{});
 // v16.27 (Liste C2): Zufallsspiel aus den gerade spielbaren Kacheln (nur wer Spiele startet, also Host oder Solo)
 $('btn-zufall').onclick=()=>{
   if(!isHost){toast(nameOf('0')+' wählt die Spiele aus.');return;}
-  const frei=[...document.querySelectorAll('#s-menu .tile[data-g]')].filter(t=>!t.classList.contains('locked')&&t.offsetParent);
+  const frei=[...document.querySelectorAll('#s-menu .tile[data-g]')].filter(t=>!t.classList.contains('locked')&&t.offsetParent&&!(typeof HAELFTE!=='undefined'&&HAELFTE&&t.dataset.g==='imp'));   // zu zweit kein Imposter
   if(!frei.length){toast('Gerade passt kein Spiel zur Spielerzahl.');return;}
   const t=frei[Math.floor(Math.random()*frei.length)];Klang.tipp();t.click();
 };

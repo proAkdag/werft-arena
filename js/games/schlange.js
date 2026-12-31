@@ -22,12 +22,12 @@ const snNah=(a,b)=>Math.abs(a%SN_C-b%SN_C)+Math.abs(Math.floor(a/SN_C)-Math.floo
    Richtung bleibt) · t: zwei Tore [c,r,breite,höhe], abwechselnd zu, Wechsel alle SN_TOR_TAKT Schritte. */
 const SN_TOR_TAKT=60,SN_TOR_WARN=15;                     // 60 × 110 ms ≈ 6,6 s je Phase, die letzten 15 Schritte blinkt das Tor
 const SN_LEVEL=[
-  {id:'S1',name:'Offenes Feld',kapitel:'Arenen',frei:true,sterne:[6,10,15]},
-  {id:'S2',name:'Engstelle',kapitel:'Arenen',frei:true,sterne:[5,9,13],
+  {id:'S1',name:'Offenes Feld',text:'Viel Platz, kein Hindernis',kapitel:'Arenen',frei:true,sterne:[6,10,15]},
+  {id:'S2',name:'Engstelle',text:'Eine Mauer mit drei Lücken',kapitel:'Arenen',frei:true,sterne:[5,9,13],
    w:[[16,0,1,4],[16,6,1,5],[16,13,1,5],[16,20,1,4]]},
-  {id:'S3',name:'Portale',kapitel:'Arenen',frei:true,sterne:[6,10,15],
+  {id:'S3',name:'Portale',text:'Hier hinein, dort wieder heraus',kapitel:'Arenen',frei:true,sterne:[6,10,15],
    w:[[13,10,6,4]],p:[[[3,3],[28,20]],[[28,3],[3,20]]]},
-  {id:'S4',name:'Wechselnde Wege',kapitel:'Arenen',frei:true,sterne:[5,9,13],
+  {id:'S4',name:'Wechselnde Wege',text:'Goldene Tore gehen auf und zu',kapitel:'Arenen',frei:true,sterne:[5,9,13],
    w:[[4,8,8,1],[20,8,8,1],[4,15,8,1],[20,15,8,1]],t:[[12,8,8,1],[12,15,8,1]]},
 ];
 const SN_KARTEN={};
@@ -164,7 +164,8 @@ const gSchlange={
   },
   richtung(d){
     if(this.over||!this.st)return;                       // schon im Countdown erlaubt: der frühe Tipp gilt ab „LOS!“
-    this.meinD=d;this.knopfLicht(d);
+    this.knopfLicht(d);if(this.hoch)d=(d+3)%4;            // gedrehtes Feld: Schirmrichtung → Feldrichtung
+    this.meinD=d;
     if(isHost)this.tipp(myJid,d);else rtSend({t:'sd',d});
   },
   tipp(j,d){if(!this.lauf)this.wunsch[j]=[];snTipp(this.st,this.wunsch,j,d);},   // im Countdown gilt nur der letzte Tipp
@@ -172,10 +173,10 @@ const gSchlange={
   knopfLicht(d){
     const b=document.querySelector&&document.querySelector('#sn-pad [data-d="'+d+'"]');
     if(!b||!b.animate)return;
-    b.animate([{background:'rgba(255,209,102,.55)',borderColor:'#ffd166'},{background:'#0b101c'}],{duration:SAFT_RUHIG?120:260,easing:'ease-out'});
+    b.animate([{background:'rgba(255,209,102,.55)',borderColor:'#ffd166'}],{duration:SAFT_RUHIG?120:260,easing:'ease-out'});
   },
   hinweis(){const g=$('g-schlange'),h=g&&g.querySelector&&g.querySelector('.hint');if(!h)return;
-    h.textContent=snJp.an()?'Wische, wohin deine Schlange soll.':'Lenke mit den Pfeiltasten oder W A S D.';},   // v16.61: Kreuz nur bei Berührung
+    h.textContent=snJp.an()?'Lenke mit dem Steuerkreuz oder wische auf dem Feld.':'Lenke mit den Pfeiltasten oder W A S D.';},   // v16.61: Kreuz nur bei Berührung
   // Lage vor dem Schritt merken (Kopf, Schwanz, Länge): daraus gleitet das Bild zwischen zwei Feldern
   merken(){const sn=this.st&&this.st.sn||{};for(const j in sn){const k=sn[j],v=this.vor[j]||(this.vor[j]=[-1,-1,0,null]);
       v[0]=k.length?k[0]:-1;v[1]=k.length?k[k.length-1]:-1;v[2]=k.length;v[3]=k;}
@@ -272,9 +273,11 @@ const gSchlange={
   },
   // Ein Feld ist 15 × 15. Der Kopf gleitet im Takt vom vorigen aufs neue Feld (this.tSchritt), der Schwanz ebenso.
   zeichne(){
-    const cv=$('sn-cv'),W=SN_C*15,H=SN_R*15,x=buehneScharf(cv,W,H),st=this.st,t=performance.now(),p=Math.min(1,(t-this.tSchritt)/SN_TAKT);
+    // Handy hochkant (g_schlange.css macht die Leinwand hoch): Das Feld liegt um 90° gedreht und füllt den Schirm. Regeln und Netz merken nichts
+    const cv=$('sn-cv'),W=SN_C*15,H=SN_R*15,hoch=this.hoch=cv.clientHeight>cv.clientWidth,x=hoch?buehneScharf(cv,H,W):buehneScharf(cv,W,H),st=this.st,t=performance.now(),p=Math.min(1,(t-this.tSchritt)/SN_TAKT);
     if(this.lauf&&!this.over)this.uhr(isHost?Math.max(0,this.ende-now()):(this.rest||0));
-    x.save();Saft.ruckAnwenden(x);
+    x.save();if(hoch)x.transform(0,1,-1,0,H,0);Saft.ruckAnwenden(x);
+    const schrift=(X,Y,f)=>{x.save();x.translate(X,Y);if(hoch)x.rotate(-Math.PI/2);f();x.restore();};   // Schrift bleibt aufrecht
     this.bodenZeichnen(x,cv,st.lv|0,W,H);
     this.zeichneTore(x,st,t);
     this.aepfel(x,st,t);
@@ -287,22 +290,23 @@ const gSchlange={
     for(let n=this.plus.length-1;n>=0;n--){const q=this.plus[n],a=(t-q[2])/600;if(a>=1){this.plus.splice(n,1);continue;}
       const px=Math.round((17+Math.min(5,q[3]||0)*1.6)*(SAFT_RUHIG?1:.5+.5*Ease.feder(Math.min(1,a*3.5))));
       x.globalAlpha=Math.min(1,(1-a)*2);x.font='900 '+px+'px system-ui';x.lineJoin='round';x.lineWidth=3;x.strokeStyle='rgba(6,14,20,.75)';x.fillStyle='#ffd166';
-      const X=Math.max(14,Math.min(W-14,q[0])),Y=Math.max(18,q[1]-(this.erster===myJid?20:12)-Ease.raus(a)*18);x.strokeText('+1',X,Y);x.fillText('+1',X,Y);}
+      const auf=(this.erster===myJid?20:12)+Ease.raus(a)*18,X=hoch?Math.max(18,q[0]-auf):Math.max(14,Math.min(W-14,q[0])),Y=hoch?Math.max(14,Math.min(H-14,q[1])):Math.max(18,q[1]-auf);
+      schrift(X,Y,()=>{x.strokeText('+1',0,0);x.fillText('+1',0,0);});}
     x.globalAlpha=1;
     if((st.tot||{})[myJid]>0&&this.lauf){                // fein B9: sichtbarer Countdown 3, 2, 1 bis zum Wiedererscheinen
       const sek=Math.max(1,Math.ceil(st.tot[myJid]/1000));
       x.fillStyle='rgba(255,255,255,.8)';x.font='800 18px system-ui';
-      x.fillText('Gleich bist du wieder da!',W/2,H/2-34);
+      schrift(W/2,H/2,()=>x.fillText('Gleich bist du wieder da!',0,-34));
       if(sek!==this.sekWeg){this.sekWeg=sek;this.tSekWeg=t;}
-      x.fillStyle='#ffd166';x.font='900 '+Math.round(56*(SAFT_RUHIG?1:.7+.3*Ease.feder(Math.min(1,(t-this.tSekWeg)/300))))+'px system-ui';x.fillText(String(sek),W/2,H/2+30);}
+      x.fillStyle='#ffd166';x.font='900 '+Math.round(56*(SAFT_RUHIG?1:.7+.3*Ease.feder(Math.min(1,(t-this.tSekWeg)/300))))+'px system-ui';schrift(W/2,H/2,()=>x.fillText(String(sek),0,30));}
     Saft.zeichne(x,1,W,H);
     x.restore();
   },
   // Boden bildpunktgenau kopieren (skaliert kostet er mehrere ms je Bild), er reicht SN_RAND über das Feld hinaus
   bodenZeichnen(x,cv,lv,W,H){
-    const c=this.grund(cv,lv,W,H),R=this._grund.rand,m=typeof x.getTransform==='function'?x.getTransform():null;
+    const c=this.grund(this.hoch?{width:cv.height,height:cv.width}:cv,lv,W,H),R=this._grund.rand,m=typeof x.getTransform==='function'?x.getTransform():null;
     if(!m||typeof m.e!=='number'){x.drawImage(c,-SN_RAND,-SN_RAND,W+2*SN_RAND,H+2*SN_RAND);return;}
-    x.save();x.setTransform(1,0,0,1,Math.round(m.e)-R,Math.round(m.f)-R);x.drawImage(c,0,0);x.restore();
+    x.save();if(this.hoch)x.setTransform(0,1,-1,0,Math.round(m.e)+R,Math.round(m.f)-R);else x.setTransform(1,0,0,1,Math.round(m.e)-R,Math.round(m.f)-R);x.drawImage(c,0,0);x.restore();
   },
   // Äpfel: neue wachsen aus dem Gras, liegende wiegen sich, gefressene verschwinden erst, wenn das Maul da ist
   aepfel(x,st,t){
@@ -311,9 +315,9 @@ const gSchlange={
     for(let n=0;n<f.length;n++)if(!A.has(f[n]))A.set(f[n],alle?-1e9:t+(f[n]*7%5)*28);
     for(const i of A.keys())if(!f.includes(i))A.delete(i);
     const eins=(cx,cy,g,w)=>{
-      x.fillStyle='rgba(2,8,12,.34)';x.beginPath();x.ellipse(cx+2.5,cy+6.5,6.4*g,2.8*g,0,0,7);x.fill();
+      x.fillStyle='rgba(2,8,12,.34)';x.beginPath();x.ellipse(cx+(this.hoch?6.5:2.5),cy+(this.hoch?-2.5:6.5),6.4*g,2.8*g,this.hoch?Math.PI/2:0,0,7);x.fill();
       if(!bild){x.fillStyle='#ff6b6b';x.beginPath();x.arc(cx,cy,5.5*g,0,7);x.fill();return;}
-      x.save();x.translate(cx,cy+6);x.rotate(w);x.drawImage(bild,-9*g,-15*g,18*g,18*g);x.restore();};
+      x.save();if(this.hoch){x.translate(cx+6,cy);x.rotate(w-Math.PI/2);}else{x.translate(cx,cy+6);x.rotate(w);}x.drawImage(bild,-9*g,-15*g,18*g,18*g);x.restore();};
     for(let n=0;n<f.length;n++){const a=(t-A.get(f[n]))/340,g=SAFT_RUHIG||a>=1?1:.4+.6*Ease.feder(Math.max(0,a));
       eins(snX(f[n]),snY(f[n])-(SAFT_RUHIG||a>=1||a<0?0:7*Math.sin(a*Math.PI)),g,SAFT_RUHIG?0:Math.sin(t/520+f[n])*.09);}
     for(let n=this.happs.length-1;n>=0;n--){const q=this.happs[n],a=(t-q[2])/80;if(a>=1){this.happs.splice(n,1);continue;}eins(q[0],q[1],1-.45*a*a,0);}

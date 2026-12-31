@@ -79,7 +79,7 @@ const IMP_FALSCH={
   Gitarre:'Geige',Schlagzeug:'Trommel',Graffiti:'Plakat',Zirkus:'Jahrmarkt',Feuerwerk:'Wunderkerze',Karneval:'Halloween'
 };
 const IMP_FW_AB=16101,IMP_FW_MIN=4;                    // „Falsches Wort“: ab dieser Fassung (Haupt*1000+Neben), ab so vielen Kindern
-const IMP_LEVEL=[{id:'I1',name:'Klassisch',kapitel:'Spielart',ohneSterne:true},
+const IMP_LEVEL=[{id:'I1',name:'Klassisch',text:'Alle außer dem Imposter haben dasselbe Wort.',kapitel:'Spielart',ohneSterne:true},
   {id:'I2',name:'Falsches Wort',ab:IMP_FW_AB,text:'Ein Kind hat ein falsches Wort. Ab vier Kindern.',kapitel:'Spielart',ohneSterne:true}];
 function impHash(n){let h=n|0;h=((h>>16)^h)*0x45d9f3b;h=((h>>16)^h)*0x45d9f3b;return Math.abs((h>>16)^h);}
 const IMP_KARTE=20000,IMP_WAHL=60000,IMP_STICH=40000,IMP_WENIG=15000;   // Warten auf die letzte Karte · Abstimmung · Stichwahl · zu zweit übrig

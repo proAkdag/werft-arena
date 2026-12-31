@@ -19,15 +19,22 @@
     background:radial-gradient(circle at 40% 35%,#8cc4ff,#3f7fd0);box-shadow:0 0 14px rgba(90,167,255,.45)}
   .jpstick.aktiv .jpring{border-color:rgba(255,209,102,.75)}
 
-  /* Steuerkreuz: 3 × 3, Mitte als Daumen-Ruhepunkt; Knöpfe 48 px (≥ 44) */
-  .jpkreuz{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:2px;touch-action:none;user-select:none;-webkit-user-select:none}
-  .jpkreuz button{width:48px;height:48px;padding:0;border-radius:12px;border:1px solid var(--border);background:#0b101c;color:var(--text);
-    font-size:20px;line-height:1;touch-action:none}
-  .jpkreuz [data-d="0"]{grid-column:2;grid-row:1}
-  .jpkreuz [data-d="3"]{grid-column:1;grid-row:2}
-  .jpkreuz .jpmitte{grid-column:2;grid-row:2;border-radius:50%;background:rgba(125,141,176,.12);margin:6px}
-  .jpkreuz [data-d="1"]{grid-column:3;grid-row:2}
-  .jpkreuz [data-d="2"]{grid-column:2;grid-row:3}
+  /* Steuerkreuz: 3 × 3 aus einem Stück, Mitte als Daumen-Ruhepunkt. Knopfmaß --kr (buehne.css). Die Fläche ::before fängt auch
+     Daumen, die danebenliegen; es zählt der Winkel zur Mitte */
+  .jpkreuz{grid-template-columns:repeat(3,var(--kr,48px));grid-template-rows:repeat(3,var(--kr,48px));gap:0;touch-action:none;user-select:none;-webkit-user-select:none}
+  .jpkreuz::before{content:'';position:absolute;inset:-22px;border-radius:36px}
+  .jpkreuz :is(button,.jpmitte){position:relative;background:#151d30}
+  .jpkreuz button{width:var(--kr,48px);height:var(--kr,48px);padding:0;border:2px solid #34415f;border-radius:0;color:var(--text);
+    font-size:calc(var(--kr,48px)*.44);line-height:1;touch-action:none}
+  .jpkreuz[data-akt="0"] [data-d="0"],.jpkreuz[data-akt="1"] [data-d="1"],.jpkreuz[data-akt="2"] [data-d="2"],.jpkreuz[data-akt="3"] [data-d="3"]{z-index:1;background:#ffd166!important;border-color:#ffe9a8!important;color:#2a1d00;
+    box-shadow:0 0 0 5px rgba(255,209,102,.45),0 0 36px 14px rgba(255,209,102,.6)}   /* der Schein reicht über den Daumen hinaus */
+  .jpkreuz[data-akt] :is(button,.jpmitte){border-color:#ffd166}
+  .jpkreuz [data-d="0"]{grid-column:2;grid-row:1;border-bottom:0;border-radius:18px 18px 0 0}
+  .jpkreuz [data-d="3"]{grid-column:1;grid-row:2;border-right:0;border-radius:18px 0 0 18px}
+  .jpkreuz .jpmitte{grid-column:2;grid-row:2}
+  .jpkreuz .jpmitte::after{content:'';position:absolute;inset:26%;border-radius:50%;background:rgba(0,0,0,.28)}
+  .jpkreuz [data-d="1"]{grid-column:3;grid-row:2;border-left:0;border-radius:0 18px 18px 0}
+  .jpkreuz [data-d="2"]{grid-column:2;grid-row:3;border-top:0;border-radius:0 0 18px 18px}
 
   /* Panzerduell: 💥 rund am rechten Daumen statt des Balkens unter dem Feld */
   html.jp-an #pz-feuer{display:flex!important;flex-direction:column;align-items:center;justify-content:center;position:fixed;
@@ -93,6 +100,4 @@
     html.jp-an .kpfaeh .kpf{width:52px;height:52px}
     html.jp-an .kpf-name{right:calc(100% + 6px);left:auto;top:50%;bottom:auto;transform:translateY(-50%)}
     html.jp-an:has(#g-koop:not([style*="display:none"]):not([style*="display: none"])) .botecke{left:max(6px,env(safe-area-inset-left));bottom:154px}
-    .jpkreuz{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}
-    .jpkreuz button{width:46px;height:46px}
   }

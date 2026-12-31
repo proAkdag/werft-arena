@@ -10,3 +10,5 @@
   /* mit Tastatur gibt es keine Kreuz-Spalte: rechts Platz für die Uhr lassen */
   @media (orientation:landscape){html:is(:not(.jp-touch),.jp-tasten) #s-play.buehne>#g-schlange{--bn-rand:128px}
     html:is(:not(.jp-touch),.jp-tasten) #s-play.buehne #sn-cv{left:calc((100vw - 120px)/2)}}
+  /* langes Handy hochkant: Feld um 90° gedreht (schlange.js hoch), 60 bis 80 % mehr Fläche */
+  @media (max-width:639px) and (max-aspect-ratio:54/100){#s-play.buehne>#g-schlange{--q:.75}#s-play.buehne #sn-cv{aspect-ratio:3/4}}

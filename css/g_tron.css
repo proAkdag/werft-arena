@@ -5,8 +5,11 @@
   #s-play.buehne #tron-score .chip{min-width:106px;gap:5px;padding-left:10px;padding-right:10px}
   .chip.trball{border-color:#ffd166}
   /* quer: Hinweis links neben dem Feld statt auf dem Startplatz */
-  @media (orientation:landscape){#s-play.buehne #g-tron .bn-kurz{left:max(10px,env(safe-area-inset-left));right:auto;transform:none;width:calc((100vw - var(--fb))/2 - 22px);max-width:260px;text-align:left;font-size:15px;line-height:1.4;padding:8px}}
-  @media (orientation:portrait) and (min-width:600px){#s-play.buehne[data-bn="feld"] #g-tron .bn-kurz{bottom:126px}}   /* Tablet hochkant: unter dem Feld */
+  @media (orientation:landscape){#s-play.buehne #g-tron .bn-kurz{left:max(10px,env(safe-area-inset-left));right:auto;transform:none;width:calc((100vw - var(--fb))/2 - 22px);max-width:260px;text-align:left;font-size:15px;line-height:1.4;padding:8px}
+    /* mit Steuerkreuz: über dem Kreuz, dort ist immer Platz */
+    html.jp-touch:not(.jp-tasten) #s-play.buehne #g-tron .bn-kurz{left:auto;right:calc(14px + env(safe-area-inset-right));bottom:auto;top:60px;width:calc(3*var(--kr));max-width:none;font-size:14px;line-height:1.3}}
+  @media (orientation:portrait) and (min-width:600px){#s-play.buehne[data-bn="feld"] #g-tron .bn-kurz{bottom:126px}   /* Tablet hochkant: unter dem Feld, links vom Kreuz */
+    html.jp-touch:not(.jp-tasten) #s-play.buehne[data-bn="feld"] #g-tron .bn-kurz{bottom:80px;left:24px;transform:none;width:calc(100vw - 3*var(--kr) - 90px);max-width:420px}}
   /* Runde 2: Halle um die Bahn. Ruhende Lichtlinien, die zum Rand hin verschwinden, die Bahn wirft ihr Licht darauf. Ein Bild, keine Bewegung */
   #s-play.buehne:has(>#g-tron:not([style*="display:none"]):not([style*="display: none"])){background:
     radial-gradient(70vmin 62vmin at 50% 54%,rgba(82,219,238,.13),rgba(82,219,238,0) 100%),

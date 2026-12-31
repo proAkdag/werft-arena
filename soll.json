@@ -1,7 +1,7 @@
 {
-"cache": "werft-arena-app-v16.104-527edd7a59",
-"version": "16.104",
-"inhalt": "527edd7a59",
+"cache": "werft-arena-app-v16.112-cf07e650fd",
+"version": "16.112",
+"inhalt": "cf07e650fd",
 "soll": [
 "./apple-touch-icon.png",
 "./bild/bf_flinka_denkt.webp",
@@ -120,6 +120,7 @@
 "./css/base.css",
 "./css/buehne.css",
 "./css/chrome.css",
+"./css/ende.css",
 "./css/g_bojen.css",
 "./css/g_bombe.css",
 "./css/g_flotte.css",
@@ -154,6 +155,7 @@
 "./js/core/blick_gast.js",
 "./js/core/blick_schule.js",
 "./js/core/duell.js",
+"./js/core/ende.js",
 "./js/core/events.js",
 "./js/core/geteilt.js",
 "./js/core/glossar.js",

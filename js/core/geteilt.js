@@ -5,7 +5,9 @@
    · split: jedes Kind hat seine Bildhälfte mit eigener Bedienung.
    · feld:  ein großes Feld (Hälfte a), Finger rechts der Mitte reisen als Zeiger-Ereignisse in Hälfte b, die darunter liegt.
    · brett: ein großes Brett, zu sehen ist immer die Hälfte des Kindes, das dran ist.
-   Hochkant (Handy, Tablet) dreht sich das Feld um 90°, die Kinder sitzen sich gegenüber. Bildhälften bekommen ein Maß, für das die Spiele
+   Sitzordnung (Zero 31.12.: „Man sitzt eher gegenüber beim gegeneinander spielen“): Blau und Orange sitzen an den kurzen Seiten, quer links und
+   rechts, hochkant Blau unten und Orange oben. Hälften und Bretter drehen sich zu ihrem Kind (gegen). Teamspiele, PC und die Wahl
+   „Nebeneinander“ bleiben aufrecht. Hochkant dreht sich auch das eine große Feld um 90° (dreh). Bildhälften bekommen ein Maß, für das die Spiele
    gebaut sind (halbMass), und werden vergrößert. Am PC teilen sich beide die Tastatur (taste): links W A S D, rechts die Pfeile.
    Nicht dabei: Spiele mit Geheimnis (Flottenjagd), das Wortspiel (zwei Textfelder zugleich gehen nicht) und Spiele ab drei Kindern. Imposter hat einen eigenen Weg (imp_reihum.js).
    HAELFTE ('a', 'b' oder '') steht in state.js. Proben: _tests/geteilt_probe.py */
@@ -37,7 +39,8 @@ const GT_HILFE={run:['Zahlen oben, Leertaste fertig, Q löscht','Ziffernblock, E
   bojen:['W S zielen, A D Kraft, Leertaste','Pfeile zielen, Enter wirft'],koop:['W A S D, Kräfte 1 2 3, B Laden','Pfeile, Kräfte I O P, L Laden'],panzer:['W A S D, Leertaste schießt','Pfeile, Enter schießt'],
   pong:['W und S','Pfeil hoch und runter'],stern:['A und D','Pfeil hoch und runter'],sonst:['W A S D','Pfeiltasten']};
 const geteiltPc=()=>{try{return matchMedia('(hover: hover) and (pointer: fine)').matches;}catch(e){return false;}};
-function geteiltSperre(g){return !GETEILT[g]?'Nicht an einem Gerät.':(GETEILT[g]==='split'&&geteiltKlein()?'Braucht einen größeren Bildschirm.':'');}
+function geteiltSperre(g){if(g==='imp'&&typeof impReihum==='function')return '';   // Imposter wird herumgereicht: Geteilt.imposter()
+  return !GETEILT[g]?'Nicht an einem Gerät.':(GETEILT[g]==='split'&&geteiltKlein()?'Braucht einen größeren Bildschirm.':'');}
 
 // ── In der Hälfte ──
 const Halb={
@@ -81,7 +84,7 @@ const Geteilt={
   start(na,nb){
     if(this.offen)return;
     if(location.protocol==='file:'){toast('Das geht nur in der Arena im Browser.');return;}
-    this.offen=true;this.sicht='a';this.lagen='';this.toene={};this.wechselT=0;window.__geteilt=true;
+    this.offen=true;this.sicht='a';this.lagen='';this.artWar='';this.endeWar=false;this.toene={};this.wechselT=0;window.__geteilt=true;
     const k=this.kasten=document.createElement('div');k.id='geteilt';
     k.innerHTML='<div id="gt-dreh"><iframe id="gt-b" title="Hälfte 2" allow="autoplay"></iframe><iframe id="gt-a" title="Hälfte 1" allow="autoplay"></iframe><div id="gt-finger"></div></div>'
       +'<div id="gt-wer" aria-live="polite"></div><div class="gt-hilfe" id="gt-ha"></div><div class="gt-hilfe" id="gt-hb"></div>';
@@ -98,6 +101,9 @@ const Geteilt={
     this.ordnen('menu');warte();
   },
   w(h){return this.f[h].contentWindow;},
+  imposter(){                                          // aus der Spieleliste: Das Gerät geht reihum, danach steht die Liste wieder da
+    if(!this.offen||document.getElementById('imp-reihum'))return;
+    this.kasten.style.visibility='hidden';impReihum({fertig:()=>{if(this.kasten)this.kasten.style.visibility='';}});},
   ende(){clearInterval(this.uhr);this.offen=false;window.__geteilt=false;if(this.kasten)this.kasten.remove();this.kasten=null;this.H=null;},
   takt(){
     const a=this.H.a.lage(),b=this.H.b.lage(),art=a.spiel?GETEILT[a.spiel]||'split':'menu';
@@ -108,11 +114,14 @@ const Geteilt={
     if(art==='brett'&&!a.ende)soll=b.dran&&!a.dran?'b':a.dran?'a':this.sicht;
     if(soll!==this.sicht){                             // erst landet der Stein, dann dreht sich das Brett zum anderen Kind
       if(!this.wechselT)this.wechselT=performance.now()+(a.ende?0:650);
-      if(performance.now()>=this.wechselT){this.sicht=soll;this.wechselT=0;if(art==='brett'&&!a.ende)this.wer(soll);}
+      if(performance.now()>=this.wechselT){this.blende([soll]);this.sicht=soll;this.wechselT=0;if(art==='brett'&&!a.ende)this.wer(soll);}
     }else this.wechselT=0;
     this.ordnen(art,a.ende);
   },
-  wer(h){const e=this.kasten.querySelector('#gt-wer');e.textContent=this.namen[h]+' ist dran';e.className=h;void e.offsetWidth;e.classList.add('an');
+  gegen(art){return ((art==='brett'&&!this.zuEnde)||(art==='split'&&!SIEG_GEMEINSAM[this.spiel]))&&!geteiltPc()&&loadCfg().gtSitz!=='neben';},
+  blende(H){H.forEach(h=>{const f=this.f[h];if(typeof f.animate==='function')f.animate([{opacity:0},{opacity:1}],{duration:320,easing:'ease-out'});});},   // neue Lage oder das Brett dreht sich: weich statt hart
+  sitz(h){const quer=innerWidth>=innerHeight;return h==='a'?(quer?90:0):(quer?270:180);},   // Drehung der Hälfte zu ihrem Kind
+  wer(h){const e=this.kasten.querySelector('#gt-wer');e.style.rotate=(this.gegen(this.art)?this.sitz(h):0)+'deg';e.textContent=this.namen[h]+' ist dran';e.className=h;void e.offsetWidth;e.classList.add('an');
     clearTimeout(this.werT);this.werT=setTimeout(()=>e.classList.remove('an'),1000);},
   hilfe(g,art){                                        // am PC: welche Tasten gehören wem?
     const da=!!g&&(art==='split'||art==='feld')&&geteiltPc();clearTimeout(this.hilfeT);
@@ -129,15 +138,18 @@ const Geteilt={
     w.document.body.dispatchEvent(new w.KeyboardEvent(typ,{key:k,code:e.code,repeat:e.repeat,bubbles:true,cancelable:true}));
     return true;},
   ordnen(art,ende){
-    const W=innerWidth,H=innerHeight,quer=W>=H,schluessel=[art,this.sicht,W,H,!!ende].join();
+    const W=innerWidth,H=innerHeight,quer=W>=H,gegen=this.gegen(art),schluessel=[art,this.sicht,W,H,!!ende,gegen].join();
     if(art==='feld')this.fingerLage(ende);
     if(schluessel===this.lagen)return;this.lagen=schluessel;
-    const dreh=this.dreh=art==='feld'&&!quer&&!ende,D=this.kasten.querySelector('#gt-dreh').style;   // hochkant: Feld längs, Blau oben, Orange unten
-    D.width=(dreh?H:W)+'px';D.height=(dreh?W:H)+'px';D.transform=dreh?'translateX('+W+'px) rotate(90deg)':'none';
-    const setz=(h,l,o,b,ho,z)=>{const m=art==='split'?halbMass(b,ho):{v:b,h:ho,s:1},s=this.f[h].style;
-      s.left=l+(b-m.v*m.s)/2+'px';s.top=o+(ho-m.h*m.s)/2+'px';s.width=m.v+'px';s.height=m.h+'px';s.transform=m.s===1?'none':'scale('+m.s+')';s.zIndex=z;};
+    if(art!==this.artWar||!!ende!==this.endeWar){this.artWar=art;this.endeWar=!!ende;this.blende(['a','b']);}
+    const dreh=this.dreh=art==='feld'&&!quer&&!ende,D=this.kasten.querySelector('#gt-dreh').style;   // hochkant: Feld längs, Blau unten, Orange oben
+    D.width=(dreh?H:W)+'px';D.height=(dreh?W:H)+'px';D.transform=dreh?'translateY('+H+'px) rotate(-90deg)':'none';
+    const setz=(h,l,o,b,ho,z)=>{                       // Hälfte h füllt das Rechteck l, o, b, ho, gedreht zu ihrem Kind
+      const r=gegen?this.sitz(h):0,q=r%180!==0,b0=q?ho:b,h0=q?b:ho,m=art==='split'?halbMass(b0,h0):{v:b0,h:h0,s:1},s=this.f[h].style;
+      s.left=s.top='0';s.width=m.v+'px';s.height=m.h+'px';s.zIndex=z;
+      s.transform='translate('+(r===90||r===180?l+b:l)+'px,'+(r>=180?o+ho:o)+'px) rotate('+r+'deg) translate('+(b0-m.v*m.s)/2+'px,'+(h0-m.h*m.s)/2+'px) scale('+m.s+')';};
     if(art==='split'){const q=quer?Math.floor(W/2)-2:Math.floor(H/2)-2;
-      if(quer){setz('a',0,0,q,H,1);setz('b',W-q,0,q,H,1);}else{setz('a',0,0,W,q,1);setz('b',0,H-q,W,q,1);}
+      if(quer){setz('a',0,0,q,H,1);setz('b',W-q,0,q,H,1);}else{setz('a',0,gegen?H-q:0,W,q,1);setz('b',0,gegen?0:H-q,W,q,1);}
     }else{const w=dreh?H:W,h=dreh?W:H;setz('a',0,0,w,h,this.sicht==='a'?2:1);setz('b',0,0,w,h,this.sicht==='b'?2:1);}
     this.kasten.classList.toggle('hoch',!quer);
     if(art!=='feld')this.kasten.querySelector('#gt-finger').style.display='none';
@@ -150,7 +162,7 @@ const Geteilt={
   finger(){
     const f=this.kasten.querySelector('#gt-finger'),wem={};
     const ort=e=>{const r=f.getBoundingClientRect();     // Lage im Feld 0…1, auch im gedrehten
-      return this.dreh?[(e.clientY-r.top)/r.height,1-(e.clientX-r.left)/r.width]:[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];};
+      return this.dreh?[1-(e.clientY-r.top)/r.height,(e.clientX-r.left)/r.width]:[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];};
     const weiter=(e,typ,h)=>{if(!h)return;const c=this.leinwand(h);if(!c)return;
       const z=c.getBoundingClientRect(),o=ort(e);let u=o[0];
       if(h==='b'&&this.w('b').gHockeySpiegel&&this.w('b').gHockeySpiegel())u=1-u;   // Hockey zeigt dem Gast das Feld gespiegelt
@@ -170,7 +182,9 @@ function gHockeySpiegel(){return gameId==='hockey'&&GAMES.hockey.spiegel();}
 
 // ── Startbild „An einem Gerät“ ──
 if(typeof document!=='undefined'&&$('btn-geraet')){
-  $('btn-geraet').onclick=()=>{const c=loadCfg();$('geraet-n1').value=($('start-name').value||'').trim()||c.gname||'';$('geraet-n2').value=c.gname2||'';show('geraet');};
+  $('btn-geraet').onclick=()=>{const c=loadCfg();$('geraet-n1').value=($('start-name').value||'').trim()||c.gname||'';$('geraet-n2').value=c.gname2||'';sitzZeigen();show('geraet');};
+  const sitzZeigen=()=>document.querySelectorAll('#gt-sitz button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sitz===(loadCfg().gtSitz==='neben'?'neben':'gegen'))));
+  document.querySelectorAll('#gt-sitz button').forEach(b=>{b.onclick=()=>{saveCfg({...loadCfg(),gtSitz:b.dataset.sitz});Klang.tipp();sitzZeigen();};});
   $('btn-geraet-back').onclick=()=>show('login');
   $('btn-geraet-zwei').onclick=()=>{
     const a=safeName(($('geraet-n1').value||'').trim())||'Blau';let b=safeName(($('geraet-n2').value||'').trim())||'Orange';if(b===a)b+=' 2';

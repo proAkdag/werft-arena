@@ -9,7 +9,7 @@ const HK_PAUSE=75;                                      // Bilder zwischen Tor u
    Jeder Tisch ist für beide Seiten gleich: spiegelgleich, das Drehkreuz ist um die Mitte drehgleich. s.tt = Tisch, s.u = Tischuhr in Bildern
    (Winkel des Kreuzes, Lage der Tore). Ohne s.tt gilt der klassische Tisch. Messung: _tests/hockey_tisch.js */
 const HK_TISCH=[
-  {id:'H1',name:'Klassisch',kapitel:'Tische'},
+  {id:'H1',name:'Klassisch',text:'Der freie Tisch',kapitel:'Tische'},
   {id:'H2',name:'Pilzgarten',ab:16101,text:'Pilze schleudern den Puck',kapitel:'Tische',regel:'Die Pilze schleudern den Puck weg!',pilze:[[240,72,17],[240,228,17]],stoss:7},
   {id:'H3',name:'Drehkreuz',ab:16101,text:'Ein Kreuz schlägt mit',kapitel:'Tische',regel:'Das Kreuz schlägt mit!',kreuz:{x:240,y:150,r:40,w:.03},start:[240,55]},
   {id:'H4',name:'Wandertore',ab:16101,text:'Die Tore bewegen sich',kapitel:'Tische',regel:'Die Tore wandern!',wander:{a:38,t:460},tor:50},
@@ -306,7 +306,7 @@ const gHockey={
     if(this.spielt()&&typeof kampagneErgebnis==='function')kampagneErgebnis(this.spiegel()?hkSterne(s.sb,s.sa):hkSterne(s.sa,s.sb));   // Sterne nur allein gespeichert
     const sj=s.sa>=HK_ZIEL?duellIds()[0]:duellIds()[1];duellEnde(sj);
     const sp=this.spiegel();
-    setTimeout(()=>{if(game===gHockey)showOverlay(sj===myJid?'🏆 Du gewinnst!':'✨ '+nameOf(sj)+' gewinnt!',(sp?s.sb:s.sa)+' : '+(sp?s.sa:s.sb));},1000);
+    setTimeout(()=>{if(game===gHockey)showOverlay(sj===myJid?'🏆 Du gewinnst!':'✨ '+nameOf(sj)+' gewinnt!',(sp?s.sb:s.sa)+' : '+(sp?s.sa:s.sb),null,{stand:duellIds().slice(0,2).map((j,i)=>({j,p:i?s.sb:s.sa}))});},1000);
   },
   X(v){return this.spiegel()?HK_W-v:v;},
   rand(x,r){const e=HK_ECKE;x.beginPath();x.moveTo(e,r);x.arcTo(HK_W-r,r,HK_W-r,e,e-r);x.arcTo(HK_W-r,HK_H-r,HK_W-e,HK_H-r,e-r);x.arcTo(r,HK_H-r,r,HK_H-e,e-r);x.arcTo(r,r,e,r,e-r);x.closePath();},

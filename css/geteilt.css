@@ -15,6 +15,11 @@
   #gt-wer{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);padding:16px 30px;border-radius:20px;background:rgba(8,12,22,.92);
     border:3px solid #4da3ff;color:#fff;font:800 30px system-ui,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
   #gt-wer.b{border-color:#ff8a5f}
+  /* Startbild: Wie sitzt ihr? Am PC teilen sich beide die Tastatur, dort gibt es nichts zu wählen */
+  #gt-sitz{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #gt-sitz button{min-height:48px;padding:6px 8px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text);font:700 15px/1.2 system-ui,sans-serif}
+  #gt-sitz button[aria-pressed=true]{border-color:var(--gold);background:rgba(74,52,18,.9)}
+  @media (hover:hover) and (pointer:fine){#gt-sitz{display:none}}
   #gt-wer.an{opacity:1;transform:translate(-50%,-50%) scale(1)}
   html.haelfte #btn-gear,html.haelfte #btn-voll{display:none!important}
   html.haelfte-b #btn-exit,html.haelfte-b #btn-ton{visibility:hidden!important}   /* Platz bleibt, beide Hälften sehen gleich aus */
@@ -23,7 +28,7 @@
     #s-login #btn-solo{grid-column:auto!important}
     :is(#s-geraet,#s-weitergeben){justify-content:flex-start;padding-top:10px;gap:8px}
     :is(#s-geraet,#s-weitergeben)>.logo{display:none}:is(#s-geraet,#s-weitergeben) .title{font-size:26px}
-    #s-geraet>.card{display:grid!important;grid-template-columns:1fr 1fr;gap:10px 14px;max-width:620px;padding:14px 18px}#s-geraet>.card>.divider{display:none}
+    #s-geraet>.card{display:grid!important;grid-template-columns:1fr 1fr;gap:10px 14px;max-width:620px;padding:14px 18px}#s-geraet>.card>.divider{display:none}#gt-sitz{grid-column:1/-1}#gt-sitz button{min-height:44px}
     #s-weitergeben>.card{display:grid!important;grid-template-columns:auto minmax(220px,300px);gap:8px 22px;align-items:center;max-width:660px;padding:12px 18px}
     #s-weitergeben>.card>*{grid-column:2}#s-weitergeben>.card>#weiter-qr{grid-column:1;grid-row:1/span 3;width:calc(100dvh - 150px)}
   }

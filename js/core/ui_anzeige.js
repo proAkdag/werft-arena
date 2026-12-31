@@ -53,7 +53,7 @@ function alleinKachelBest(g){
   }catch(e){return '';}
 }
 function refreshTiles(){
-  const n=playerCount(),fast=roomTp==='p2p';
+  const n=playerCount(),fast=roomTp==='p2p',halb=typeof HAELFTE!=='undefined'&&!!HAELFTE;   // halb: zu zweit an einem Gerät
   document.querySelectorAll('.tile').forEach(el=>{
     const ds=el.querySelector('.ds');
     if(!ds.dataset.o)ds.dataset.o=ds.textContent;
@@ -61,8 +61,8 @@ function refreshTiles(){
     const min=parseInt(el.dataset.min||'2');             // v10.4
     const needRt=el.classList.contains('rt');
     let lock='';
-    if(typeof HAELFTE!=='undefined'&&HAELFTE)lock=geteiltSperre(el.dataset.g);   // zu zweit an einem Gerät
-    if(lock);else if(soloMode&&soloGeist&&el.dataset.g!=='run')lock='Geist-Rennen: nur Blitzrechnen.';   // v13.2
+    if(halb)lock=geteiltSperre(el.dataset.g);
+    if(lock||(halb&&el.dataset.g==='imp'));else if(soloMode&&soloGeist&&el.dataset.g!=='run')lock='Geist-Rennen: nur Blitzrechnen.';   // v13.2
     else if((typeof soloAllein!=='undefined'&&soloAllein)){if(!ALLEIN_KANN[el.dataset.g])lock='Nur mit Bot oder Mitspielern.';}   // v16.55: allein ohne Bot (solo.js)
     else if(soloMode&&!BOT_KANN[el.dataset.g])lock='Nur mit Mitspielern.';   // v12.6: Imposter lebt vom Gespräch
     else if(n<min)lock='Ab '+min+' Spielern.';
@@ -70,21 +70,21 @@ function refreshTiles(){
     else if(needRt&&!fast)lock='Braucht die Blitz-Verbindung.';
     el.classList.toggle('locked',!!lock);
     el.setAttribute('aria-disabled',lock?'true':'false');   // v13.8 (Codex D2): Hilfstechnik sieht die Sperre
-    ds.textContent=lock||(max===2&&n>2&&el.dataset.duell==='1'?'Zu zweit, die anderen schauen zu':
+    ds.textContent=lock||(halb&&el.dataset.g==='imp'?'Reicht das Gerät herum. Ab 3 Spielern.':max===2&&n>2&&el.dataset.duell==='1'?'Zu zweit, die anderen schauen zu':
       ((typeof soloAllein!=='undefined'&&soloAllein&&alleinKachelBest(el.dataset.g))||ds.dataset.o));
-    if(el.style)el.style.display=soloMode&&lock?'none':'';   // v16.60 (Liste U9): im Solo keine gesperrten Kacheln (Attrappe ohne style: nichts)
+    if(el.style)el.style.display=(soloMode||halb)&&lock?'none':'';   // v16.60 (Liste U9): im Solo und an einem Gerät keine gesperrten Kacheln (Attrappe ohne style: nichts)
   });
   // v16.60 (Liste U9, Codex P1): im Solo keine leeren Mehrspieler-Gruppen; die Gruppen-Zeile sagt, mit wem man spielt
   document.querySelectorAll('.gcat').forEach(c=>{
     if(!c.style||typeof c.querySelectorAll!=='function'||c.id==='gcat-weiter')return;   // Regel 8: ohne echtes DOM nichts tun · Weiterspielen steuert menuOrdnen
     const offen=[...c.querySelectorAll('.tile')].some(t=>!(t.classList&&t.classList.contains('locked')));
-    c.style.display=soloMode&&!offen?'none':'';
+    c.style.display=(soloMode||halb)&&!offen?'none':'';
     const gn=c.querySelector('.gc-n');if(!gn||!gn.dataset)return;
     if(gn.dataset.o==null)gn.dataset.o=gn.textContent;
     gn.textContent=!soloMode?gn.dataset.o:soloGeist?'gegen deinen Geist':(typeof soloAllein!=='undefined'&&soloAllein)?'allein':'mit '+nameOf('bot');
     botMini(gn);                                        // v16.65 Z66: Bot-Figur statt Emoji
   });
-  $('menu-hint').textContent=isHost?'Du wählst das Spiel für alle.':nameOf('0')+' wählt das Spiel …';
+  $('menu-hint').textContent=halb&&geteiltKlein()?'Auf Tablet und PC gibt es '+Object.values(GETEILT).filter(a=>a==='split').length+' Spiele mehr.':isHost?'Du wählst das Spiel für alle.':nameOf('0')+' wählt das Spiel …';
   menuOrdnen();
 }
 

@@ -309,15 +309,16 @@ const gMu={
     if(this.mu.win==='D'){                              // v11.1: Unentschieden-Netz
       duellEnde(null);
       setTimeout(()=>{if(game===gMu)showOverlay('🤝 Unentschieden!',
-        'Keiner hat drei in einer Reihe. '+this.standText());},700);
+        'Keiner hat drei in einer Reihe. '+this.standText(),null,{art:'gleich',stand:this.standListe()});},700);
       return;                                           // Starter bleibt für die nächste Runde
     }
     this.serie={paar:this.paar().slice().sort().join(),jid:this.jidVon(this.mu.win==='H'?'J':'H')};
     this.stand[this.mu.win]++;
     const sj=this.jidVon(this.mu.win);duellEnde(sj);   // v16.9
     setTimeout(()=>{if(game===gMu)showOverlay(sj===myJid?'🏆 Du gewinnst!':'✨ '+nameOf(sj)+' gewinnt!',
-      'Drei in einer Reihe! '+this.standText());},1100);
+      'Drei in einer Reihe! '+this.standText(),null,{stand:this.standListe()});},1100);
   },
+  standListe(){return [{j:this.ids[0],p:this.stand.H},{j:this.ids[1],p:this.stand.J}];},
   standText(){const n=i=>this.ids[i]===myJid?'Du':nameOf(this.ids[i]);return 'Stand: '+n(0)+' '+this.stand.H+', '+n(1)+' '+this.stand.J+'.';},
   // Ein Spieler fehlt im Raum mit drei oder mehr (zu zweit führt der Kern ins Menü). Der Kern sagt es nur dem Gastgeber, darum sieht
   // jedes Gerät selbst in die Raumliste. Er kann wiederkommen, dann geht es weiter. (Muster schach.js)

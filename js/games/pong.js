@@ -5,9 +5,9 @@ const PONG_GOAL=5;
    b: Blöcke [x,y,breite,höhe], der Ball prallt ab · t: offene Torbreite in px, der Rest der Torlinie ist Bande.
    Die Bot-Liga zählt nur „Klassisch“ (solo.js soloWatch), wie bei Panzer nur die Arenen. Messung: _tests/pong_sim.js. */
 const PONG_LEVEL=[
-  {id:'P1',name:'Klassisch',kapitel:'Felder'},
-  {id:'P2',name:'Zwei Pfeiler',kapitel:'Felder',b:[[222,55,16,60],[222,185,16,60]]},
-  {id:'P3',name:'Enge Tore',kapitel:'Felder',t:150},
+  {id:'P1',name:'Klassisch',text:'Das freie Feld',kapitel:'Felder'},
+  {id:'P2',name:'Zwei Pfeiler',text:'Der Ball prallt an Pfeilern ab',kapitel:'Felder',b:[[222,55,16,60],[222,185,16,60]]},
+  {id:'P3',name:'Enge Tore',text:'Neben dem Tor prallt der Ball ab',kapitel:'Felder',t:150},
   {id:'P4',name:'Rekord zu zweit',ab:16101,text:'Haltet den Ball gemeinsam',kapitel:'Gemeinsam',rek:1,ohneSterne:true,rekord:'schlaege',rekordText:n=>'Rekord '+n+(n===1?' Schlag':' Schläge')},
 ];
 /* REKORD ZU ZWEIT (Runde 2 Teil C, Zero 22.12.: gewählt „Rekord zu zweit“): Beide halten den Ball miteinander im Spiel. Jeder Schlag zählt für beide,
@@ -257,7 +257,7 @@ const gPong={
     const L=this.amL(),ich=L?this.st.sh:this.st.sj,du=L?this.st.sj:this.st.sh;
     if(this.spielt()&&typeof kampagneErgebnis==='function')kampagneErgebnis(pongSterne(ich,du));   // v16.65: Sterne (nur Solo gespeichert)
     setTimeout(()=>{if(game===gPong)showOverlay(iWin?'🏆 Du gewinnst!':'✨ '+nameOf(opp)+' gewinnt!',
-      this.st.sh+' : '+this.st.sj);},900);   // der letzte Punkt darf kurz stehen
+      this.st.sh+' : '+this.st.sj,null,{stand:duellIds().slice(0,2).map((j,i)=>({j,p:i?this.st.sj:this.st.sh}))});},900);   // der letzte Punkt darf kurz stehen
   },
   rekordEnde(){
     const n=this.st.n,alt=this.st.rb,neu=n>alt,k=this.paarKey(),z=x=>x+(x===1?' Schlag':' Schläge');
