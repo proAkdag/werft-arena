@@ -35,7 +35,7 @@
   #imp-reihum .ir-arten button:disabled{opacity:.45;cursor:default}
   /* 2 · Herumreichen. Die Karte ist immer gleich groß, egal was darauf steht */
   #imp-reihum .ir-gross{--fig:112px;filter:drop-shadow(0 0 26px rgba(255,214,140,.35))}
-  #imp-reihum .ir-karte{width:100%;height:min(420px,54vh);flex:none;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;border:3px solid var(--gold);cursor:pointer;
+  #imp-reihum .ir-karte{width:100%;height:min(420px,54vh);height:min(420px,54dvh);flex:none;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;border:3px solid var(--gold);cursor:pointer;
     background:linear-gradient(160deg,#fbf2dc,#f0dfb8 70%,#dcc692);box-shadow:0 14px 34px rgba(0,0,0,.6);outline-offset:4px}
   #imp-reihum .ir-karte,#imp-reihum .ir-karte *{touch-action:none}
   #imp-reihum .ir-karte.zu{background:repeating-linear-gradient(45deg,#2a1c46 0 14px,#35245a 14px 28px)}
@@ -84,5 +84,5 @@
     #imp-reihum{--fig:38px}#imp-reihum .ir-inhalt{max-width:780px;gap:9px;padding-top:0}#imp-reihum h2{font-size:23px;padding:0 120px}#imp-reihum p{font-size:16px}
     #imp-reihum .btn{min-height:46px;padding:10px;font-size:17px}#imp-reihum .ir-zahl button{height:44px}
     #imp-reihum .ir-felder,#imp-reihum .ir-namen{grid-template-columns:repeat(4,1fr)}#imp-reihum .ir-felder input{min-height:44px;font-size:16px}#imp-reihum .ir-arten button{min-height:52px;padding:6px 10px}
-    #imp-reihum .ir-gross{--fig:78px}#imp-reihum .ir-karte{flex-direction:row;width:600px;height:min(216px,52vh)}#imp-reihum .impword{font-size:34px}#imp-reihum .ir-finger{width:150px}
+    #imp-reihum .ir-gross{--fig:78px}#imp-reihum .ir-karte{flex-direction:row;width:600px;height:min(216px,52vh);height:min(216px,52dvh)}#imp-reihum .impword{font-size:34px}#imp-reihum .ir-finger{width:150px}
     #imp-reihum .ir-kind{width:84px}#imp-reihum .ir-kind b{font-size:14px}#imp-reihum .ir-namen button{min-height:50px;font-size:16px}#imp-reihum .ir-urteil{padding:6px 18px;font-size:22px}}

@@ -41,8 +41,8 @@
   ::-webkit-scrollbar-track{background:transparent}
 
   .screen{display:none;flex-direction:column;align-items:center;justify-content:center;
-    min-height:100vh;padding:clamp(16px,3vw,28px);gap:16px}
-  .screen.active{display:flex;animation:screenIn .34s cubic-bezier(.2,.8,.25,1) both}
+    min-height:100vh;min-height:100dvh;padding:clamp(16px,3vw,28px);gap:16px}
+  .screen.active{display:flex;animation:screenIn .7s cubic-bezier(.2,.8,.25,1) both}
   @keyframes screenIn{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:none}}
   /* v13.6 (Codex D4): Animationen AUS statt ultra-schnell — .01ms ließ infinite-
      Schleifen (Puls, Glow, Countdown) semantisch weiterlaufen und neu zeichnen. */

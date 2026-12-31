@@ -107,11 +107,12 @@
   body:has(#lvwahl[style*="flex"]) .toast{top:auto;bottom:max(18px,env(safe-area-inset-bottom))}   /* sonst liegt sie auf „Zurück“ */
 
   /* ─── Übergänge: feste Ebenen blenden ein und aus, Bilder kommen aus der Richtung, in die es geht ─── */
-  :is(#overlay,#lvwahl,#settings,#count,.toast){transition:opacity .2s ease,display .2s;transition-behavior:allow-discrete}
+  :is(#overlay,#lvwahl,#settings,#count,.toast){transition:opacity .5s ease,display .5s;transition-behavior:allow-discrete}
   #overlay:not(.active),:is(#lvwahl,#settings,#count,.toast):is([style*="display: none"],[style*="display:none"]){opacity:0;pointer-events:none}
   @starting-style{:is(#overlay.active,#lvwahl,#settings,#count,.toast,#imp-reihum,#geteilt){opacity:0}}
-  :is(#imp-reihum,#geteilt){transition:opacity .26s ease}
-  #settings .ovcard{animation:popIn .28s cubic-bezier(.2,.9,.3,1.1)}
+  :is(#imp-reihum,#geteilt){transition:opacity .55s ease}
+  #settings .ovcard{animation:popIn .5s cubic-bezier(.2,.9,.3,1.1)}
+  .abblende{position:fixed;inset:0;z-index:70;background:#05070d}
   html[data-weg=vor] .screen.active{animation-name:screenVor}html[data-weg=zurueck] .screen.active{animation-name:screenZurueck}
   @keyframes screenVor{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}
   @keyframes screenZurueck{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}

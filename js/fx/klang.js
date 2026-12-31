@@ -90,12 +90,15 @@ const Klang={
   entsperren(){
     try{
       if(!this.ctx){
-        const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-        this.ctx=new AC();
+        // Zu zweit an einem Gerät: Beide Hälften klingen über den Tonausgang der Seite darum. Den hat schon der erste Tipp auf dem Startbild
+        // freigegeben; ein eigener bliebe in Safari stumm, bis ein Finger auf genau dieser Hälfte wieder abhebt (iPad-Probe 31.12.: Pong)
+        let c=null;if(typeof HAELFTE!=='undefined'&&HAELFTE)try{c=window.parent.Geteilt.tonQuelle();}catch(e){}
+        if(!c){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;c=new AC();}
+        this.ctx=c;
         this.master=this.ctx.createGain();this.master.connect(this.ctx.destination);this.pegel();
         this.laden();
       }
-      if(this.ctx.state==='suspended')this.ctx.resume();
+      if(this.ctx.state!=='running')this.ctx.resume();   // auch 'interrupted': Safari nach Anruf oder Sperrbildschirm
       const b=this.ctx.createBuffer(1,1,22050),s=this.ctx.createBufferSource();   // stiller Puffer (iOS)
       s.buffer=b;s.connect(this.ctx.destination);s.start(0);
     }catch(e){}

@@ -49,7 +49,7 @@ const VIER_LEITER=[0,2,4,7,9,12,14],VIER_DREIKLANG=[0,4,7,12],vierHoehe=h=>Math.
 const gVier={
   buehne:'brett',title:'🔴 Viererreihe',level:VIER_LEVEL,levelFrei:()=>true,
   v:null,gen:0,myRdy:false,los:false,over:false,serie:null,ids:[],weg:0,uhr:0,vor:-1,_alt:null,_letzt:-1,
-  glanz:0,flug:0,_lebt:false,_amIch:false,      // Darstellung: so viele Steine der Siegreihe leuchten · Fallzeit des letzten Steins · seit dem Start fiel hier ein Stein
+  _wurf:-1e9,glanz:0,flug:0,_lebt:false,_amIch:false,      // Darstellung: so viele Steine der Siegreihe leuchten · Fallzeit des letzten Steins · seit dem Start fiel hier ein Stein
   // v16.9 Duell: Rollen aus this.paar(); Zuschauer haben keine Rolle und geben nichts ein
   // Das Paar bleibt, auch wenn einer der beiden kurz fehlt: duellIds() nähme dann die ersten zwei im Raum, ein Zuschauer bekäme mitten in der Partie eine Rolle
   paar(){const da=orderIds();return this.ids.length===2&&this.ids.some(j=>!da.includes(j))?this.ids:duellIds();},
@@ -62,7 +62,7 @@ const gVier={
     const bd=$('vier-brett');
     if(!bd.children.length){
       for(let c=0;c<VIER_C;c++){const sp=document.createElement('div');sp.className='vspalte';sp.dataset.c=c;
-        sp.onclick=e=>{if(e&&e.detail>0)return;this.tap(c);};   // Finger und Maus wirft zeigen() beim Loslassen; hier nur Tastatur und Skripte
+        sp.onclick=e=>{if(e&&e.detail>0&&performance.now()-this._wurf<900)return;this.tap(c);};   // Finger und Maus wirft zeigen() beim Loslassen; hier Tastatur, Skripte und jeder Tipp, der dort nicht ankam (iPad-Probe 31.12.: „konnte keinen stein legen“)
         bd.appendChild(sp);}
       this.zellen(bd);
       this.zeigen(bd);
@@ -382,9 +382,9 @@ const gVier={
     let halt=null;
     const setz=c=>{if(c===this.vor)return;this.vor=c;this.vorschau();
       if(halt!==null&&c>=0&&this.myTurn())Klang.fein('wahl',{vol:0.45,ab:70,pan:vierPan(c),hoehe:1+c*0.03});};   // nur unter dem Finger, nicht bei schwebender Maus
-    bd.addEventListener('pointerdown',e=>{if(halt!==null||e.button>0)return;halt=e.pointerId;try{bd.setPointerCapture(halt);}catch(x){}setz(spalte(e));});
+    bd.addEventListener('pointerdown',e=>{if(e.button>0||(halt!==null&&!e.isPrimary))return;halt=e.pointerId;try{bd.setPointerCapture(halt);}catch(x){}setz(spalte(e));});
     bd.addEventListener('pointermove',e=>{if(e.pointerId===halt||(halt===null&&e.pointerType==='mouse'))setz(spalte(e));});
-    bd.addEventListener('pointerup',e=>{if(e.pointerId!==halt)return;halt=null;const c=spalte(e);setz(-1);if(c>=0)this.tap(c);});
+    bd.addEventListener('pointerup',e=>{if(e.pointerId!==halt)return;halt=null;const c=spalte(e);setz(-1);if(c>=0){this._wurf=performance.now();this.tap(c);}});
     bd.addEventListener('pointercancel',e=>{if(e.pointerId===halt){halt=null;setz(-1);}});
     bd.addEventListener('pointerleave',()=>{if(halt===null)setz(-1);});
   },

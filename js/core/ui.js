@@ -11,7 +11,7 @@ function enterMenu(){
   if(game&&game.destroy)game.destroy();game=null;gameId='';
   players={};if(isHost){for(const j in peers)delete players[j];snapDirty=true;}
   refreshBadge();renderChips('menu-chips');
-  show('menu');if(typeof Regung!=='undefined'&&typeof document.querySelectorAll==='function')Regung.reihe([...document.querySelectorAll('#s-menu .tile')].filter(t=>t.offsetParent),'einflug',16,{dauer:300});
+  show('menu');if(typeof Regung!=='undefined'&&typeof document.querySelectorAll==='function')Regung.reihe([...document.querySelectorAll('#s-menu .tile')].filter(t=>t.offsetParent),'einflug',28,{dauer:620});
 }
 function runCountdown(done){
   const el=$('count');let k=3;

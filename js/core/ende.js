@@ -126,9 +126,17 @@ let wegWar='login';
 function wegMerken(id){                                // aus show(): vorwärts kommt das Bild von rechts, zurück von links
   const r=document.documentElement;if(!r||!r.dataset)return;const a=WEG_STUFE[wegWar]||0,b=WEG_STUFE[id]||0;
   r.dataset.weg=b<a?'zurueck':'vor';wegWar=id;}
+// Zurück zur Liste: abblenden, wechseln, aufblenden. In den Hälften (geteilt.js) macht das die Seite darum
+function sanft(tun){
+  if((typeof HAELFTE!=='undefined'&&HAELFTE)||typeof SAFT_RUHIG==='undefined'||SAFT_RUHIG||!document.body||typeof document.body.animate!=='function'){tun();return;}
+  if(document.querySelector('.abblende'))return;       // zweiter Tipp während des Abblendens
+  const v=document.createElement('div');v.className='abblende';v.setAttribute('aria-hidden','true');document.body.appendChild(v);
+  v.animate([{opacity:0},{opacity:1}],{duration:320,easing:'ease',fill:'both'});
+  setTimeout(()=>{try{tun();}finally{v.animate([{opacity:1},{opacity:0}],{duration:620,delay:60,easing:'ease',fill:'both'});setTimeout(()=>v.remove(),700);}},330);
+}
 function vorhang(g){                                   // Spielstart: das Spielbild kommt groß entgegen und gibt das Feld frei
   if(typeof SAFT_RUHIG==='undefined'||SAFT_RUHIG||!document.body||typeof document.body.animate!=='function')return;
   const v=document.createElement('div'),k=Bild.src('kachel_'+g);v.className='vorhang';v.setAttribute('aria-hidden','true');v.style.setProperty('--tgr',endeFarbe(g));
-  if(k){const i=document.createElement('img');i.src=k;i.alt='';v.appendChild(i);i.animate([{scale:.55,opacity:0},{scale:1,opacity:1,offset:.3},{scale:1,opacity:1,offset:.6},{scale:2.1,opacity:0}],{duration:760,easing:'ease-in-out',fill:'both'});}
-  document.body.appendChild(v);v.animate([{opacity:1},{opacity:1,offset:.5},{opacity:0}],{duration:760,easing:'ease-in',fill:'both'});setTimeout(()=>v.remove(),780);
+  if(k){const i=document.createElement('img');i.src=k;i.alt='';v.appendChild(i);i.animate([{scale:.55,opacity:0},{scale:1,opacity:1,offset:.3},{scale:1,opacity:1,offset:.6},{scale:2.1,opacity:0}],{duration:1350,easing:'ease-in-out',fill:'both'});}
+  document.body.appendChild(v);v.animate([{opacity:1},{opacity:1,offset:.5},{opacity:0}],{duration:1350,easing:'ease-in',fill:'both'});setTimeout(()=>v.remove(),1370);
 }

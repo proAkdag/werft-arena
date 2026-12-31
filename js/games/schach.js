@@ -267,7 +267,7 @@ const gSchach={
   amW(){return myJid===this.whiteJid;},
   spieler(){return myJid===this.whiteJid||myJid===this.bj;},
   // Schwarz sieht das Brett gedreht, Zuschauer von Weiß aus. An einem Gerät liegt es fest: Blaus Figuren unten, wer auch dran ist (Zero 31.12.: „Das verwirrt eher“), außer der Schalter „Drehen“ ist an
-  vonWeiss(){return this.einBrett()&&!window.parent.Geteilt.drehen?this.whiteJid==='0':this.amW()||!this.spieler();},
+  vonWeiss(){return this.einBrett()?this.whiteJid==='0':this.amW()||!this.spieler();},
   einBrett(){return typeof HAELFTE!=='undefined'&&!!HAELFTE;},
   flip(i){return this.vonWeiss()?i:63-i;},
   gOf(jid){const g=jid===myJid?myG:players[jid];

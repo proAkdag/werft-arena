@@ -85,7 +85,7 @@ $('btn-ov-peek').onclick=()=>{$('overlay').classList.remove('active');$('ov-back
 $('ov-back').onclick=()=>{$('ov-back').style.display='none';$('overlay').classList.add('active');};
 $('btn-ov-modus').onclick=()=>{if(isHost&&gameId)kampagneWahl(gameId);};   // ende.js
 $('btn-ov-gegner').onclick=()=>endeGegenStart();
-$('btn-tomenu').onclick=()=>{if(isHost){publishCtrl({c:'menu'});}};
+$('btn-tomenu').onclick=()=>{if(isHost)sanft(()=>publishCtrl({c:'menu'}));};
 // v10.8: Exit aus der laufenden Runde — Zweitklick-Sicherung (Muster Schach-Aufgeben):
 // erster Tap zeigt Klartext, was passieren würde; zweiter Tap binnen 3 s führt aus.
 // Kein Versehens-Abbruch mitten im Duell, aber ein IMMER erreichbarer Ausweg.
@@ -101,7 +101,7 @@ $('btn-exit').onclick=()=>{
   }
   exitArm=0;b.classList.remove('arm');Sym.text(b,'✕');
   if(paarWahlWeg()){paarWahlZeigen();return;}           // Stufe P: wer übt oder zuschaut, kommt zur Wahl zurück; die anderen Paare spielen weiter
-  if(isHost)publishCtrl({c:'menu'});
+  if(isHost)sanft(()=>publishCtrl({c:'menu'}));
   else if(typeof HAELFTE!=='undefined'&&HAELFTE)window.parent.Geteilt.w('a').publishCtrl({c:'menu'});   // Oranges Hälfte des gemeinsamen Bretts
   else leaveToHome('Du hast den Raum verlassen.');
 };

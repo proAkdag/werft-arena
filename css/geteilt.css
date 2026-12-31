@@ -1,16 +1,19 @@
   /* Zu zweit an einem Gerät (js/core/geteilt.js) */
   #geteilt{position:fixed;inset:0;z-index:900;background:#05070d;touch-action:none;overscroll-behavior:none}
+  html:has(:is(#geteilt:not(.laedt),#imp-reihum)),html:has(:is(#geteilt:not(.laedt),#imp-reihum)) body{overflow:hidden}   /* die Seite dahinter rollt nicht mit (iPad-Probe 31.12.: 75 px verrutscht) */
   #geteilt.laedt{visibility:hidden;opacity:0;pointer-events:none}
-  #geteilt{transition:opacity .22s ease-out}
+  #geteilt{transition:opacity .5s ease-out}
   #geteilt.laedt.wartet{visibility:visible;opacity:1;pointer-events:auto;transition:none}   /* sofort: Danach rechnet das Gerät */
   #gt-vorhang{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#05070d;color:#fff;
-    font:800 clamp(30px,7vmin,54px)/1.15 system-ui,sans-serif;text-align:center;visibility:hidden;opacity:0;transition:opacity .22s ease-out,visibility 0s .22s}
+    font:800 clamp(30px,7vmin,54px)/1.15 system-ui,sans-serif;text-align:center;visibility:hidden;opacity:0;transition:opacity .5s ease-out,visibility 0s .5s}
   #geteilt.wartet #gt-vorhang{visibility:visible;opacity:1;transition:none}
   #gt-vorhang b:first-child{color:#6db6ff}#gt-vorhang b:last-child{color:#ff9d78}#gt-vorhang span{font-size:.45em;font-weight:700;color:#cfd8e8}
   @media (prefers-reduced-motion:reduce){#geteilt,#gt-vorhang{transition:none}}
   #gt-dreh{position:absolute;left:0;top:0;transform-origin:0 0}
   #geteilt iframe{position:absolute;border:0;background:#05070d;transform-origin:0 0}
   /* am PC: Tasten je Kind, unten in seiner Hälfte */
+  #gt-blende{position:absolute;inset:0;z-index:5;background:#05070d;opacity:0;pointer-events:none;transition:opacity .62s ease}
+  #gt-blende.an{opacity:1;pointer-events:auto;transition:opacity .32s ease}
   .gt-hilfe{position:absolute;z-index:5;bottom:10px;left:25%;transform:translate(-50%,16px);max-width:46vw;padding:8px 16px;border-radius:14px;background:rgba(8,12,22,.94);
     border:2px solid #4da3ff;color:#fff;font:700 17px system-ui,sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
   #gt-hb{left:75%;border-color:#ff8a5f}
@@ -20,18 +23,9 @@
   html.haelfte-pc :is(#g-hockey,#g-pong,#g-panzer,#g-tron,#g-schlange,#g-bojen) .bn-text{display:none!important}
   #geteilt.hoch .gt-hilfe{left:50%;max-width:90vw}#geteilt.hoch #gt-ha{bottom:calc(50% + 10px)}
   #gt-finger{position:absolute;z-index:3;display:none;touch-action:none}
-  #gt-wer{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);padding:16px 30px;border-radius:20px;background:rgba(8,12,22,.92);
-    border:3px solid #4da3ff;color:#fff;font:800 30px system-ui,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
-  #gt-wer.b{border-color:#ff8a5f}
-  /* Startbild: Wie sitzt ihr? Am PC teilen sich beide die Tastatur, dort gibt es nichts zu wählen */
-  #gt-sitz{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  #gt-sitz button{min-height:48px;padding:6px 8px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text);font:700 15px/1.2 system-ui,sans-serif}
-  #gt-sitz button[aria-pressed=true]{border-color:var(--gold);background:rgba(74,52,18,.9)}
-  @media (hover:hover) and (pointer:fine){#gt-sitz{display:none}}
-  #gt-wer.an{opacity:1;transform:translate(-50%,-50%) scale(1)}
   html.haelfte #btn-gear,html.haelfte #btn-voll{display:none!important}
   html.haelfte-b:not(.haelfte-brett) :is(#btn-exit,#btn-ton){visibility:hidden!important}   /* Platz bleibt, beide Hälften sehen gleich aus */
-  /* Schalter „Drehen“ in der Kopfzeile, nur bei einem gemeinsamen Brett */
+  /* Schalter „Drehen“ in der Kopfzeile jedes Spiels */
   #btn-dreh{display:none}
   html.haelfte-drehbar #btn-dreh{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;font:700 15px/1 system-ui,sans-serif;white-space:nowrap}
   #btn-dreh .sym{width:22px;height:22px;flex:none}
@@ -42,12 +36,23 @@
   #btn-dreh[aria-checked=true] .dr-schalter{background:var(--gold);border-color:var(--gold)}
   #btn-dreh[aria-checked=true] .dr-schalter::after{transform:translateX(14px);background:#1a1405}
   @media (max-width:639px){html.haelfte-drehbar #btn-dreh{padding:0 9px;gap:6px}#btn-dreh .dr-text{display:none}}
+  /* Frachtschiff und Sternenflug haben in der Mitte eine breite Anzeige: In den Hälften steht sie eine Zeile tiefer, neben den Schalter passt sie nicht */
+  @media (min-width:640px) and (max-width:1100px),(orientation:landscape) and (max-width:639px){html.haelfte-drehbar #s-play.buehne:has(>#g-waage:not([style*="display:none"]):not([style*="display: none"])){--bn-oben:134px}html.haelfte-drehbar #s-play.buehne:has(>#g-stern:not([style*="display:none"]):not([style*="display: none"])){--bn-oben:102px}
+    html.haelfte-drehbar #s-play.buehne :is(#g-waage,#g-stern) .bn-hud{top:calc(max(4px,env(safe-area-inset-top)) + 50px);max-width:calc(100vw - 16px);flex-wrap:nowrap}
+    html.haelfte-drehbar #s-play.buehne:has(>:is(#g-waage,#g-stern):not([style*="display:none"]):not([style*="display: none"]))>.playhead #play-chips{max-width:calc(100vw - 290px)}}
+  @media (orientation:landscape) and (max-width:900px){html.haelfte #g-koop .kpwahl:not(.laden){position:fixed;inset:84px 8px 8px;z-index:20}html.haelfte #g-koop .kplst-tab:not(.an) span{display:none}}   /* Heldenwahl: Das Feld einer Querhälfte ist dafür zu klein */
+  /* iPad-Probe 31.12.: Karten der Kristallwacht lagen aufrecht unter dem Stick (jetzt oben im Feld), gedreht der Einkaufswagen an einer Fähigkeit */
+  @media (max-width:640px) and (orientation:portrait){html.haelfte #g-koop .kplst{top:6px;left:4px;right:4px}}
+  @media (orientation:landscape) and (max-height:500px){html.haelfte.jp-an #g-koop .kpkopf{top:-4px}html.haelfte #g-koop .kplst-bereit span{display:none}html.haelfte #g-koop .kplst-kopf{gap:2px}html.haelfte #g-koop :is(.kplst-tab,.kplst-zu,.kplst-bereit){min-width:38px;padding:2px 5px}
+    /* Bombe: breiterer Tisch und kleinere Schrift, sonst ragt der Text über den Rand */
+    html.haelfte #g-bombe .boring::before{inset:13% 2%}html.haelfte #g-bombe #bo-halter{font-size:15px;min-height:20px}html.haelfte #g-bombe #bo-info{font-size:13px;line-height:1.25;max-width:150px;min-height:33px}}
+  html.haelfte #s-play.buehne[data-bn="form"]>.playhead #play-chips{max-width:calc(100vw - 290px)}   /* hier steht nichts in der Mitte: Platz für die Namen */
   html.haelfte-b #btn-ov-leave,html.haelfte-b #btn-menu-leave{display:none!important}
   @media (orientation:landscape) and (max-height:500px){   /* Handy quer: beide Seiten ganz im Bild, Startbild mit zwei grünen Knöpfen nebeneinander */
     #s-login #btn-solo{grid-column:auto!important}
     :is(#s-geraet,#s-weitergeben){justify-content:flex-start;padding-top:10px;gap:8px}
     :is(#s-geraet,#s-weitergeben)>.logo{display:none}:is(#s-geraet,#s-weitergeben) .title{font-size:26px}
-    #s-geraet>.card{display:grid!important;grid-template-columns:1fr 1fr;gap:10px 14px;max-width:620px;padding:14px 18px}#s-geraet>.card>.divider{display:none}#gt-sitz{grid-column:1/-1}#gt-sitz button{min-height:44px}
+    #s-geraet>.card{display:grid!important;grid-template-columns:1fr 1fr;gap:10px 14px;max-width:620px;padding:14px 18px}#s-geraet>.card>.btn{grid-column:1/-1}
     #s-weitergeben>.card{display:grid!important;grid-template-columns:auto minmax(220px,300px);gap:8px 22px;align-items:center;max-width:660px;padding:12px 18px}
     #s-weitergeben>.card>*{grid-column:2}#s-weitergeben>.card>#weiter-qr{grid-column:1;grid-row:1/span 3;width:calc(100dvh - 150px)}
   }
