@@ -3,7 +3,7 @@
 // nach „Aktualisieren“ (Zeiger auf die freigegebene Version, Zero 20.10. bei der Kladde).
 // Abweichung von der Kladde: Eine fehlende Datei bekommt offline NICHT index.html, sondern einen Fehler.
 // Sonst liefe ein unvollständiger Cache still grün (Prüfpunkt G1); die Hülle zeigt den Fehler sichtbar an.
-const CACHE_NAME = "werft-arena-app-v16.120-b92acffb1a";
+const CACHE_NAME = "werft-arena-app-v16.121-bcd5f80f27";
 // Alle Werft-PWAs teilen die Herkunft proakdag.github.io: aufgeräumt wird nur die eigene Familie.
 const CACHE_FAMILIE = CACHE_NAME.slice(0, CACHE_NAME.lastIndexOf('-v') + 2);   // werft-arena-app-v
 const ZEIGER = CACHE_FAMILIE.slice(0, -2) + '-zeiger';                       // werft-arena-app-zeiger
@@ -286,7 +286,7 @@ const ASSETS = [
 // SHA-256 (hex) je Precache-Datei über genau die Bytes, die Git ablegt und Pages ausliefert (der Bau schreibt Text mit LF):
 // Ein Update holt nur, was sich geändert hat (Drosselung von Pages je Adresse), und nimmt aus dem Netz nur genau diese Bytes.
 const SUMMEN = {
-"./": "a57801323c41fe86d15c56c5f7b0608975d77aa05847719409e67ad6c8115399",
+"./": "dfd0e854ef693aa2c2bf2be52ce765061a2c23bfe9016578d0bdd9d21089bd94",
 "./apple-touch-icon.png": "5357ce7081d243239cbc2dc0a8cc85640431e47d2314bb089069a09474682814",
 "./bild/bf_flinka_denkt.webp": "506daac6219aef76b4316c2d2b846ce1b00a57613a4602dcfa7ac0deef321c11",
 "./bild/bf_flinka_jubel.webp": "61acc9d0d87e787cb8e2f885f1178e3e0e482f19308507c61773982ba155d255",
@@ -433,7 +433,7 @@ const SUMMEN = {
 "./css/sperre.css": "8e27a3df5fddc25e9e28efc17ace737d2c6b2fea4c3e86e4616d7d64206d2302",
 "./icon-192.png": "08f765a74cab869f5c7ab26b566deae389c4bf6ef265287a105585d3f1f1ccc3",
 "./icon-512.png": "46bd55e5dce7d82af729fa9e167d8c1cab9dc8522ec4942ac41301f424c8609e",
-"./index.html": "a57801323c41fe86d15c56c5f7b0608975d77aa05847719409e67ad6c8115399",
+"./index.html": "dfd0e854ef693aa2c2bf2be52ce765061a2c23bfe9016578d0bdd9d21089bd94",
 "./js/core/blick.js": "f13038b755bc8535324073c98a14ae62c1a9c40d35a0e6f802ebfed5b2e420c1",
 "./js/core/blick_code.js": "b2289ff8a4e3139246b26b3e6898d66ced5ce5e5533edfbe6154b307c3b78008",
 "./js/core/blick_gast.js": "546a0979e4a775ba72b65ee91030a61bb8b86a0cb89cc9520f54e0eb1085c978",
@@ -444,7 +444,7 @@ const SUMMEN = {
 "./js/core/geteilt.js": "84f3ca761c8d2063cc1adadc23f68a9cdffeb970bff728b254456412bf97e872",
 "./js/core/glossar.js": "ee25181da4ff70869f2860f076abf9a8bd5604a37089d46f77256482a8151f69",
 "./js/core/guest.js": "350d012055e00eb7e74873e7fd7d7c992a03e2da7413cf2c4f1ff672985b8e62",
-"./js/core/header.js": "f9d78cd69e3a1a8946f0bd55f43b4b84b92c17bbbabb0bc8624215f2c3e2dcf4",
+"./js/core/header.js": "c03fb98d95421ae0b860e485ac5a70e2f6f4b8727f6648431f89c2cf613ebccc",
 "./js/core/host.js": "7864d3768f9b374592fe22a176fc6fde4be9308cd5c411e156d99c4cb4b8b6c3",
 "./js/core/init.js": "070b443600f08a1a9ad18b44d8d9d3576fba0afa0fb3a1439bb3094fa5a2f108",
 "./js/core/join.js": "674374325ea57478855a534a45d29baf1ad6bd644d452a638e26ec8fe431779a",
@@ -508,7 +508,7 @@ const SUMMEN = {
 "./js/games/panzer_bild.js": "c79736825687a0847644b38f87c717d01c3d9a4c7ac292eff640cb90798fbf0c",
 "./js/games/panzer_kern.js": "ef6515885a6e0876dce1720341eb54ab6afa117373c71b6edcd8a3c7d6b89be5",
 "./js/games/panzer_ki.js": "9809efd108db28ad4ba626b6cbdd9c082fb9308dfd8a50079a3d587d5cda4926",
-"./js/games/pong.js": "d38a308f1f6132fc7df0cb5ec95de8ebb0e23be67c4d67b087e767b90abe9d73",
+"./js/games/pong.js": "d38a5efda7e20782e31180a7b3a8e88b58d368033190b83ff34e8dd0cc77bb7b",
 "./js/games/run.js": "1981bd39d5589ee8c7cd702e77081dee29e4224009bfd4d651094042e72383a7",
 "./js/games/schach.js": "4d8bb09edcfb83090a5e01c6d4f5da0ce444087f326140176fc056f204ae27ea",
 "./js/games/schach_bot.js": "8100e6e896a76e5811dc6df0a4cf180c12ada1c88d09610cc7f9cd419ecbc105",
@@ -557,7 +557,7 @@ const SUMMEN = {
 "./pwa/huelle.css": "828ee92387ba61d0209d66c42671887edab82cf627b90a9c54cff7ce8fe48d73",
 "./pwa/huelle.js": "96fcb162146932c31b31ff1fa0e0119fc16004a0c09355fe6ab37bcd3d2765a0",
 "./pwa/w1.js": "88eff212235ab081a6ae8e08460b3dd94c576e3bc4f9db66799ac8646edf73bf",
-"./soll.json": "1d84d9dfce19b890794384096d98ad587a89c34bb57524176fc04ba8217c57d8",
+"./soll.json": "4e1f6329b909bf1348b94cb8feb6cc77181ed1b7d19dde328ef4ae5ec03673aa",
 "./vendor/jsqr.js": "9f31efacbab64df71257225ba4175c0ab4ea6c3b742aa58c584074ea848ecd8d",
 "./vendor/qrcode.js": "63fc3e99b0818803f484f92582d8704cf39daf5146d9b02300fd9c63914fdea0"
 };

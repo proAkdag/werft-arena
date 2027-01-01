@@ -447,9 +447,15 @@ const gPong={
     // Strecken in Flugrichtung, Stauchen beim Treffer. Das Licht bleibt links oben, auch wenn der Ball sich dreht.
     const w=Math.atan2(vy,vx),st=SAFT_RUHIG||warte?0:Math.min(0.2,Math.hypot(vx,vy)/60)-Saft.feder('pongball',240);
     ctx.save();ctx.translate(x,y);ctx.rotate(w);ctx.scale(1+st,1-st*0.8);ctx.rotate(-w);
-    const g=ctx.createRadialGradient(-R*0.35,-R*0.4,R*0.1,0,0,R);g.addColorStop(0,'#ffffff');g.addColorStop(0.55,'#f3f6ff');g.addColorStop(1,'#aebbe0');
-    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fill();ctx.restore();
+    const k=this.kugelBild();if(k)ctx.drawImage(k,-R*64/60,-R*64/60,R*128/60,R*128/60);else this.kugel(ctx,R);ctx.restore();
   },
+  // Die Kugel einmal vorzeichnen (128 px, Radius 60), je Bild nur kopieren. Ihr Verlauf, in jedem Bild neu angelegt, war auf dem iPad 8 die ganze
+  // Bremse: zu zweit 37 Bilder/s, ohne Ball 60 (gemessen 31.12.: _arbeit/ipad_2026-12-31/berichte/2026-12-31_2306.jsonl)
+  kugel(ctx,R){const g=ctx.createRadialGradient(-R*0.35,-R*0.4,R*0.1,0,0,R);g.addColorStop(0,'#ffffff');g.addColorStop(0.55,'#f3f6ff');g.addColorStop(1,'#aebbe0');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fill();},
+  _kugel:null,
+  kugelBild(){if(this._kugel)return this._kugel;const c=document.createElement('canvas');if(typeof c.getContext!=='function')return null;   // Node-Attrappe
+    c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);this.kugel(x,60);return this._kugel=c;},
   draw(dt){
     dt=dt||1;
     const cv=$('pong-cv'),s=this.st,W=this.W,H=this.H,ctx=buehneScharf(cv,W,H),f=this.fx,jetzt=performance.now();
